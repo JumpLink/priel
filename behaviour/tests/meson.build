@@ -15,3 +15,26 @@ conformance = executable('test-ebb-spring-conformance',
   dependencies: [ ebb_dep, gtk_dep, adw_dep ],
 )
 test('ebb spring conformance', conformance, suite: 'display')
+
+# The haptics tests need the Adwaita map, which lives in src/ (taste is not behaviour). Only its
+# one file is compiled in, so behaviour/ stays free of the library.
+haptics_preset = files('../../src/priel-adwaita-preset.c')
+haptics_inc = include_directories('../../src')
+haptics_fire = executable('haptics-fire',
+  'haptics-fire.c',
+  haptics_preset,
+  dependencies: [ ebb_dep, gio_dep ],
+  include_directories: haptics_inc,
+)
+if haptics_enabled
+  test('ebb haptics',
+    executable('test-ebb-haptics',
+      'haptics.c',
+      haptics_preset,
+      dependencies: [ ebb_dep, gio_dep ],
+      include_directories: haptics_inc,
+      c_args: [ '-DHAPTICS_DOC="' + meson.project_source_root() / 'docs' / 'haptics.md' + '"' ],
+    ),
+    suite: 'core',
+  )
+endif

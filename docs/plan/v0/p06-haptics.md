@@ -1,6 +1,6 @@
 # P06 — Haptics client
 
-Status: open
+Status: done 2026-11-24
 Executor: `paid-sonnet` · Needs: P00 · Unblocks: P07, P14, P18, P21
 
 **Goal.** v0 block 2: five semantic events, no sound, and silence when there is no feedbackd.

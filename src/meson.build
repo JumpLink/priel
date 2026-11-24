@@ -20,11 +20,12 @@ priel_headers = files(
 
 priel_sources = files(
   'priel-version.c',
+  'priel-adwaita-preset.c',
 )
 
 priel_deps = [ gtk_dep, adw_dep ]
 priel_c_args = [ '-DPRIEL_COMPILATION' ]
-priel_inc = include_directories('.')
+priel_inc = include_directories('.', '../behaviour')
 
 install_headers(priel_headers, priel_version_h, subdir: 'priel-' + apiversion)
 
