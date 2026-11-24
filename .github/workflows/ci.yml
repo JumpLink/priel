@@ -23,4 +23,7 @@ jobs:
             gstreamer1 gstreamer1-plugins-base pipewire-gstreamer uv
       - uses: actions/checkout@v4
       - name: Gates
-        run: ./dev/gates.sh
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          ./dev/gates.sh
