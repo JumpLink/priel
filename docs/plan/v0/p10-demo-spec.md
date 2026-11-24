@@ -1,6 +1,6 @@
 # P10 — Demo: shell, content and screenshots, specified
 
-Status: open
+Status: awaiting sign-off (written 2026-11-24)
 Executor: `paid-opus` + Fable · Needs: — · Unblocks: P11, P22
 
 **Goal.** `docs/design/demo.md`: everything P11 and P22 need to build the demo without choosing

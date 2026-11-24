@@ -6,3 +6,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | Phase | Written by | Review rounds | Defects a person found that the gates missed |
 |---|---|---|---|
 | P00 | `paid-sonnet` | 0 | none yet |
+| P10 | `paid-opus` with Fable | 0, two additions from Pascal before the first draft (icon drawn in-house, three ideas held to the HIG) | none yet |
