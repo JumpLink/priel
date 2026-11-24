@@ -1,6 +1,6 @@
 # P00 — Scaffold, licences, CI, harness
 
-Status: open
+Status: done 2026-11-24
 Executor: `paid-sonnet` · Needs: — · Unblocks: everything
 
 **Goal.** A repository that builds almost nothing and passes every gate, so each later phase
