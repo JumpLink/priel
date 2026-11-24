@@ -9,6 +9,11 @@ under their own `AGENTS.md` and gates. Read Curlew's `AGENTS.md` first.
 
 ## Decide first, in `docs/decisions/0004-curlew-distribution.md`
 
+**Pascal, 2026-11-24, on point 2:** v0 is Linux only. Curlew uses Priel only in its Linux build and
+is tested only there; Windows and macOS keep their current path until the verdict (P29). If the
+verdict is positive, Priel moves to those platforms through gjsify. "v0 done" means done on
+Linux. Point 1 (private vs public) is still open.
+
 1. **Priel is private, Curlew is public.** A public Flatpak manifest cannot fetch a private
    module. Either Priel becomes public before this phase (then run the name collision check the
    concept left unverified: pkg-config, Debian, Flathub, npm), or the integration stays on a
