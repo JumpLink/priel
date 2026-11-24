@@ -1,0 +1,50 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+#pragma once
+
+#if !defined(_PRIEL_INSIDE) && !defined(PRIEL_COMPILATION)
+#error "Only <priel.h> can be included directly."
+#endif
+
+#include <glib.h>
+
+#include "priel-macros.h"
+
+G_BEGIN_DECLS
+
+/**
+ * PRIEL_MAJOR_VERSION:
+ *
+ * Priel major version component (e.g. 1 if the version is 1.2.3).
+ */
+#define PRIEL_MAJOR_VERSION (@PRIEL_MAJOR_VERSION@)
+
+/**
+ * PRIEL_MINOR_VERSION:
+ *
+ * Priel minor version component (e.g. 2 if the version is 1.2.3).
+ */
+#define PRIEL_MINOR_VERSION (@PRIEL_MINOR_VERSION@)
+
+/**
+ * PRIEL_MICRO_VERSION:
+ *
+ * Priel micro version component (e.g. 3 if the version is 1.2.3).
+ */
+#define PRIEL_MICRO_VERSION (@PRIEL_MICRO_VERSION@)
+
+/**
+ * PRIEL_VERSION_S:
+ *
+ * Priel version, encoded as a string, useful for printing and
+ * concatenation.
+ */
+#define PRIEL_VERSION_S "@PRIEL_VERSION@"
+
+PRIEL_API
+guint priel_get_major_version (void);
+
+G_END_DECLS

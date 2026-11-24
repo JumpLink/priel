@@ -1,0 +1,25 @@
+[library]
+version = "@VERSION@"
+description = "Touch-first widgets that carry Adwaita's ideas further"
+authors = "Pascal Garber"
+license = "LGPL-2.1-or-later"
+browse_url = "https://github.com/JumpLink/priel"
+repository_url = "https://github.com/JumpLink/priel.git"
+dependencies = [ "Gtk-4.0", "Adw-1" ]
+devhelp = false
+search_index = true
+
+[dependencies."Gtk-4.0"]
+name = "GTK"
+description = "The GTK toolkit"
+docs_url = "https://docs.gtk.org/gtk4/"
+
+[dependencies."Adw-1"]
+name = "Adwaita"
+description = "Building blocks for modern GNOME applications"
+docs_url = "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/"
+
+[theme]
+name = "basic"
+show_index_summary = true
+show_class_hierarchy = true

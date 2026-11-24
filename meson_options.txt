@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: MIT
+
+option('introspection',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the GObject Introspection data (Priel-0.gir, typelib)')
+
+option('vapi',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the Vala bindings (needs introspection)')
+
+option('documentation',
+  type: 'boolean',
+  value: false,
+  description: 'Build the gi-docgen reference')
+
+option('tests',
+  type: 'boolean',
+  value: true,
+  description: 'Build the tests and the reftest runner')
+
+option('examples',
+  type: 'boolean',
+  value: true,
+  description: 'Build the demo application')
+
+option('haptics',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the haptic feedback client')

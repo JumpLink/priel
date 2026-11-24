@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
+priel_version_conf = configuration_data()
+priel_version_conf.set('PRIEL_MAJOR_VERSION', priel_version_major)
+priel_version_conf.set('PRIEL_MINOR_VERSION', priel_version_minor)
+priel_version_conf.set('PRIEL_MICRO_VERSION', priel_version_micro)
+priel_version_conf.set('PRIEL_VERSION', meson.project_version())
+
+priel_version_h = configure_file(
+         input: 'priel-version.h.in',
+        output: 'priel-version.h',
+ configuration: priel_version_conf,
+)
+
+priel_headers = files(
+  'priel.h',
+  'priel-macros.h',
+)
+
+priel_sources = files(
+  'priel-version.c',
+)
+
+priel_deps = [ gtk_dep, adw_dep ]
+priel_c_args = [ '-DPRIEL_COMPILATION' ]
+priel_inc = include_directories('.')
+
+install_headers(priel_headers, priel_version_h, subdir: 'priel-' + apiversion)
+
+libpriel = shared_library(
+  'priel-' + apiversion,
+  priel_sources,
+  priel_version_h,
+                 version: meson.project_version(),
+               soversion: soversion,
+                  c_args: priel_c_args,
+            dependencies: priel_deps,
+     include_directories: priel_inc,
+                 install: true,
+   gnu_symbol_visibility: 'hidden',
+)
+
+libpriel_dep = declare_dependency(
+              sources: priel_version_h,
+         dependencies: priel_deps,
+            link_with: libpriel,
+  include_directories: priel_inc,
+)
+
+# The same sources as a static library, so tests can reach *-private.h and
+# symbols the shared library keeps hidden.
+if get_option('tests')
+  libpriel_internal = static_library(
+    'priel-' + apiversion + '-internal',
+    priel_sources,
+    priel_version_h,
+                  c_args: priel_c_args,
+            dependencies: priel_deps,
+     include_directories: priel_inc,
+  )
+
+  libpriel_internal_dep = declare_dependency(
+                sources: priel_version_h,
+           dependencies: priel_deps,
+             link_whole: libpriel_internal,
+    include_directories: priel_inc,
+  )
+endif
+
+if introspection
+  gnome = import('gnome')
+
+  priel_gir = gnome.generate_gir(
+    libpriel,
+    sources: priel_headers + [ priel_version_h ] + priel_sources,
+    namespace: 'Priel',
+    nsversion: apiversion,
+    identifier_prefix: 'Priel',
+    symbol_prefix: 'priel',
+    export_packages: 'priel-' + apiversion,
+    includes: [ 'Gtk-4.0', 'Adw-1' ],
+    header: 'priel.h',
+    install: true,
+    extra_args: [ '--quiet', '-DPRIEL_COMPILATION' ],
+  )
+endif
+
+pkg = import('pkgconfig')
+pkg.generate(
+  libpriel,
+  name: 'priel-' + apiversion,
+  description: 'Touch-first Adwaita widgets',
+  requires: [ 'gtk4', 'libadwaita-1' ],
+  subdirs: 'priel-' + apiversion,
+)

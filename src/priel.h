@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+#pragma once
+
+#define _PRIEL_INSIDE
+
+#include "priel-macros.h"
+#include "priel-version.h"
+
+#undef _PRIEL_INSIDE
