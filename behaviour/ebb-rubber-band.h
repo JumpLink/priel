@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+#pragma once
+
+/*
+ * The resistance beyond a range: libadwaita's AdwSwipeTracker formula, (1 - 1 / (1 + amount * d)) / d,
+ * which never exceeds 1 / d. The caller passes d (libadwaita: 0.1 × the swipeable's distance) and
+ * an amount >= 0; for d == 0 the limit, amount, is returned.
+ */
+double ebb_rubber_band (double amount,
+                        double d);

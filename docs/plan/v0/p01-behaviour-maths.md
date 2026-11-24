@@ -1,6 +1,6 @@
 # P01 — Behaviour maths: spring, velocity, rubber band
 
-Status: open
+Status: done 2026-11-24
 Executor: `paid-sonnet` · Needs: P00 · Unblocks: P02
 
 **Goal.** The plain-C maths of the behaviour layer, each piece proven against libadwaita's.

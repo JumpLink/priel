@@ -8,3 +8,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P00 | `paid-sonnet` | 0 | none yet |
 | P10 | `paid-opus` with Fable | 0, two additions from Pascal before the first draft (icon drawn in-house, three ideas held to the HIG) | none yet |
 | P09 | `paid-sonnet` | 0 | none yet |
+| P01 | `paid-sonnet` | 0 | none yet |
