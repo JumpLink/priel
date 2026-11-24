@@ -1,0 +1,4 @@
+/build*/
+/subprojects/gi-docgen/
+/subprojects/packagecache/
+*.diff.png
