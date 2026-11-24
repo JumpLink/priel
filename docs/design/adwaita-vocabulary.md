@@ -1,0 +1,123 @@
+# The Adwaita vocabulary, measured
+
+The authority for every spec in `docs/design/` and every review. Read on 2026-11-24 from
+libadwaita's source (`1.10.alpha.1`, commit `42f647ff`), the stylesheet inside the installed
+`libadwaita-1.so.0` (1.10.0), GTK's source (4.23.2) and the installed GTK 4.24.1 headers. A value
+that is not in this file is not in the vocabulary: add it here with its source line before a spec
+uses it, never in the spec alone.
+
+## Springs (`adw_spring_params_new (damping_ratio, mass, stiffness)`)
+
+| Use | Params | Notes |
+|---|---|---|
+| Navigation (`adw-navigation-view.c`) | 1, 1, 1000 | critically damped. `clamp` is TRUE when popping and on a cancelled push: libadwaita clamps wherever an overshoot would show something that is not there |
+| Carousel, overlay split view | 1, 0.5, 500 | same dynamics; carousel clamps |
+| Bottom sheet (`adw-bottom-sheet.c`) | 0.8, 1, 400 | damping 1.0 under reduced motion, epsilon 0.0001 |
+| Floating sheet (dialogs) | 0.62, 1, 500 | private to dialogs, not for Priel |
+
+The initial velocity is the release velocity. `adw_spring_animation_get_velocity` and
+`_calculate_value` / `_calculate_velocity` are public, so a running settle can be caught and tested.
+
+## Timed transitions
+
+- `cubic-bezier(0.25, 0.46, 0.45, 0.94)` over 200 ms — the stylesheet's `$ease-out-quad`,
+  `ADW_EASE_OUT_QUAD` in C. **154 uses** in the installed stylesheet: rows (`$row_transition`),
+  buttons, focus rings. This is "the 200 ms state change".
+- `200ms ease-out` — 18 uses, the backdrop (unfocused window) transition only.
+- 200 ms `ADW_EASE` — a tab opening, closing or resizing in `adw-tab-box.c`: the precedent for an
+  item entering or leaving a strip while its neighbours close the gap. Reorder is 250 ms.
+- Toast: show and hide 300 ms, replace 500 ms, default timeout 5 s (`adw-toast-overlay.c`).
+- `GtkRevealer` defaults to 250 ms (GTK's value; `AdwExpanderRow` uses it for slide-up).
+
+## Swipe tracker (`adw-swipe-tracker.c`)
+
+- Drag threshold 16 px, Euclidean. Axis: the first movement's dominant axis decides; there is no
+  angle parameter. Scroll events need `|delta| ≥ 1.2 × |cross delta|`.
+- Velocity is the **mean** over a 150 ms history (sum of the deltas after the first sample over
+  the time span). It is not a least-squares fit.
+- Flick threshold `0.3` touch, `0.6` touchpad. The source computes px/ms; the `end-swipe`
+  documentation says px/s. Measure before relying on either.
+- Decision: at or above the flick threshold the velocity's direction picks the next snap point;
+  below it, the nearest snap point wins (the midpoint).
+- Beyond its range: `(1 − 1/(1 + a·d)) / d` with `d = 0.1 × distance`, which never exceeds 10 px.
+  This is libadwaita's only rubber band.
+- `MIN_ANIMATION_DURATION` and `MAX_ANIMATION_DURATION` (100, 400) are defined and unused.
+- Touch drags are handled in the bubble phase, so a descendant's gesture that claims at the same
+  threshold wins. Mouse drag is off by default. Touchpad base distance 400 px (h), 300 px (v).
+- `AdwNavigationView` reverses its tracker in RTL. `adw_navigation_view_get_previous_page` and
+  `AdwNavigationPage:can-pop` are public.
+
+## Reduced motion, animations off
+
+- `adw_get_reduce_motion` is **private**. It reads `GtkSettings:gtk-interface-reduced-motion ==
+  GTK_REDUCED_MOTION_REDUCE` (GTK ≥ 4.22); Priel reads the same property.
+- What libadwaita changes: the sheet spring loses its overshoot; `AdwNavigationView` crossfades
+  **only when the transition is not gesture-driven** — a finger still moves the page.
+- `gtk-enable-animations = FALSE` is a separate switch: an `AdwAnimation` jumps to its end value.
+  `AdwSpinner` ignores it and keeps spinning, because it conveys progress.
+- CSS: `@media (prefers-reduced-motion: reduce)` and `@media (prefers-contrast: more)` both work.
+
+## Colour, opacity, radius
+
+- Roles: accent, destructive, success, warning, error. Each has `--<role>-bg-color` with
+  `--<role>-fg-color` (a filled surface and what sits on it) and `--<role>-color` (text or an icon
+  on a neutral surface). Never a palette colour, never an `@define-color` name.
+- Surfaces: window, view, headerbar, sidebar, card, dialog, popover. `--card-bg-color` is
+  **translucent in dark** (`rgb(255 255 255 / 8%)`): nothing can count on a card being opaque.
+- `--dim-opacity` 55 % (high contrast 90 %), `--disabled-opacity` 50 % (40 %), `--border-opacity`
+  15 % (50 %). `.dimmed` is `opacity: var(--dim-opacity)`; `.dim-label` is its deprecated name.
+- Radii: 6; 9 (buttons, menus); 12 (cards, boxed lists); 15 (popovers, dialogs, windows); pill.
+
+## Rows and lists (`_lists.scss`, `_sidebars.scss`)
+
+- `list > row { padding: 2px }`. `AdwActionRow`'s `box.header` has `margin: 0 12px`,
+  `border-spacing: 6px`, `min-height: 50px` — so a prefix starts **14 px** from the row's edge.
+- `.rich-list > row { padding: 8px 12px; min-height: 32px }`.
+- `.navigation-sidebar > row { padding: 0 }` and the padding returns on the child (`3px 14px`,
+  min-height 36 px), with the comment *"We have a context menu on these rows … Otherwise the edges
+  would be unclickable, and the menu would be positioned wrong"*. This is libadwaita's own pattern
+  for a wrapper inside a row.
+- A boxed list puts its radii on the **row**: top corners on `:first-child`, bottom corners on
+  `:last-child`, 12 px; `.boxed-list-separate` rounds every row. Rows carry a 1 px bottom
+  separator (`--card-shade-color`) and a focus ring at offset −1 px.
+- States live on `row.activatable`: `:hover`, `:active`, and `.has-open-popup` (drawn like hover)
+  for the row whose menu is open. In a boxed list: 3 % and 8 % of `currentColor`.
+- Icons are 16 px (`-gtk-icon-size`), large icons 32 px. Header bar min-height 47 px. Spacing
+  steps are 3, 6, 12, 18, 24, 36.
+
+## Context menus
+
+- libadwaita's own (`adw-tab-box.c`, `adw-sidebar.c`): `gtk_popover_menu_new_from_model`, position
+  bottom, **no arrow**, `halign: start`, pointing at a 0×0 rectangle at the press point; from the
+  keyboard at the item's bottom start corner. A `setup-menu` signal runs first. Long press is
+  touch-only with delay factor 2, because those items can also be dragged.
+- **`GtkPopoverBin`** (GTK ≥ 4.22, `gtkpopoverbin.h`): `child`, `menu-model`, `popover`,
+  `handle-input`. It opens on a secondary click, a touch-only long press (factor 1,
+  `gtk-long-press-time` 500 ms), and the menu shortcut (`gtk_shortcut_trigger_create_for_menu`:
+  Menu key, Shift+F10); it installs `menu.popup` and puts `.has-open-popup` on its **child**. The
+  popover it builds from a model keeps its arrow and is not start-aligned; a keyboard popup points
+  at the whole bin. An app can hand it a configured popover instead.
+
+## Progress, type, accessibility
+
+- `AdwSpinner`: natural size 16 px, 16 to 64 px by allocation, sized with `width-request` and
+  `height-request`. No determinate mode and no way to pause it.
+- Type: `.title-1` to `.title-4`, `.heading`, `.body`, `.caption-heading`, `.caption`, `.numeric`,
+  `.dimmed`. A subtitle is `font-size: smaller` plus `.dimmed`. No font size of its own, ever.
+- GTK 4.24 has no custom accessible actions. `gtk_accessible_announce` exists, but
+  `GtkTestATContext` does not record announcements, so a test observes them through an internal
+  seam, not through GTK.
+
+## Variants and how to produce them
+
+| Variant | Mechanism |
+|---|---|
+| dark | `./dev/headless-run --dark` (`ADW_DEBUG_COLOR_SCHEME=prefer-dark`) |
+| high contrast | `ADW_DEBUG_HIGH_CONTRAST=1` — `--dark` is **not** high contrast |
+| RTL | tests: `gtk_widget_set_default_direction (GTK_TEXT_DIR_RTL)`; screenshots: `GTK_DEBUG=invert-text-dir`. There is no `GTK_TEXT_DIR` environment variable |
+| large text, 200 % | `GtkSettings:gtk-xft-dpi = 2 × 96 × 1024`. There is no `GDK_DPI_SCALE` in GTK 4 |
+| reduced motion | `GtkSettings:gtk-interface-reduced-motion = GTK_REDUCED_MOTION_REDUCE` |
+| animations off | `GtkSettings:gtk-enable-animations = FALSE` |
+
+`dev/headless-run` uses the in-memory GSettings backend, so a variant is set by environment or by
+the process itself, never through `gsettings`.
