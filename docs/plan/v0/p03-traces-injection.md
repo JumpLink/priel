@@ -1,6 +1,6 @@
 # P03 — Trace corpus and touch injection
 
-Status: open
+Status: done 2026-11-24
 Executor: `paid-sonnet` · Needs: P00 · Unblocks: P04, P12, P24
 
 **Goal.** Synthetic fingers that provably arrive as touch events. Every `display` test of a
