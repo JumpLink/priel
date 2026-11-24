@@ -1,6 +1,6 @@
 # P09 — GIR, typelib, pkg-config, docs, GJS smoke test
 
-Status: open
+Status: done 2026-11-24
 Executor: `paid-sonnet` · Needs: P00 · Unblocks: P14, P18, P21
 
 **Goal.** A GJS app can `import Priel from "gi://Priel?version=0"` and `ts-for-gir` can generate
