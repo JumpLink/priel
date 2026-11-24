@@ -1,0 +1,21 @@
+# surface 400x740
+# intent velocity boundary: 300 px/s at release
+# expect-displacement 36
+# expect-velocity 300
+# format t_ms x y [touch_id]
+0 10 300
+8 12.4 300
+16 14.8 300
+24 17.2 300
+32 19.6 300
+40 22 300
+48 24.4 300
+56 26.8 300
+64 29.2 300
+72 31.6 300
+80 34 300
+88 36.4 300
+96 38.8 300
+104 41.2 300
+112 43.6 300
+120 46 300

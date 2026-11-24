@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: MIT
+#
+# gen-trace.py -- parametric finger traces to the exact pixel.
+#
+#   bench/gen-trace.py DIR      write the whole corpus into DIR (bench/traces)
+#
+# Every trace is `t_ms x y [touch_id]` at 8 ms steps (a moving finger on a 120 Hz panel) with a
+# comment header: `surface`, `intent`, and for the boundary traces `expect-displacement` (px, along
+# the drag axis) and `expect-velocity` (px/s at release, over the last 40 ms). The last sample of a
+# segment is placed exactly, so 71 px is 71 px and not 70.998.
+import os
+import sys
+
+STEP = 8  # ms
+
+
+def fmt(v):
+    return f'{v:.3f}'.rstrip('0').rstrip('.') if '.' in f'{v:.3f}' else f'{v:.3f}'
+
+
+def line(t, x, y, tid=None):
+    s = f'{t} {fmt(x)} {fmt(y)}'
+    return s + (f' {tid}' if tid is not None else '')
+
+
+def segment(t0, p0, p1, duration, tid=None, skip_first=False):
+    """Linear move p0 -> p1 over `duration` ms; the final sample is exactly p1."""
+    n = max(1, round(duration / STEP))
+    out = []
+    for i in range(0 if not skip_first else 1, n + 1):
+        f = i / n
+        out.append(line(t0 + i * STEP, p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f, tid))
+    return out, t0 + n * STEP
+
+
+def write(dirname, name, surface, intent, body, **expect):
+    head = [f'# surface {surface}', f'# intent {intent}']
+    head += [f'# expect-{k.replace("_", "-")} {fmt(v)}' for k, v in expect.items()]
+    head.append('# format t_ms x y [touch_id]')
+    with open(os.path.join(dirname, name + '.trace'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(head + body) + '\n')
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    d = sys.argv[1]
+    os.makedirs(d, exist_ok=True)
+    S = '360x740'
+
+    # Slow drag: 240 px right in 600 ms (400 px/s), ends nearly at rest.
+    body, _ = segment(0, (60, 400), (300, 400), 600)
+    write(d, 'slow-drag', S, 'slow horizontal drag, 240 px in 600 ms', body, displacement=240)
+
+    # Flick: 200 px in 120 ms (about 1667 px/s) at release.
+    body, _ = segment(0, (80, 400), (280, 400), 120)
+    write(d, 'flick', S, 'fast horizontal flick, 200 px in 120 ms', body, displacement=200, velocity=200 / 0.12)
+
+    # Hesitation: drag, stop for 300 ms, drag on.
+    a, t = segment(0, (60, 400), (140, 400), 240)
+    b, t = segment(t, (140, 400), (140, 400), 304, skip_first=True)
+    c, t = segment(t, (140, 400), (260, 400), 320, skip_first=True)
+    write(d, 'hesitation', S, 'drag, rest for 300 ms, drag on', a + b + c, displacement=200)
+
+    # Diagonal: 160 px right and 120 px down, so 200 px along the path.
+    body, _ = segment(0, (100, 300), (260, 420), 400)
+    write(d, 'diagonal', S, 'diagonal drag, 160 right and 120 down', body, displacement=160)
+
+    # Reversal mid-drag: right 150 px, back left 100 px.
+    a, t = segment(0, (80, 400), (230, 400), 360)
+    b, t = segment(t, (230, 400), (130, 400), 240, skip_first=True)
+    write(d, 'reversal', S, 'right 150 px, then back 100 px without lifting', a + b, displacement=50)
+
+    # Vertical scroll: 300 px up in 400 ms.
+    body, _ = segment(0, (180, 600), (180, 300), 400)
+    write(d, 'vertical-scroll', S, 'vertical scroll, 300 px up in 400 ms', body, displacement=0)
+
+    # Second touch during a settle: finger 0 flicks and lifts; finger 1 lands 80 ms later and drags.
+    a, t = segment(0, (80, 400), (240, 400), 120, tid=0)
+    b, _ = segment(t + 80, (200, 400), (120, 400), 240, tid=1)
+    write(d, 'second-touch', S, 'flick, release, a second finger lands during the settle', a + b, displacement=160)
+
+    # Boundary pairs of the commit decision (see AGENTS.md): px at width 100 and 400, px/s at release.
+    for width, px in ((100, 71), (100, 72), (400, 139), (400, 140)):
+        body, _ = segment(0, (10, 300), (10 + px, 300), 400)
+        write(d, f'boundary-w{width}-{px}px', f'{width}x740',
+              f'distance boundary at width {width}: {px} px', body, displacement=px)
+    for v in (299, 300):
+        px = v * 0.12
+        body, _ = segment(0, (10, 300), (10 + px, 300), 120)
+        write(d, f'boundary-{v}-pxs', '400x740',
+              f'velocity boundary: {v} px/s at release', body, displacement=px, velocity=v)
+
+
+main()

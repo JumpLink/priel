@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: MIT
+#
+# inject -- replay a trace as touch on the private compositor of dev/headless-run.
+#
+#   bench/inject TRACE                      replay one trace
+#   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
+#
+# Method (from werkstatt's projects/vibeos/tools/vibeos-headless-input): a mutter RemoteDesktop
+# session with a ScreenCast stream of the monitor gives absolute coordinates a frame; the touches go
+# through NotifyTouchDown/Motion/Up at the trace's own timestamps. The seat gets its touchscreen from
+# a priming touch that lands before any window exists, and the session is held for the whole run.
+#
+# Trace: `t_ms x y [touch_id]`, `#` comments. Per touch id the first line is the down, the last the
+# up, every one between a motion. Coordinates are monitor pixels.
+#
+# --self-test passes only when the receiver saw touch events from a GDK_SOURCE_TOUCHSCREEN device
+# (pointer emulation fails), at least 95 % of the injected motion events arrived, the position error
+# is at most 1 px and the median interval is 8 +- 2 ms. A two-finger scroll is tried too and
+# recorded, never gated.
+import glob
+import os
+import re
+import signal
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+from gi.repository import Gio, GLib
+
+RD = 'org.gnome.Mutter.RemoteDesktop'
+SC = 'org.gnome.Mutter.ScreenCast'
+
+
+def parse_trace(path):
+    """Return (header dict, [(t_ms, x, y, id)])."""
+    header, samples = {}, []
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith('#'):
+                m = re.match(r'#\s*([\w-]+)\s*:?\s*(.*)', line)
+                if m:
+                    header.setdefault(m.group(1), m.group(2))
+                continue
+            p = line.split()
+            samples.append((float(p[0]), float(p[1]), float(p[2]), int(p[3]) if len(p) > 3 else 0))
+    return header, samples
+
+
+class Injector:
+    def __init__(self):
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.ctx = GLib.MainContext.default()
+        for _ in range(100):  # the Wayland socket is there before mutter's bus name
+            try:
+                self.session = self.call(RD, '/org/gnome/Mutter/RemoteDesktop', RD, 'CreateSession',
+                                         reply='(o)').unpack()[0]
+                break
+            except GLib.Error:
+                self.spin(0.1)
+        else:
+            sys.exit('inject: no RemoteDesktop on this display (run under dev/headless-run)')
+        sid = self.call(RD, self.session, 'org.freedesktop.DBus.Properties', 'Get',
+                        GLib.Variant('(ss)', (RD + '.Session', 'SessionId')), '(v)').unpack()[0]
+        cast = self.call(SC, '/org/gnome/Mutter/ScreenCast', SC, 'CreateSession',
+                         GLib.Variant('(a{sv})', ({'remote-desktop-session-id': GLib.Variant('s', sid)},)),
+                         '(o)').unpack()[0]
+        self.stream = self.call(SC, cast, SC + '.Session', 'RecordMonitor',
+                                GLib.Variant('(sa{sv})', ('Meta-0', {})), '(o)').unpack()[0]
+        self.rd('Start')
+
+    def call(self, name, path, iface, method, args=None, reply=None):
+        return self.bus.call_sync(name, path, iface, method, args,
+                                  GLib.VariantType(reply) if reply else None,
+                                  Gio.DBusCallFlags.NONE, 10000, None)
+
+    def rd(self, method, sig=None, *args):
+        self.call(RD, self.session, RD + '.Session', method, GLib.Variant(sig, args) if sig else None)
+
+    def spin(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.ctx.iteration(False)
+            time.sleep(0.001)
+
+    def down(self, slot, x, y):
+        self.rd('NotifyTouchDown', '(sudd)', self.stream, slot, x, y)
+
+    def motion(self, slot, x, y):
+        self.rd('NotifyTouchMotion', '(sudd)', self.stream, slot, x, y)
+
+    def up(self, slot):
+        self.rd('NotifyTouchUp', '(u)', slot)
+
+    def prime(self):
+        # A touchscreen on the seat before any client binds wl_touch (vibeos-headless-input, 'keyboard').
+        self.down(0, 0.0, 0.0)
+        self.up(0)
+        self.spin(0.1)
+
+    def play(self, samples):
+        """Replay at the trace's own timestamps; returns the monotonic send times in ms."""
+        first, last = {}, {}
+        for i, (_, _, _, tid) in enumerate(samples):
+            first.setdefault(tid, i)
+            last[tid] = i
+        t0 = time.monotonic() + 0.05
+        sent = []
+        for i, (t, x, y, tid) in enumerate(samples):
+            while time.monotonic() < t0 + t / 1000:
+                self.ctx.iteration(False)
+                time.sleep(0.0005)
+            if i == first[tid] and i != last[tid]:
+                self.down(tid, x, y)
+            elif i == last[tid] and i != first[tid]:
+                self.up(tid)
+            elif i != first[tid]:
+                self.motion(tid, x, y)
+            else:  # a single-line touch is a tap
+                self.down(tid, x, y)
+                self.spin(0.06)
+                self.up(tid)
+            sent.append((time.monotonic() - t0) * 1000)
+        self.spin(0.1)
+        return sent
+
+    def scroll(self):
+        """Two-finger scroll the way a touchpad would send it; recorded by the caller."""
+        for _ in range(10):
+            self.rd('NotifyPointerAxis', '(ddu)', 0.0, 8.0, 0)
+            self.spin(0.016)
+        self.rd('NotifyPointerAxis', '(ddu)', 0.0, 0.0, 1)  # finish
+        self.spin(0.1)
+
+    def close(self):
+        try:
+            self.rd('Stop')
+        except GLib.Error:
+            pass
+
+
+def find_receiver():
+    env = os.environ.get('PRIEL_TOUCH_RECEIVER')
+    if env:
+        return env
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+    found = sorted(glob.glob(os.path.join(root, 'build*', 'tests', 'touch-receiver')), key=os.path.getmtime)
+    if not found:
+        sys.exit('inject: no tests/touch-receiver; build first or set PRIEL_TOUCH_RECEIVER')
+    return found[-1]
+
+
+def read_events(path):
+    ev, summary = [], None
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            p = line.split()
+            if p[:1] == ['event']:
+                ev.append({'type': p[1], 'time': int(p[2]), 'x': float(p[3]), 'y': float(p[4]),
+                           'source': p[5], 'emulated': p[7] == '1'})
+            elif p[:1] == ['summary']:
+                summary = dict(kv.split('=') for kv in p[1:])
+    return ev, summary
+
+
+def self_test(trace):
+    header, samples = parse_trace(trace)
+    if not samples:
+        sys.exit('inject: empty trace')
+    ids = {s[3] for s in samples}
+    if len(ids) != 1:
+        sys.exit('inject: --self-test takes a single-finger trace')
+    expected = [(x, y) for (_, x, y, _) in samples[1:-1]]
+    inj = Injector()
+    inj.prime()
+    out = tempfile.NamedTemporaryFile('w+', suffix='.receiver', delete=False)
+    recv = subprocess.Popen([find_receiver()], stdout=out, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(200):
+            inj.spin(0.1)
+            if 'ready' in open(out.name, encoding='utf-8').read():
+                break
+            if recv.poll() is not None:
+                sys.exit('inject: the receiver exited early')
+        else:
+            sys.exit('inject: the receiver never became ready')
+        inj.play(samples)
+        inj.scroll()
+        inj.spin(0.2)
+    finally:
+        recv.send_signal(signal.SIGTERM)
+        try:
+            recv.wait(5)
+        except subprocess.TimeoutExpired:
+            recv.kill()
+        inj.close()
+    ev, summary = read_events(out.name)
+    os.unlink(out.name)
+
+    touch = [e for e in ev if e['type'].startswith('touch-')]
+    updates = [e for e in touch if e['type'] == 'touch-update']
+    scrolls = [e for e in ev if e['type'] in ('scroll', 'touchpad')]
+    failures = []
+
+    if not touch:
+        failures.append('no touch event arrived at all')
+    not_touchscreen = [e for e in touch if e['source'] != 'touchscreen']
+    if not_touchscreen:
+        failures.append(f'{len(not_touchscreen)} touch events came from a {not_touchscreen[0]["source"]} device')
+    if touch and not any(e['type'] == 'touch-begin' for e in touch):
+        failures.append('no touch-begin')
+    if touch and not any(e['type'] == 'touch-end' for e in touch):
+        failures.append('no touch-end')
+    ratio = len(updates) / len(expected) if expected else 1.0
+    if ratio < 0.95:
+        failures.append(f'only {len(updates)} of {len(expected)} motion events arrived ({ratio:.1%})')
+
+    worst = 0.0
+    for i, e in enumerate(updates[:len(expected)]):
+        ex, ey = expected[i]
+        worst = max(worst, ((e['x'] - ex) ** 2 + (e['y'] - ey) ** 2) ** 0.5)
+    if updates and worst > 1.0:
+        failures.append(f'position error {worst:.2f} px (limit 1)')
+
+    times = [e['time'] for e in updates]
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    median = statistics.median(gaps) if gaps else float('nan')
+    if not gaps or abs(median - 8) > 2:
+        failures.append(f'median interval {median} ms (limit 8 +- 2)')
+
+    print(f'inject: touch events {len(touch)}, motion {len(updates)}/{len(expected)} ({ratio:.1%}), '
+          f'source touchscreen, emulated {sum(e["emulated"] for e in touch)}, '
+          f'position error max {worst:.2f} px, median interval {median} ms')
+    if scrolls:
+        kinds = sorted({f'{e["type"]}/{e["source"]}' for e in scrolls})
+        print(f'inject: two-finger scroll (recorded, not gated): {len(scrolls)} events, {", ".join(kinds)}')
+    else:
+        print('inject: two-finger scroll (recorded, not gated): no scroll or touchpad event arrived')
+    if failures:
+        for f in failures:
+            print(f'inject: FAIL {f}', file=sys.stderr)
+        return 1
+    print('inject: self-test passed')
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ('-h', '--help'):
+        print(__doc__.split('\n\n')[0].replace('# ', ''), file=sys.stderr)
+        return 2
+    if args[0] == '--self-test':
+        return self_test(args[1])
+    _, samples = parse_trace(args[0])
+    inj = Injector()
+    inj.prime()
+    inj.spin(0.3)
+    inj.play(samples)
+    inj.close()
+    return 0
+
+
+sys.exit(main())

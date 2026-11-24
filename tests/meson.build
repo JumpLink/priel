@@ -43,3 +43,20 @@ test('reftest selftest: mismatch is detected', reftest,
   suite: 'visual',
   should_fail: true,
 )
+
+executable('touch-receiver',
+  'touch-receiver.c',
+  dependencies: [ gtk_dep ],
+)
+
+# Proof that injected touch arrives as touch (plan P03); display tests of gestures rest on it.
+inject = find_program('../bench/inject', required: false)
+if inject.found() and find_program('python3').found()
+  test('touch injection arrives',
+    find_program('python3'),
+    args: [ inject, '--self-test', meson.project_source_root() / 'bench/traces/slow-drag.trace' ],
+    env: { 'PRIEL_TOUCH_RECEIVER': meson.current_build_dir() / 'touch-receiver' },
+    suite: 'display',
+    timeout: 120,
+  )
+endif
