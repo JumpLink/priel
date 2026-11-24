@@ -82,8 +82,26 @@ if introspection
     includes: [ 'Gtk-4.0', 'Adw-1' ],
     header: 'priel.h',
     install: true,
-    extra_args: [ '--quiet', '-DPRIEL_COMPILATION' ],
+    extra_args: [ '--quiet', '--warn-all', '-DPRIEL_COMPILATION' ],
   )
+
+  if get_option('tests')
+    gjs = find_program('gjs', required: false)
+    if gjs.found()
+      test('gjs smoke', gjs,
+        args: [ '-m', files('../tests/smoke.js') ],
+        env: {
+          'GI_TYPELIB_PATH': meson.current_build_dir(),
+          'LD_LIBRARY_PATH': meson.current_build_dir(),
+        },
+        suite: 'introspection',
+      )
+    endif
+    test('exported symbols', find_program('../dev/check-symbols.sh'),
+      args: [ meson.project_build_root() ], suite: 'introspection')
+    test('ts-for-gir', find_program('../dev/girs-check.sh'),
+      args: [ meson.project_build_root() ], suite: 'introspection')
+  endif
 endif
 
 pkg = import('pkgconfig')

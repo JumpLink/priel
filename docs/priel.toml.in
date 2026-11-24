@@ -19,6 +19,9 @@ name = "Adwaita"
 description = "Building blocks for modern GNOME applications"
 docs_url = "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/"
 
+[extra]
+urlmap_file = "urlmap.js"
+
 [theme]
 name = "basic"
 show_index_summary = true
