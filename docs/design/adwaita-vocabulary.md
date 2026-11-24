@@ -108,6 +108,29 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   `GtkTestATContext` does not record announcements, so a test observes them through an internal
   seam, not through GTK.
 
+## Shell, window and pages
+
+- `AdwApplicationWindow` requests 360×200 (`adw-application-window.c:296`). The HIG's phone
+  minimum is 360×294 and its smallest desktop 1024×600 (`guidelines/adaptive.rst`).
+- Split views: `min-sidebar-width` 180, `max-sidebar-width` 280, `sidebar-width-fraction` 0.25,
+  `sidebar-width-unit` `sp` (`adw-overlay-split-view.c`). Collapsed, the overlay is
+  `CLAMP (width, min, max)`. libadwaita's demo sets the minimum to 220 and collapses at
+  `max-width: 500sp`; Files collapses at 682sp and switches the unit to `px` there.
+- `ADW_SWIPE_BORDER` 32 px: the edge strip of `AdwOverlaySplitView`'s show gesture, touch only.
+  With `enable-show-gesture` FALSE and the sidebar closed the split view reports one snap point
+  and the tracker denies the sequence.
+- `AdwViewSwitcherSidebar` (1.9) drives an `AdwViewStack`; sections come from
+  `AdwViewStackPage:starts-section` and `:section-title`, and `::activated` is the hook for
+  closing a collapsed sidebar.
+- A header bar inside a toolbar view is 46 px (`_header-bar.scss:96`); `.toolbar` has
+  `padding: 6px; border-spacing: 6px`, and libadwaita's demo gives a bottom bar 46 px.
+- `.rich-list > row > box { border-spacing: 12px }` (`_lists.scss:109`).
+- Page margins: `preferencespage` content `margin: 24px 12px; border-spacing: 24px`
+  (`_preferences.scss:1`). `AdwClamp`: maximum 600, tightening threshold 400.
+- `AdwStatusPage`: icon 128 px at `--dim-opacity`, title `.title-1`, spacing 12 px;
+  `.compact` 96 px and `.title-2` (`_misc.scss:126`).
+- An `AdwToast` title is Pango markup by default (`use-markup` TRUE): escape user text.
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
