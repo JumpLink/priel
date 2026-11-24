@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Gates
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
           ./dev/gates.sh
