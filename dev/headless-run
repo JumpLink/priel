@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+#
+# headless-run -- run a GUI command on an invisible screen of its own.
+#
+# WHY THIS EXISTS. GNOME on Wayland opens a new window on the monitor that has the pointer, takes the
+# focus, and a screenshot of a real session fails while the screen is locked. An agent that tests or
+# screenshots a GTK app interrupted the person at the desk every time. This starts a private
+# `mutter --headless` with a virtual monitor and a private D-Bus session, runs the command inside it
+# and tears both down: no window on any real monitor, no focus theft, works with the screen locked.
+# It is real mutter + real GTK + the real theme, so a shot looks like the desktop (no WM-less
+# window buttons like Xvnc, no wrong colours like Broadway).
+#
+# Usage:
+#   headless-run [--size WxH] [--dark] [--scale N] -- <command> [args...]
+#   headless-run -- build/tests/render row.ui /tmp/row.png
+#   headless-run --size 360x740 --dark -- gjs app.js
+#
+# Options:
+#   --size WxH   virtual monitor size (default 1920x1200; a window is NOT resized to it)
+#   --dark       ADW_DEBUG_COLOR_SCHEME=prefer-dark (default prefer-light, never the desktop's)
+#   --scale N    monitor scale (1, 1.25, 1.333…, 1.666…, 2): apps render N× sharper, so a screenshot
+#                holds N× the pixels of the window's logical size. --size is in PHYSICAL pixels,
+#                so a 1280x860 window at --scale 2 needs at least --size 2560x1720
+#   --window-shot OUT.png
+#                capture the command's toplevel window WITH its shadow and rounded corners as an RGBA
+#                PNG, transparent outside the shadow (what Flathub's quality guidelines ask for). The
+#                command is started in the background and must keep its window open; it is killed
+#                after the shot and headless-run exits with the shot's status. Method: a fullscreen
+#                black, then white backdrop behind the window, one monitor capture each, alpha from
+#                the difference (dev/lib/window-matte.py). Warns above 1000x700 logical px.
+#                It WAITS for the window to show up on the monitor; --shot-delay is the settle time
+#                AFTER that, --shot-timeout the limit on the wait.
+#   --shot-delay S  seconds to let the window settle once it is there (default 6)
+#   --shot-timeout S  how long a window may take to appear (default 120)
+#   --keep-log   keep the mutter log (path printed on stderr)
+#
+# Variant: PRIEL_VARIANT=light|dark|hc|hc-dark (set by dev/variants.sh) picks the colour scheme and,
+# for hc*, exports ADW_DEBUG_HIGH_CONTRAST=1. `--dark` alone is not high contrast.
+#   -h, --help   show this help
+#
+# Inside the command: WAYLAND_DISPLAY points at the private compositor, GDK_BACKEND=wayland, DISPLAY
+# is unset (no Xwayland), and the session bus is private -- `gdbus call --session` reaches the app
+# under test, never the person's own apps. GSettings use the in-memory backend, i.e. the platform
+# DEFAULTS (blue accent, default fonts and button layout), never the person's dconf: a screenshot
+# must show default settings, and a purple accent once leaked into one from the desktop.
+#
+# Driving the app from inside the command: `gjs -m dev/lib/headless-input.js click X Y type TEXT
+# key 0xff0d wait MS …` clicks and types through mutter's RemoteDesktop API; `gjs -m
+# dev/lib/window-shot.js capture OUT.png` grabs the whole monitor to find coordinates or check a step.
+set -euo pipefail
+
+SIZE=1920x1200
+SCHEME=prefer-light
+KEEP_LOG=0
+SCALE=1
+SHOT_OUT=""
+SHOT_DELAY=6
+SHOT_TIMEOUT=120
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --size) SIZE="${2:?--size needs WxH}"; shift 2 ;;
+    --dark) SCHEME=prefer-dark; shift ;;
+    --scale) SCALE="${2:?--scale needs a factor}"; shift 2 ;;
+    --window-shot) SHOT_OUT="$(realpath -m "${2:?--window-shot needs an output path}")"; shift 2 ;;
+    --shot-delay) SHOT_DELAY="${2:?--shot-delay needs seconds}"; shift 2 ;;
+    --shot-timeout) SHOT_TIMEOUT="${2:?--shot-timeout needs seconds}"; shift 2 ;;
+    --keep-log) KEEP_LOG=1; shift ;;
+    -h|--help) sed -n '3,49p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+HC=0
+case "${PRIEL_VARIANT:-}" in
+  ""|light) ;;
+  dark) SCHEME=prefer-dark ;;
+  hc) HC=1 ;;
+  hc-dark) SCHEME=prefer-dark; HC=1 ;;
+  *) echo "headless-run: unknown PRIEL_VARIANT '$PRIEL_VARIANT'" >&2; exit 2 ;;
+esac
+export HEADLESS_RUN_HC="$HC"
+[ $# -gt 0 ] || { echo "usage: headless-run [--size WxH] [--dark] [--scale N] [--window-shot OUT.png] -- <command> [args...]" >&2; exit 2; }
+command -v mutter >/dev/null || { echo "headless-run: mutter not found" >&2; exit 2; }
+
+LOG="$(mktemp -t headless-run.XXXXXX.log)"
+export HEADLESS_RUN_SIZE="$SIZE" HEADLESS_RUN_SCHEME="$SCHEME" HEADLESS_RUN_LOG="$LOG" HEADLESS_RUN_SCALE="$SCALE"
+export HEADLESS_RUN_DISPLAY="headless-run-$$"
+export HEADLESS_RUN_LIB="$(dirname "$(readlink -f "$0")")/lib"
+export HEADLESS_RUN_SHOT="$SHOT_OUT" HEADLESS_RUN_SHOT_DELAY="$SHOT_DELAY" HEADLESS_RUN_SHOT_TIMEOUT="$SHOT_TIMEOUT"
+# Platform defaults, not the person's dconf (accent colour, fonts, button layout, ...).
+export GSETTINGS_BACKEND=memory
+
+# stderr goes through the noise filter, stdout stays untouched; the pipe (unlike a process
+# substitution) is waited for, so no filtered line lands after the script has returned.
+set +e
+{ dbus-run-session -- bash -c '
+  set -u
+  mutter --headless --wayland --no-x11 --wayland-display="$HEADLESS_RUN_DISPLAY" \
+    --virtual-monitor "$HEADLESS_RUN_SIZE" >"$HEADLESS_RUN_LOG" 2>&1 &
+  M=$!
+  trap "kill $M 2>/dev/null; wait $M 2>/dev/null" EXIT
+  for _ in $(seq 100); do
+    [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] && break
+    kill -0 $M 2>/dev/null || { echo "headless-run: mutter exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+    sleep 0.1
+  done
+  [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] || { echo "headless-run: no compositor socket" >&2; exit 125; }
+  # GDK_SCALE is X11-only in GTK 4, so the scale goes on the virtual monitor itself, through the
+  # private bus; method 1 = temporary, nothing lands in the persons monitors.xml.
+  if [ "$HEADLESS_RUN_SCALE" != 1 ]; then
+    DC="--session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig"
+    # The Wayland socket exists BEFORE mutter owns its bus name, so the socket wait above does
+    # not cover this call: it answered ServiceUnknown and the scale was silently never applied.
+    STATE=""
+    for _ in $(seq 100); do
+      STATE=$(gdbus call $DC --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null) && break
+      kill -0 $M 2>/dev/null || { echo "headless-run: mutter exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+      sleep 0.1
+    done
+    [ -n "$STATE" ] || { echo "headless-run: DisplayConfig never appeared, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+    SERIAL=$(grep -oP "^\(uint32 \K[0-9]+" <<<"$STATE")
+    MODE=$(grep -oP "\[\(\x27\K[0-9]+x[0-9]+@[0-9.]+" <<<"$STATE" | head -1)
+    gdbus call $DC --method org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig "$SERIAL" 1 \
+      "[(0, 0, $HEADLESS_RUN_SCALE, uint32 0, true, [(\"Meta-0\", \"$MODE\", @a{sv} {})])]" "@a{sv} {}" >/dev/null ||
+      { echo "headless-run: cannot set scale $HEADLESS_RUN_SCALE (supported: $(grep -oP "60\.0, 1\.0, \K\[[^]]*\]" <<<"$STATE"))" >&2; exit 125; }
+  fi
+  [ "$HEADLESS_RUN_HC" = 1 ] && export ADW_DEBUG_HIGH_CONTRAST=1
+  unset DISPLAY
+  export WAYLAND_DISPLAY="$HEADLESS_RUN_DISPLAY" GDK_BACKEND=wayland GTK_A11Y=none \
+    ADW_DEBUG_COLOR_SCHEME="$HEADLESS_RUN_SCHEME"
+  if [ -n "$HEADLESS_RUN_SHOT" ]; then
+    T=$(mktemp -d); A=""; B=""
+    cleanup() {
+      kill $M 2>/dev/null; wait $M 2>/dev/null
+      for p in $B $A; do kill -- -$p 2>/dev/null; done
+      rm -rf $T
+    }
+    trap cleanup EXIT
+    echo black >"$T/colour"
+    setsid gjs -m "$HEADLESS_RUN_LIB/window-shot.js" backdrop "$T/colour" "$T/ready" & B=$!
+    for _ in $(seq 100); do [ -e "$T/ready" ] && break; sleep 0.1; done
+    [ -e "$T/ready" ] || { echo "headless-run: backdrop window never mapped" >&2; exit 125; }
+    setsid "$@" & A=$!
+    # WAIT for the window, never trust a clock. A view that blocks its first frame on network
+    # timeouts -- a page that spends ~30 s on network checks -- is a live
+    # process with nothing on screen, so the fixed delay matted the empty backdrop and the failure
+    # read "no window on the monitor": a message blaming the delay for a wait nobody was doing.
+    DEADLINE=$(( $(date +%s) + HEADLESS_RUN_SHOT_TIMEOUT ))
+    until gjs -m "$HEADLESS_RUN_LIB/window-shot.js" capture "$T/probe.png" >/dev/null &&
+      python3 "$HEADLESS_RUN_LIB/window-matte.py" --probe "$T/probe.png"; do
+      kill -0 $A 2>/dev/null || { echo "headless-run: the command exited before its window appeared" >&2; exit 1; }
+      [ "$(date +%s)" -lt "$DEADLINE" ] ||
+        { echo "headless-run: no window within ${HEADLESS_RUN_SHOT_TIMEOUT}s, the command is still running (raise --shot-timeout)" >&2; exit 1; }
+      sleep 1
+    done
+    sleep "$HEADLESS_RUN_SHOT_DELAY"
+    kill -0 $A 2>/dev/null || { echo "headless-run: the command exited before the shot" >&2; exit 1; }
+    gjs -m "$HEADLESS_RUN_LIB/window-shot.js" capture "$T/black.png" >/dev/null || exit 1
+    echo white >"$T/colour"; sleep 1
+    gjs -m "$HEADLESS_RUN_LIB/window-shot.js" capture "$T/white.png" >/dev/null || exit 1
+    python3 "$HEADLESS_RUN_LIB/window-matte.py" "$T/black.png" "$T/white.png" "$HEADLESS_RUN_SHOT" "$HEADLESS_RUN_SCALE"
+    exit $?
+  fi
+  "$@"
+' headless-run "$@" 2>&1 1>&3 3>&- |
+  grep -vE 'dbus-daemon\[|discover_other_daemon|fusermount3|AT-SPI|xdg-desktop-portal|^$|Lost connection to Wayland|Error reading events from display|A connection to the bus|No session bus' >&2
+} 3>&1
+RC=${PIPESTATUS[0]}
+set -e
+
+if [ "$KEEP_LOG" = 1 ] || [ "$RC" = 125 ]; then echo "headless-run: mutter log $LOG" >&2; else rm -f "$LOG"; fi
+exit "$RC"
