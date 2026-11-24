@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:45
+      options: --privileged
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git meson ninja-build gcc clang-tools-extra gettext cmake \
+            gtk4-devel libadwaita-devel gobject-introspection-devel \
+            python3 python3-jinja2 python3-markdown python3-markupsafe \
+            python3-packaging python3-pygments python3-typogrify python3-numpy \
+            python3-pillow mutter dbus-daemon dbus-tools glib2 gjs \
+            gstreamer1 gstreamer1-plugins-base pipewire-gstreamer uv
+      - uses: actions/checkout@v4
+      - name: Gates
+        run: ./dev/gates.sh
