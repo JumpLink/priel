@@ -114,6 +114,11 @@ consumer      16 + 23 → 26 → 27 → 28 → 29 → 30
 soon as 03 is done. After 04: 05, 07 and 19 together — the phone prototype and the riskiest
 block start as early as they can. Only the swipe track waits for Pascal's thumb.
 
+**After v0:** carrying `@gjsify/adwaita-extended` into Priel is
+[decision 0006](../../decisions/0006-adwaita-extended-migration.md) and the four phases of the
+[v1 stub](../v1/README.md); none may start before 29. P27's step 5 is bounded by that decision —
+the TypeScript `SwipeRow` is deleted in p40, not at 27.
+
 ## What needs Pascal
 
 | Phase | What | Blocks |
