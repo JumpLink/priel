@@ -1,6 +1,6 @@
 # P02 — The commit decision as a pure function
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P01 · Unblocks: P04
 
 **Goal.** `commit`, `cancel` and `armed` decided by a function of offset, velocity, extent, input
