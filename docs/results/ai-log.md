@@ -13,3 +13,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P06 | `paid-sonnet` | 0 | none yet |
 | P02 | `paid-sonnet` | 0 | none yet |
 | P11 | `paid-sonnet` | 0 | none yet |
+| P04 | `paid-sonnet` | 0 | none yet |

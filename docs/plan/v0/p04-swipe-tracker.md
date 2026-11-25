@@ -1,6 +1,6 @@
 # P04 — `EbbSwipeTracker` and the Adwaita preset
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P02, P03 · Unblocks: P05, P07, P19
 
 **Goal.** A `GObject` that owns gestures on a widget and reports begin, update and end — with the
