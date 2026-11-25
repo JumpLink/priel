@@ -11,6 +11,8 @@
  * No allocation, no global state.
  */
 
+#include <stdbool.h>
+
 #define EBB_VELOCITY_MAX_SAMPLES 64
 
 typedef enum {
@@ -29,9 +31,10 @@ typedef struct
 typedef struct
 {
   EbbVelocityEstimator estimator;
-  double               window_ms;   /* samples older than the newest by more than this are ignored */
-  double               idle_gap_ms; /* no sample for this long reports zero; <= 0 turns it off */
-  double               position;    /* running sum of the deltas */
+  double               window_ms;    /* samples older than the newest by more than this are ignored */
+  double               idle_gap_ms;  /* no sample for this long reports zero; <= 0 turns it off */
+  double               position;     /* running sum of the deltas */
+  bool                 from_release; /* window measured back from the query time, not the newest sample */
   unsigned             n;
   EbbVelocitySample    samples[EBB_VELOCITY_MAX_SAMPLES];
 } EbbVelocity;

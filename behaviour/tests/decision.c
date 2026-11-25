@@ -63,6 +63,27 @@ test_device_classes_differ (void)
   g_assert_cmpint (ebb_decide (20, 300, 400, EBB_DEVICE_TOUCHPAD, &p), ==, EBB_DECISION_CANCEL);
 }
 
+static void
+test_settle_direction (void)
+{
+  EbbPreset p = preset;
+
+  /* Without flick_reverses it is ebb_decide (): a flick against the offset cancels. */
+  g_assert_cmpint (ebb_settle_direction (20, -300, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 0);
+  g_assert_cmpint (ebb_settle_direction (200, 0, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 1);
+  g_assert_cmpint (ebb_settle_direction (-200, 0, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, -1);
+
+  p.flick_reverses = true;
+  g_assert_cmpint (ebb_settle_direction (20, -300, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, -1);
+  g_assert_cmpint (ebb_settle_direction (-20, 300, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 1);
+  /* Below the flick velocity nothing changes. */
+  g_assert_cmpint (ebb_settle_direction (20, -299, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 0);
+  /* Projected past the start: opposite side; still beyond the midpoint: Adwaita commits forward. */
+  g_assert_cmpint (ebb_settle_direction (200, -300, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 1);
+  /* A flick along the offset still commits. */
+  g_assert_cmpint (ebb_settle_direction (20, 300, 400, EBB_DEVICE_TOUCHSCREEN, &p), ==, 1);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -77,6 +98,7 @@ main (int   argc,
                         GINT_TO_POINTER (EBB_DEVICE_TOUCHSCREEN), test_flick);
   g_test_add_data_func ("/ebb/decision/flick/touchpad",
                         GINT_TO_POINTER (EBB_DEVICE_TOUCHPAD), test_flick);
+  g_test_add_func ("/ebb/decision/settle-direction", test_settle_direction);
   g_test_add_func ("/ebb/decision/device-classes-differ", test_device_classes_differ);
 
   return g_test_run ();

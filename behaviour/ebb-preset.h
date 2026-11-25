@@ -30,6 +30,13 @@ typedef struct
   /* Speed at or above which the direction of the velocity decides, px/s, per device class. */
   double flick_velocity[EBB_N_DEVICES];
 
+  /* A flick against the offset settles on the opposite side instead of cancelling. */
+  bool flick_reverses;
+
+  /* Count velocity like AdwSwipeTracker: only motion updates are samples (no touch-down sample),
+   * and the window ends at the release, not at the last sample. */
+  bool velocity_from_release;
+
   EbbVelocityEstimator estimator;
   double               velocity_window_ms;
   double               velocity_idle_gap_ms;

@@ -22,6 +22,17 @@ bool ebb_is_armed (double           offset,
                    const EbbPreset *preset);
 
 /*
+ * Which way a released gesture settles: +1 or -1 along the axis, 0 for back to the start. Equal to
+ * ebb_decide () except for a flick against the offset, which settles on the velocity's side when
+ * the preset's flick_reverses is set.
+ */
+int ebb_settle_direction (double           offset,
+                          double           velocity,
+                          double           extent,
+                          EbbDevice        device,
+                          const EbbPreset *preset);
+
+/*
  * At or above the flick velocity the direction of the velocity decides (along the offset commits,
  * against it cancels). Below it, ebb_is_armed () decides.
  */

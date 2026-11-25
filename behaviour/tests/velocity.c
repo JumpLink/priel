@@ -34,6 +34,28 @@ test_constant_lsq (void)
   constant_trace (EBB_VELOCITY_LEAST_SQUARES);
 }
 
+/* A sample exactly on the window edge is kept (adw-swipe-tracker.c:287 keeps time >= threshold), one
+ * millisecond older is not; the window is measured from the release, not the newest sample. */
+static void
+test_from_release_edge (void)
+{
+  EbbVelocity v;
+
+  ebb_velocity_init (&v, EBB_VELOCITY_MEAN, 150, 0);
+  v.from_release = true;
+  ebb_velocity_add (&v, 100, 0);
+  ebb_velocity_add (&v, 200, 100);
+  ebb_velocity_add (&v, 250, 50);
+  /* release at 250: the sample at 100 sits exactly on the edge, so 150 px over 150 ms */
+  g_assert_cmpfloat (fabs (ebb_velocity_get (&v, 250) - 1000), <, 1e-6);
+  /* release at 251: 100 is out, 50 px over 50 ms */
+  g_assert_cmpfloat (fabs (ebb_velocity_get (&v, 251) - 1000), <, 1e-6);
+  /* release at 300: only 200 and 250 remain; the window starts at the release, not at 250 */
+  g_assert_cmpfloat (fabs (ebb_velocity_get (&v, 300) - 1000), <, 1e-6);
+  /* release at 351: nothing left in the window */
+  g_assert_cmpfloat (ebb_velocity_get (&v, 351), ==, 0);
+}
+
 static void
 idle_trace (EbbVelocityEstimator estimator)
 {
@@ -102,6 +124,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  g_test_add_func ("/ebb/velocity/from-release-edge", test_from_release_edge);
   g_test_add_func ("/ebb/velocity/constant-mean", test_constant_mean);
   g_test_add_func ("/ebb/velocity/constant-least-squares", test_constant_lsq);
   g_test_add_func ("/ebb/velocity/idle-mean", test_idle_mean);

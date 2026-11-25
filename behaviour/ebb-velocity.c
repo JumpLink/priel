@@ -17,6 +17,7 @@ ebb_velocity_init (EbbVelocity         *velocity,
   velocity->estimator = estimator;
   velocity->window_ms = window_ms;
   velocity->idle_gap_ms = idle_gap_ms;
+  velocity->from_release = false;
   ebb_velocity_reset (velocity);
 }
 
@@ -124,6 +125,11 @@ ebb_velocity_get (const EbbVelocity *velocity,
   newest = velocity->samples[velocity->n - 1].time_ms;
   if (velocity->idle_gap_ms > 0 && now_ms - newest > velocity->idle_gap_ms)
     return 0;
+
+  /* AdwSwipeTracker: gesture_end () (adw-swipe-tracker.c:500) calls trim_history () (:281) with the
+   * release time, which keeps records with time >= release - 150. */
+  if (velocity->from_release)
+    newest = now_ms;
 
   while (first < velocity->n && velocity->samples[first].time_ms < newest - velocity->window_ms)
     first++;

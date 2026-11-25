@@ -105,7 +105,9 @@ ebb_swipe_tracker_feed_begin (EbbSwipeTracker *self,
 
   start_session (self, device);
   self->state = EBB_SWIPE_STATE_PENDING;
-  ebb_velocity_add (&self->velocity, time_ms, 0);
+  /* AdwSwipeTracker's history (drag_update_cb, :670) has no touch-down record. */
+  if (!self->velocity.from_release)
+    ebb_velocity_add (&self->velocity, time_ms, 0);
 }
 
 EbbSwipeState
@@ -355,6 +357,7 @@ ebb_swipe_tracker_new (GtkWidget       *widget,
   self->preset = *preset;
   ebb_velocity_init (&self->velocity, preset->estimator, preset->velocity_window_ms,
                      preset->velocity_idle_gap_ms);
+  self->velocity.from_release = preset->velocity_from_release;
 
   if (!widget)
     return self;
