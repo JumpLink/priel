@@ -1,6 +1,6 @@
 # P20 — `PrielRefreshView`: look and motion, specified
 
-Status: open
+Status: awaiting sign-off (written 2026-11-25)
 Executor: `paid-opus` + Fable · Needs: P19 with `Status: go` · Unblocks: P21
 
 **Goal.** `docs/design/refresh-view.md`, complete enough that P21 chooses nothing. The platform

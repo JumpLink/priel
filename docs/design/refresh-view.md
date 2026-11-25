@@ -1,0 +1,384 @@
+# `PrielRefreshView`, specified
+
+The spec for pull to refresh. P21 builds the widget from it and chooses nothing: no distance, no
+transition, no string. A gap here means stop and report.
+
+Written 2026-11-25 by `paid-opus` with Fable (plan phase P20). Values come from
+[adwaita-vocabulary.md](adwaita-vocabulary.md), the mechanism from
+[decision 0002](../decisions/0002-refresh-feasibility.md). Numbers marked *measured* come from
+renders under `dev/headless-run` on this day: the references below, and a stand-in built from the
+node tree and the stylesheet of this file, which equals all eight moving references pixel for
+pixel in light, dark, high contrast and high contrast dark.
+
+## The widget in one paragraph
+
+The view lays a **gap** above its child. A finger that pulls down at the top of the list opens the
+gap and uncovers an **indicator** that lies still beneath the list's upper edge. While the finger
+pulls, the indicator is the refresh icon, the one the header-bar button for the same action
+carries. Past 72 px the icon goes to full strength and a release refreshes. The gap then settles
+at 48 px, the icon gives way to an `AdwSpinner`, and the gap closes when the app says the work is
+done. Only the content ever moves. The indicator does not travel, turn, grow or float.
+
+## Geometry
+
+| Decision | Value | Reason |
+|---|---|---|
+| What moves | the child, allocated at `y = gap` with the height `view height − gap`, never below its minimum height | A child that was only shifted would lose its last 48 px while refreshing, and the end of the list could not be reached. The spike moved the list the same way and kept every frame (0002, the fling row) |
+| Request | the child's. The gap adds nothing | A refresh must not resize a window |
+| Gap while pulling | `travel (pull)`, below, rounded to whole pixels | `AdwBottomSheet` rounds every position (`adw-bottom-sheet.c:630`) |
+| Arm distance | 72 px of visible travel at every window size and text scale | The swipe row's number, so the thumb learns one distance. The row's `35 %` part is left out: it scales with a row's width, and 35 % of a 700 px view is 245 px, more than a thumb pulls. 72 is two 36 px steps |
+| Holding gap | 48 px, which is the indicator's natural height with its margins | 12 + 24 + 12, all spacing steps, and within 2 px of a header bar. C measures the indicator and never holds the number |
+| Indicator box | 24 × 24 px, 12 px above and below, centred in the view's width | See "Indicator" |
+| Clip | the indicator is clipped to the gap | See `uncovering-boxed`: a boxed-list page is transparent above its list, and without the clip the lower half of the icon shows through the page margin |
+
+### Resistance
+
+`pull` is the finger's downward travel since the claim. The travel up to the claim is swallowed,
+as `AdwSwipeTracker` does (`adw-swipe-tracker.c:743`), so nothing jumps when the gesture starts.
+
+```
+e      = MAX (0, pull − arm)                          arm = 72
+travel = MIN (pull, arm) + arm × ebb_rubber_band (e / arm, 0.1 × arm)
+       = MIN (pull, 72) + 10 × e / (10 + e)           in pixels
+```
+
+The content follows the finger 1:1 up to the arm distance, as every Adwaita swipe does inside its
+range. Beyond it libadwaita's own overshoot applies with the arm distance as the swipeable's
+distance. No constant is new: 72 is the preset's `arm_px` and 0.1 is libadwaita's
+`OVERSHOOT_DISTANCE_MULTIPLIER`. The multiplier joins the Adwaita preset in `src/`. It is not a
+literal in the widget.
+
+Why not a softer band from the first pixel: under a resisting list the finger cannot tell how far
+it still has to go. With 1:1 the arm distance is a place on the glass, and the stiffening right
+behind it is the tactile half of "armed".
+
+Vectors, a test each:
+
+| pull | 0 | 24 | 48 | 71 | 72 | 73 | 96 | 120 | 200 | limit |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gap | 0 | 24 | 48 | 71 | 72 | 73 | 79 | 80 | 81 | below 82 |
+
+A pull that goes back above its start pins at 0 and moves its reference along, as the tracker does
+at a bound (`adw-swipe-tracker.c:427`). The first movement down pulls again at once, with no dead
+travel.
+
+## Indicator
+
+| Decision | Value | Reason |
+|---|---|---|
+| While the finger pulls | `view-refresh-symbolic`, 16 px, centred in the 24 px box. Not a spinner | An `AdwSpinner` cannot be paused, and it means "work is running" in every Adwaita app, to the eye and to a screen reader (role `progress-bar`, always busy). Dimming it changes neither. A spinner under a finger that has not let go would announce work nobody has asked for. The icon is the one on the Refresh button of the same view, so it names what letting go will do, and it makes the swipe row's sentence a second time: an action's icon under the content, dim until armed |
+| While refreshing | `AdwSpinner`, 24 × 24 px, in the same box | 24 px with 12 above and below fills the 48 px gap on the spacing steps. 16 px is the size of a spinner inside a row or a button and reads as belonging to the first message. 32 px leaves 8 px, which is no step. *Measured:* x 168 to 191 of 360, y 12 to 35 |
+| Vertical place | fixed, 12 px below the view's top edge, uncovered by the content | Centred in a growing gap it would travel down with the list and jump back up at the release, and the eye would follow two things. Fixed, it is a thing the list was lying on, which is how the swipe row shows its icon. It is also why the gap can be clipped |
+| Horizontal place | centred in the view, not in a content column | The gap belongs to the view. The widget cannot know about a clamp inside its child, and a clamped column is centred in the view anyway. *Measured:* centre at 180 of 360, 290 of 580, 375 of 750 |
+| Icon to spinner | `GtkStack` crossfade, its 200 ms | Stock, and the same length as the armed step |
+| At rest | the indicator is not child-visible | Nothing is drawn, the spinner's frame clock stops, and assistive technology sees no progress bar |
+
+No disc, no shadow, no rotation with the pull, no colour. The icon and the spinner are drawn in
+the foreground colour of whatever the view sits in.
+
+### Armed
+
+Two widgets carry the icon's opacity, so `--dim-opacity` never reaches C:
+
+- The outer one (`.cue`) gets `gtk_widget_set_opacity (MIN (1, pull / 72))`. A pull fraction is a
+  position, not a look.
+- The inner one (the image) is styled by the stylesheet below: `--dim-opacity` until the view has
+  the class `.armed`, then 1, over 200 ms `cubic-bezier(0.25, 0.46, 0.45, 0.94)`. That is the
+  stylesheet's `$ease-out-quad`, the curve rows and buttons use, and not `ease-out`, which only the
+  backdrop transition uses.
+
+`.armed` is on exactly while a pull is claimed and `pull ≥ 72`. It comes off when the finger goes
+back below 72 and when the finger lifts. At an armed release the icon's own fade and the stack's
+crossfade to the spinner run over the same 200 ms, and both take the icon away.
+
+**High contrast.** There `--dim-opacity` is 90 %, and a step from 90 to 100 cannot be seen. Under
+`prefers-contrast: more` the icon uses `--disabled-opacity` until armed, which is 40 % in high
+contrast, so the step is 40 to 100. The reason is the variable's meaning and not its number. A
+release before the arm distance does nothing, so the action is unavailable, and Adwaita draws an
+unavailable control at `--disabled-opacity`. High contrast lowers that value on purpose to pull
+"can" and "cannot" apart. *Measured* in the `pulling` and `armed` references under `hc` and
+`hc-dark`. `PrielSwipeBin` has the same problem with its icon and takes the same rule (P13).
+
+## States
+
+Every row has a reference built from stock widgets in `tests/reftests/refresh-view/`. P21 renders
+the widget into each state through its seam at 360 × 294 and compares, in light, dark, `hc`,
+`hc-dark` and RTL. Nothing in the widget mirrors, so RTL equals LTR.
+
+| State | Seam input | Shows |
+|---|---|---|
+| `rest` | no pull, `refreshing` FALSE | the child alone. No gap, no indicator |
+| `uncovering` | pull 24 | gap 24 px. The icon's upper half shows, the list covers the rest. Outer opacity 24/72 |
+| `uncovering-boxed` | pull 24, child a boxed-list page | the same on the window colour. The icon is cut at the gap, not at the first card |
+| `pulling` | pull 48 | gap 48 px, the whole icon, outer opacity 48/72, not armed |
+| `armed` | pull 96 | gap 79 px, the icon at full opacity, `.armed` on the view |
+| `refreshing` | `refreshing` TRUE, settled | gap 48 px, the spinner |
+| `refreshing-toolbar` | the same under a flat `AdwToolbarView` top bar, in a `.view` | header bar, gap and list in one colour, no line or shadow between bar and gap |
+| `refreshing-boxed` | the same, child a boxed-list page | the gap in the window colour, 24 px of page margin below it |
+| `refreshing-sidebar` | the same inside a split view's sidebar | the gap in the sidebar colour, the spinner centred in the sidebar |
+
+Notes on the references:
+
+- The gap is a `GtkOverlay` with `overflow: hidden` whose child is as tall as the gap. The
+  indicator is its overlay child, 12 px from the top. That is the clip, built from stock parts.
+- A reference cannot hold a moving spinner. It shows a `GtkImage` with an `AdwSpinnerPaintable`
+  that has no widget, which draws one still frame. P21's seam offers the same swap for the
+  `refreshing` states. Size and place of a real `AdwSpinner` in the node tree below were
+  *measured* separately and are the same 24 × 24 px at the same place.
+- The reference CSS holds one rule, the icon's opacity before it is armed, with its high-contrast
+  variant. It is the stylesheet rule below under another selector.
+- P21's test files keep each reference's child subtree unchanged and replace only the box and the
+  overlay by the widget.
+
+### The gap has no colour of its own
+
+The view draws no background. *Measured* in the four `refreshing` references and their dark and
+high-contrast renders:
+
+| Host | The gap shows |
+|---|---|
+| a `.view` (the demo's scenes, a message list) | the view colour, the same as the list's rows |
+| a boxed-list page | the window colour, the same as the page margin |
+| a sidebar | the sidebar colour |
+| under a flat top bar | the bar's own colour continues. The bar's shadow belongs to the scrolled window and appears only while that is scrolled (`_toolbars.scss:342`), so at the top of the list no line separates bar, gap and list |
+
+When the list is scrolled and the gap is open, which only an app-set `refreshing` can cause, that
+shadow lies below the gap and the gap reads as part of the bar, the way an `AdwBanner` would. This
+case is read from the stylesheet and was not rendered.
+
+### Sizes and text scale
+
+Compact, medium and wide are `demo.md`'s: content 360, 580 and 750 px wide. Only the indicator's
+centre moves. Arm distance, holding gap and both indicator sizes are pixels at every size.
+
+At 200 % text nothing changes. *Measured:* the icon and the spinner still measure 16 px at 200 %,
+while a label doubles. The widget has no text, and icons do not scale with it. Rows get taller
+under the gap, as `demo.md` measured.
+
+## CSS nodes and stylesheet
+
+```
+refresh-view[.armed]
+├── stack.indicator
+│   ├── widget.cue            AdwBin, opacity set from the pull
+│   │   └── image             GtkImage, view-refresh-symbolic
+│   └── image.spinner         AdwSpinner
+└── <child>
+```
+
+The stack is homogeneous, `halign` centre, `valign` start, transition type crossfade, duration at
+its default.
+
+```css
+refresh-view > stack.indicator {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+refresh-view > stack.indicator > .cue > image {
+  opacity: var(--dim-opacity);
+  transition: opacity 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@media (prefers-contrast: more) {
+  refresh-view > stack.indicator > .cue > image { opacity: var(--disabled-opacity); }
+}
+
+refresh-view.armed > stack.indicator > .cue > image { opacity: 1; }
+```
+
+These are all the rules. They live in `src/stylesheet/refresh-view.css`. The library has one
+loader for the stylesheets of all its widgets: one provider per display at
+`GTK_STYLE_PROVIDER_PRIORITY_THEME`, where libadwaita adds its own, so an app's and a user's CSS
+still win. Whichever of P14 and P21 comes first builds the loader, and the other adds its file.
+
+## The gesture
+
+| Decision | Value | Reason |
+|---|---|---|
+| Device | touchscreen only | Plan and concept. Pointer and keyboard use the app's action |
+| Controller | a touch-only `GtkGestureDrag` in the capture phase on the view | 0002 |
+| Eligible at drag-begin | `enabled` is TRUE, `refreshing` is FALSE, no opening is still finishing (M8), and every `GtkScrolledWindow` between the widget under the finger and the view has its vertical adjustment at its lower bound. Found with `gtk_widget_pick` and a walk up the parents, as `AdwSwipeTracker` looks for conflicts (`adw-swipe-tracker.c:595`) | The child may be a scrolled window, may wrap one, or may have none: an empty-state page is where people pull most. Nested lists must all be at their top |
+| Claim | movement of at least `GtkSettings:gtk-dnd-drag-threshold`, read at drag-begin, never a literal. Vertical travel at least the horizontal, and downward. Anything else denies the sequence | 0002: the scrolled window claims when one axis exceeds that value, so the view has to decide at it. A sequence the view denies scrolls and overshoots as stock GTK |
+| Against a back swipe | the view decides at 8 px, `AdwNavigationView` at 16 px. A touch that starts downward and steeper than 45° at the top of a list is a pull and cannot turn into a back swipe. One that starts flatter is denied here and everything else works as before | Recorded as 0002 asks. The axes differ, so no rule is needed beyond the first movement's dominant axis, which is the tracker's own |
+| Reversal past the start | the gap pins at 0, the sequence stays claimed, the list does not scroll in this touch | GTK has no public way to hand a claimed sequence to another gesture, and `AdwSwipeTracker` pins the same way at a bound. A finger that pulled and then pushed up has changed its mind, and the next touch scrolls. 0002 recorded this, and it stays |
+| Overshoot glow | none during a claimed pull. Unchanged for every sequence the view does not claim, including every drag while `refreshing` is TRUE | 0002. The moving content is the feedback, and both together would say the same thing twice |
+| Decision at release | distance only: `pull ≥ 72` refreshes, 71 does not. No flick rule in either direction | The icon is the promise, and what it shows at the release is what happens. A fast downward flick at the top of a list is the commonest way to arrive there, and a request to a server must not depend on a velocity |
+| Haptics | `armed` once per gesture, at the first crossing of 72. `commit` at an armed release. Nothing on a cancel, nothing at the rubber band | As the swipe row. Going back and forth across 72 changes the icon each time and ticks once |
+
+## Motion
+
+The animated value is the gap in pixels. Every settle is an `AdwSpringAnimation` with the
+navigation spring (damping 1, mass 1, stiffness 1000), **clamp TRUE**: an overshoot below 0 has
+nothing to show, and one below 48 would cover the spinner. libadwaita clamps for the same reason.
+
+The initial velocity is the content's velocity at the release in px/s, downward positive. That is
+the finger's velocity times the slope of `travel`, which is 1 up to 72 px and
+`100 / (10 + e)²` beyond. The handoff is continuous at every pull distance.
+
+*Measured*, `adw_spring_animation_get_estimated_duration`, clamped, velocity 0: 48 to 0 and 0 to
+48 take 426 ms, 82 to 48 takes 414 ms.
+
+"Reduced" is `gtk-interface-reduced-motion`, "off" is `gtk-enable-animations` FALSE.
+
+| # | Trigger | Changes | From, to | Driver | Reduced | Off |
+|---|---|---|---|---|---|---|
+| M1 | the finger moves during a claimed pull | gap | to `travel (pull)` | the finger, every event | same | same |
+| M2 | the same | `.cue` opacity | to `MIN (1, pull / 72)` | the finger | same | same |
+| M3 | pull reaches 72 | `.armed` added, image opacity `--dim-opacity` to 1, `armed` haptic the first time | | CSS, 200 ms | same | jumps |
+| M4 | pull falls below 72 | `.armed` removed, image opacity back | | CSS, 200 ms | same | jumps |
+| M5 | release, pull below 72 | gap | current to 0 | spring, release velocity | same | jumps |
+| M6 | release, pull at least 72 | `refreshing` becomes TRUE and notifies, then `refresh-requested`, `commit` haptic, the announcement. Gap current to 48. `.armed` removed, stack to the spinner | | spring, release velocity. Stack crossfade | same | jumps, stack switches |
+| M7 | `refreshing` set FALSE, gap resting at 48 | gap | 48 to 0 | spring, velocity 0 | jumps | jumps |
+| M8 | `refreshing` set FALSE while M6 or M9 runs | nothing yet. M7 starts when that animation is done | | | as M7 | as M7 |
+| M9 | `refreshing` set TRUE by the app, gap at 0 | the indicator appears with the spinner. Gap 0 to 48, at any scroll position. The announcement | | spring, velocity 0 | jumps | jumps |
+| M10 | `refreshing` set TRUE while M5 or M7 runs | gap | current to 48 | spring, the running animation's velocity | jumps | jumps |
+| M11 | the gap reaches 0 with `refreshing` FALSE | the indicator stops being child-visible, the stack goes back to the icon. It is child-visible again as soon as the gap is above 0 | | no transition, it is unmapped | same | same |
+| M12 | a second touch during M5 or M7 that is eligible and claims | the animation stops where it is. The pull continues from the pull whose travel is the current gap. Stack to the icon | | the finger. Stack crossfade | same | same |
+| M13 | a second touch during M6, M8, M9, M10 or the held gap | not eligible. The list scrolls as stock, the gap is untouched | | | same | same |
+| M14 | a second touch that does not claim, at any time | nothing | | | same | same |
+| M15 | the pull is cancelled: touch cancel, `enabled` set FALSE, the view unmapped | as M5 with velocity 0. No signal, no `commit` haptic | | spring | same | jumps |
+| M16 | `refreshing` set TRUE by the app during a claimed pull | the pull ends, the rest of the touch is ignored. Then as M10 with velocity 0. No signal | | spring | jumps | jumps |
+
+Reasons, by row:
+
+- **M5, M6 under reduced motion.** The spring is critically damped and clamped, so there is no
+  overshoot to remove. A settle that continues a finger's movement stays, as `AdwNavigationView`
+  keeps its motion whenever a gesture drives it.
+- **M7, M9, M10, M16 under reduced motion.** No finger drives them. The precedent for a strip that
+  opens above content by itself is `AdwBanner`, a `GtkRevealer`, and that does not animate under
+  reduced motion. The crossfade and the 200 ms opacity step stay: a homogeneous `GtkStack` keeps
+  its crossfade there, and libadwaita's stylesheet treats no opacity change as motion.
+- **Animations off.** An `AdwAnimation` jumps to its end, the stack and CSS do not transition, and
+  the spinner keeps turning because it shows progress. All stock behaviour, none of it written.
+- **M6, order.** The property is TRUE before the signal runs. A handler that finishes at once and
+  sets it FALSE gets M8: the gap opens fully and then closes. No minimum showing time is needed,
+  because the opening already is one, and it adds no constant.
+- **M9 at any scroll position.** The gap belongs to the view, not to the list's first row. Someone
+  who presses Ctrl+R at row 300 has to see that something happens, and a banner opens there too.
+  The visible rows move down by 48 px and come back, as under a banner.
+- **M12.** `AdwBottomSheet` pauses its animation when a swipe begins. Without it the list would
+  slip away under a finger that is already on it.
+- **M13.** While refreshing there is nothing a pull could ask for.
+
+## API
+
+`PrielRefreshView` is a final `GtkWidget` with the CSS name `refresh-view`. It is buildable, and
+its `<child>` is the `child` property. No version macro is added before decision 0001.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| property **child** | `GtkWidget`, nullable | none | the content, usually a `GtkScrolledWindow` or something that holds one |
+| property **refreshing** | `gboolean`, read and write, notifies only on change | FALSE | TRUE while the app loads. The view sets it TRUE itself at an armed release. Only the app sets it FALSE. Setting it TRUE opens the gap without a gesture and emits no signal |
+| property **enabled** | `gboolean` | TRUE | whether a pull is claimed. FALSE leaves every touch to the child. `refreshing` works either way |
+| signal **refresh-requested** | no arguments, no return, `G_SIGNAL_RUN_LAST` | | a pull was released armed. `refreshing` is already TRUE. Emitted once per release and never for a change the app made |
+
+```c
+PRIEL_API GtkWidget *priel_refresh_view_new            (void);
+PRIEL_API GtkWidget *priel_refresh_view_get_child      (PrielRefreshView *self);
+PRIEL_API void       priel_refresh_view_set_child      (PrielRefreshView *self, GtkWidget *child);
+PRIEL_API gboolean   priel_refresh_view_get_refreshing (PrielRefreshView *self);
+PRIEL_API void       priel_refresh_view_set_refreshing (PrielRefreshView *self, gboolean refreshing);
+PRIEL_API gboolean   priel_refresh_view_get_enabled    (PrielRefreshView *self);
+PRIEL_API void       priel_refresh_view_set_enabled    (PrielRefreshView *self, gboolean enabled);
+```
+
+The intended use is one function in the app that sets `refreshing` TRUE and starts loading. The
+signal handler and the app's refresh action both call it, and its completion sets `refreshing`
+FALSE. No `Ebb*` type, no threshold and no distance is public.
+
+The seam (`src/priel-refresh-view-private.h`) can hold a pull at a given distance without a touch,
+show the still spinner, and report the gap, the running animation and the last announcement. How a
+test file reaches it is P21's code, as in P14.
+
+### Documentation paragraph
+
+The class description, as it goes into the header:
+
+> A view that refreshes its content when it is pulled down.
+>
+> Use `PrielRefreshView` only where the content comes from somewhere else, such as a mail server,
+> a feed or a device, and where "check now" means something to the person. Content that keeps
+> itself up to date does not need it, and a pull that visibly does nothing teaches people to
+> distrust the gesture everywhere.
+>
+> The pull is a shortcut for touchscreens and never the only way to refresh. Give the app an
+> action that does the same, bind it to <kbd>Ctrl</kbd>+<kbd>R</kbd> and <kbd>F5</kbd>, and show
+> it as a button or a menu item. `PrielRefreshView` installs no shortcut and no action of its own.
+>
+> Set [property@Priel.RefreshView:refreshing] to `TRUE` when that action runs, so that the same
+> indicator shows whichever way the refresh started, and to `FALSE` when the content has arrived
+> or the attempt has failed. Tell the person what came of it: `PrielRefreshView` announces only
+> the start.
+>
+> Only one `PrielRefreshView` should sit above any one list. Do not nest them.
+
+## Accessibility
+
+| Decision | Value | Reason |
+|---|---|---|
+| Role of the view | `GTK_ACCESSIBLE_ROLE_GROUP`, no name | libadwaita's role for a container that adds no meaning. A group without a name is passed over |
+| Busy | `GTK_ACCESSIBLE_STATE_BUSY` TRUE on the **child** for as long as `refreshing` is TRUE, reset when it turns FALSE, moved when the child is replaced meanwhile | The list is what is being reloaded. The concept names the child |
+| Icon | `GTK_ACCESSIBLE_ROLE_PRESENTATION` | It repeats what the finger is doing |
+| Spinner | `AdwSpinner`'s own role and state, with the accessible label "Refreshing". Hidden from assistive technology whenever it is not the stack's visible page, and with the whole indicator at rest | A progress bar without a name is noise |
+| Announcement | "Refreshing" through `priel_announce ()` on the view, `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM`, at every change of `refreshing` from FALSE to TRUE, whoever made it | Medium is polite in AT-SPI and what `AdwToastOverlay` uses. It does not interrupt, and low may never be spoken |
+| Result | the app announces it | Only the app knows it. A toast is announced by its overlay already |
+| Keyboard and pointer | nothing on the view. It takes no focus and has no tab stop | The path is the app's action, see the documentation paragraph |
+| Reduced motion, animations off | the two columns of the motion table | |
+| High contrast | the rule under "Armed" | |
+| RTL | nothing mirrors. The icon has no RTL variant, and none is wanted: it is the Refresh button's | |
+| Large text | nothing changes, see "Sizes and text scale" | |
+
+Strings, gettext domain `priel`:
+
+| msgid | German | Translator comment |
+|---|---|---|
+| Refreshing | Wird aktualisiert | Read by screen readers when a view starts to refresh its content, and the name of its progress indicator |
+
+P21's a11y tests assert the busy state on the child in both directions, the announcement's text
+and priority through the seam for a pull and for an app-set `refreshing`, the spinner's label, and
+that the indicator is not presented at rest.
+
+## Follow-ups for other phases
+
+These are outside this file and are in the P20 report:
+
+- **demo.md, scene 3 states.** `armed` reads "the list held 96 px down". With the resistance above
+  a list never rests 96 px down. The state is a pull of 96 px, and the list is 79 px down. `pulling`
+  is a pull of 48 px and is 48 px down as written.
+- **demo.md, scene 3 result.** The fourth refresh shows a toast, which is announced. The first
+  three add a message and say nothing to a screen reader. Proposed: the scene announces
+  "%d new message", plural "%d new messages", German "%d neue Nachricht", "%d neue Nachrichten",
+  at medium priority on the list.
+- **P13.** The swipe row's icon takes the high-contrast rule from "Armed", or both specs change
+  together.
+- **P21.** The preset gains libadwaita's overshoot multiplier. `bench/traces/` needs a pull trace
+  that releases at 71 px and one at 72 px of travel after the claim. The finger travels further
+  than that by whatever it had moved when the claim happened.
+- **0002.** The spike moved the list by the full drag offset, so its content jumped by the
+  threshold at the claim. The widget swallows the threshold.
+
+## Decisions for sign-off
+
+Pascal approves or changes these, then adds a line of the form `Signed off: <date>` at the end of
+this file.
+
+1. Resistance: 1:1 up to 72 px, then libadwaita's overshoot, at most 10 px more. No new constant.
+2. Arm distance 72 px at every size, without the row's 35 %. Holding gap 48 px.
+3. While pulling the indicator is the refresh icon and not a spinner. The spinner appears at the
+   release, by a 200 ms crossfade.
+4. The spinner is 24 px, 12 px from the top of the view, fixed while the list uncovers it, centred
+   in the view. In `armed` that leaves 43 px of empty gap below the icon. The alternative, centred
+   in the growing gap, makes the indicator jump up at the release.
+5. Before armed the icon sits at `--dim-opacity`, and under high contrast at `--disabled-opacity`
+   (40 to 100 instead of 90 to 100). The swipe row takes the same rule. The alternative is
+   `--disabled-opacity` at every contrast, one rule and no media query, against the concept's
+   wording.
+6. Release decides by distance only. A flick never refreshes and never cancels.
+7. A pull that reverses past its start does not scroll the list in the same touch.
+8. `refreshing` set by the app opens the gap at any scroll position, as a banner would. Under
+   reduced motion every gap change no finger drives jumps.
+9. The view sets `refreshing` TRUE itself at an armed release and then emits `refresh-requested`.
+10. The string "Refreshing", German "Wird aktualisiert", and the two demo follow-ups above.
