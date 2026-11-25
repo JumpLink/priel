@@ -65,3 +65,5 @@ executable('priel-demo',
   include_directories: [ demo_inc, include_directories('scenes') ],
   install: true,
 )
+
+subdir('prototypes')
