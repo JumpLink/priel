@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: MIT
+#
+# analyse.py CSV [--assert METRIC=LO..HI]...
+#
+# Reads the per-frame CSV of `priel-demo --probe` and prints each metric with p50, p95 and max
+# (concept section 3.4). A metric with no samples in the run prints "n/a". --assert exits 1 when the
+# metric's p50 lies outside LO..HI; either bound may be empty (`frames=1..`). `frames` and `events`
+# are counts, the rest are statistics of their samples; the asserted figure is the p50 for those.
+#
+# Metrics:
+#   frames            rows in the CSV
+#   frame_interval    ms between consecutive frames
+#   touch_to_present  ms from a GDK event to the presentation time of the frame that showed it
+#   tracking_error    px, |content movement - finger movement| per frame while a finger is down
+#   handoff           content velocity in the first frame after release / finger velocity at release
+#   catch_jump        px the value moves in the frame after a touch begins during a settle
+import argparse
+import csv
+import math
+import sys
+
+
+def pct(values, q):
+    s = sorted(values)
+    return s[min(len(s) - 1, int(len(s) * q))]
+
+
+def load(path):
+    rows = []
+    with open(path, encoding='utf-8', newline='') as f:
+        for r in csv.DictReader(f):
+            rows.append({
+                'frame': int(r['frame']),
+                't': int(r['frame_time_us']) / 1000.0,
+                'present': int(r['presentation_us']) / 1000.0 or None,
+                'event_ms': float(r['event_time_ms']) if r['event_time_ms'] else None,
+                'event': r['event'],
+                'x': float(r['x']) if r['x'] else None,
+                'y': float(r['y']) if r['y'] else None,
+                'value': float(r['value']) if r['value'] else None,
+            })
+    return rows
+
+
+def metrics(rows):
+    m = {'frames': [float(len(rows))]}
+    m['frame_interval'] = [b['t'] - a['t'] for a, b in zip(rows, rows[1:])]
+    m['touch_to_present'] = [r['present'] - r['event_ms'] for r in rows
+                             if r['present'] and r['event_ms'] is not None]
+    track, handoff, jump = [], [], []
+    down, prev, last_move = False, None, None
+    for i, r in enumerate(rows):
+        if r['event'] == 'begin':
+            if prev is not None and not down and i > 0 and rows[i - 1]['value'] is not None \
+                    and r['value'] is not None and i + 1 < len(rows) and rows[i + 1]['value'] is not None:
+                jump.append(abs(rows[i + 1]['value'] - r['value']))
+            down, prev = True, r
+            continue
+        if r['event'] == 'end' and down:
+            down = False
+            if last_move and i + 1 < len(rows):
+                a, b = rows[i + 1], r
+                dt = a['t'] - b['t']
+                fdt = last_move[1]['t'] - last_move[0]['t']
+                if dt > 0 and fdt > 0 and a['value'] is not None and b['value'] is not None:
+                    fv = (last_move[1]['y'] - last_move[0]['y']) / fdt
+                    cv = (a['value'] - b['value']) / dt
+                    if abs(fv) > 1e-6:
+                        handoff.append(abs(cv / fv))
+            last_move = None
+            continue
+        if down and r['y'] is not None and prev and prev['y'] is not None \
+                and r['value'] is not None and prev['value'] is not None:
+            track.append(abs((r['value'] - prev['value']) + (r['y'] - prev['y'])))
+            last_move = (prev, r)
+        if down:
+            prev = r
+    m['tracking_error'] = track
+    m['handoff'] = handoff
+    m['catch_jump'] = jump
+    return m
+
+
+def fmt(v):
+    return 'n/a' if v is None or (isinstance(v, float) and math.isnan(v)) else f'{v:.3f}'
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Metrics of a priel-demo --probe CSV')
+    ap.add_argument('csv')
+    ap.add_argument('--assert', dest='asserts', action='append', default=[], metavar='METRIC=LO..HI')
+    args = ap.parse_args()
+    m = metrics(load(args.csv))
+
+    print(f'{"metric":<18}{"n":>6}{"p50":>12}{"p95":>12}{"max":>12}')
+    for name, v in m.items():
+        if v:
+            print(f'{name:<18}{len(v):>6}{fmt(pct(v, .5)):>12}{fmt(pct(v, .95)):>12}{fmt(max(v)):>12}')
+        else:
+            print(f'{name:<18}{0:>6}{"n/a":>12}{"n/a":>12}{"n/a":>12}')
+
+    rc = 0
+    for a in args.asserts:
+        try:
+            name, rng = a.split('=', 1)
+            lo, hi = rng.split('..', 1)
+            lo = float(lo) if lo else -math.inf
+            hi = float(hi) if hi else math.inf
+        except ValueError:
+            sys.exit(f'analyse: bad --assert {a!r}, want METRIC=LO..HI')
+        if name not in m:
+            sys.exit(f'analyse: unknown metric {name!r}')
+        v = m[name]
+        got = pct(v, .5) if v else None
+        if got is None or not lo <= got <= hi:
+            print(f'analyse: FAIL {name} = {fmt(got)}, wanted {a.split("=", 1)[1]}', file=sys.stderr)
+            rc = 1
+        else:
+            print(f'analyse: ok {name} = {fmt(got)} within {a.split("=", 1)[1]}')
+    return rc
+
+
+sys.exit(main())
