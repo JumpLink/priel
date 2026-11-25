@@ -1,6 +1,6 @@
 # P12 — The measurement probe
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P03, P11 · Unblocks: P14, P21, P25
 
 **Goal.** A per-frame CSV of event time, frame time, presentation time and the animated value —
