@@ -1,0 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The pull cue before it is armed: docs/design/refresh-view.md, "Armed". */
+.pull-cue { opacity: var(--dim-opacity); }
+
+@media (prefers-contrast: more) {
+  .pull-cue { opacity: var(--disabled-opacity); }
+}
