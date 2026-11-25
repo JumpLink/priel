@@ -1,6 +1,6 @@
 # P19 — Pull to refresh: can stock GTK do it?
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P04 · Unblocks: P20
 
 **Goal.** Answer the riskiest question of v0 early and cheaply, before any design effort goes
