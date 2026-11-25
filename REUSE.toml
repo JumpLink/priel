@@ -17,3 +17,9 @@ path = ["bench/traces/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Pascal Garber"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["demo/data/**", "demo/*.xml.in", "demo/*.desktop.in", "demo/*.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Pascal Garber"
+SPDX-License-Identifier = "CC0-1.0"

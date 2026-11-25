@@ -1,0 +1,210 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "priel-demo-window.h"
+
+#include <adwaita.h>
+#include <glib/gi18n.h>
+#include <libintl.h>
+#include <stdio.h>
+#include <priel.h>
+
+typedef struct
+{
+  int      scene;
+  char    *state;
+  char    *size;
+  int      quit_after;
+  double   text_scale;
+  gboolean reduced_motion;
+  gboolean no_animations;
+} Options;
+
+static Options options = { 2, NULL, NULL, 0, 1.0, FALSE, FALSE };
+
+static const GOptionEntry entries[] = {
+  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Open scene <n> (1 to 6)"), "n" },
+  { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>: rest or sidebar"), "name" },
+  { "quit-after", 0, 0, G_OPTION_ARG_INT, &options.quit_after, N_ ("Quit after <s> seconds"), "s" },
+  { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
+  { "reduced-motion", 0, 0, G_OPTION_ARG_NONE, &options.reduced_motion, N_ ("Ask for reduced motion"), NULL },
+  { "no-animations", 0, 0, G_OPTION_ARG_NONE, &options.no_animations, N_ ("Switch animations off"), NULL },
+  { "size", 0, 0, G_OPTION_ARG_STRING, &options.size, N_ ("Default window size <w>x<h>"), "w>x<h" },
+  { NULL }
+};
+
+static gboolean
+quit_cb (gpointer data)
+{
+  g_application_quit (G_APPLICATION (data));
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+inspector_cb (GSimpleAction *action G_GNUC_UNUSED,
+              GVariant *parameter   G_GNUC_UNUSED,
+              gpointer data         G_GNUC_UNUSED)
+{
+  gtk_window_set_interactive_debugging (TRUE);
+}
+
+static void
+shortcuts_cb (GSimpleAction *action G_GNUC_UNUSED,
+              GVariant *parameter   G_GNUC_UNUSED,
+              gpointer              data)
+{
+  GtkApplication      *app = GTK_APPLICATION (data);
+  AdwDialog           *dialog = adw_shortcuts_dialog_new ();
+  AdwShortcutsSection *section;
+
+  struct
+  {
+    const char *title;
+    const char *keys;
+  } general[] = {
+    { N_ ("Toggle Sidebar"), "F9" },
+    { N_ ("Main Menu"), "F10" },
+    { N_ ("Keyboard Shortcuts"), "<Control>question" },
+    { N_ ("Close Window"), "<Control>w" },
+    { N_ ("Quit"), "<Control>q" },
+  },
+    messages[] = {
+      { N_ ("Open Row Menu"), "Menu <Shift>F10" },
+      { N_ ("Delete Message"), "Delete" },
+      { N_ ("Undo"), "<Control>z" },
+    },
+    scenes[] = {
+      { N_ ("Refresh"), "<Control>r F5" },
+      { N_ ("Go Back"), "<Alt>Left" },
+      { N_ ("Close Sheet"), "Escape" },
+    };
+
+#define ADD(sec, list)                                                                      \
+  G_STMT_START                                                                              \
+  {                                                                                         \
+    for (guint i = 0; i < G_N_ELEMENTS (list); i++)                                         \
+      adw_shortcuts_section_add (section,                                                   \
+                                 adw_shortcuts_item_new (_ (list[i].title), list[i].keys)); \
+  }                                                                                         \
+  G_STMT_END
+
+  section = adw_shortcuts_section_new (_ ("General"));
+  ADD (section, general);
+  adw_shortcuts_dialog_add (ADW_SHORTCUTS_DIALOG (dialog), section);
+  section = adw_shortcuts_section_new (_ ("Messages"));
+  ADD (section, messages);
+  adw_shortcuts_dialog_add (ADW_SHORTCUTS_DIALOG (dialog), section);
+  section = adw_shortcuts_section_new (_ ("Scenes"));
+  ADD (section, scenes);
+  adw_shortcuts_dialog_add (ADW_SHORTCUTS_DIALOG (dialog), section);
+#undef ADD
+
+  adw_dialog_present (dialog, GTK_WIDGET (gtk_application_get_active_window (app)));
+}
+
+static void
+about_cb (GSimpleAction *action G_GNUC_UNUSED,
+          GVariant *parameter   G_GNUC_UNUSED,
+          gpointer              data)
+{
+  GtkApplication *app = GTK_APPLICATION (data);
+  AdwDialog      *dialog = adw_about_dialog_new_from_appdata ("/eu/jumplink/PrielDemo/eu.jumplink.PrielDemo.metainfo.xml", NULL);
+
+  adw_about_dialog_set_license_type (ADW_ABOUT_DIALOG (dialog), GTK_LICENSE_MIT_X11);
+  adw_dialog_present (dialog, GTK_WIDGET (gtk_application_get_active_window (app)));
+}
+
+static gint
+handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
+                         GVariantDict *dict G_GNUC_UNUSED,
+                         gpointer data      G_GNUC_UNUSED)
+{
+  if (options.scene < 1 || options.scene > 6 ||
+      (options.state && !g_strv_contains ((const char *const[]){ "rest", "sidebar", NULL }, options.state))) {
+    g_printerr ("priel-demo: unknown scene or state\n");
+    return 1;
+  }
+
+  return -1;
+}
+
+static void
+activate_cb (GApplication *app)
+{
+  GtkSettings *settings = gtk_settings_get_default ();
+  GtkWindow   *window = gtk_application_get_active_window (GTK_APPLICATION (app));
+  int          width = 0, height = 0;
+
+  if (window) {
+    gtk_window_present (window);
+    return;
+  }
+
+  if (options.text_scale != 1.0)
+    g_object_set (settings, "gtk-xft-dpi", (int) (96 * 1024 * options.text_scale), NULL);
+  if (options.reduced_motion)
+    g_object_set (settings, "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_REDUCE, NULL);
+  if (options.no_animations)
+    g_object_set (settings, "gtk-enable-animations", FALSE, NULL);
+
+  window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
+  if (options.size && sscanf (options.size, "%dx%d", &width, &height) == 2 && width > 0 && height > 0)
+    gtk_window_set_default_size (window, width, height);
+
+  gtk_window_present (window);
+
+  if (options.quit_after > 0)
+    g_timeout_add_seconds (options.quit_after, quit_cb, app);
+}
+
+static void
+quit_action_cb (GSimpleAction *action G_GNUC_UNUSED,
+                GVariant *parameter   G_GNUC_UNUSED,
+                gpointer              data)
+{
+  g_application_quit (G_APPLICATION (data));
+}
+
+static void
+startup_cb (GApplication *app)
+{
+  static const GActionEntry actions[] = {
+    { .name = "inspector", .activate = inspector_cb },
+    { .name = "shortcuts", .activate = shortcuts_cb },
+    { .name = "about", .activate = about_cb },
+    { .name = "quit", .activate = quit_action_cb },
+  };
+  GtkCssProvider *css = gtk_css_provider_new ();
+
+  g_debug ("Priel library %u", priel_get_major_version ());
+
+  g_action_map_add_action_entries (G_ACTION_MAP (app), actions, G_N_ELEMENTS (actions), app);
+  gtk_css_provider_load_from_resource (css, "/eu/jumplink/PrielDemo/demo.css");
+  gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  g_object_unref (css);
+
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.shortcuts", (const char *[]){ "<Control>question", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.quit", (const char *[]){ "<Control>q", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.toggle-sidebar", (const char *[]){ "F9", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "window.close", (const char *[]){ "<Control>w", NULL });
+}
+
+int
+main (int    argc,
+      char **argv)
+{
+  g_autoptr (AdwApplication) app = NULL;
+
+  textdomain ("priel");
+  app = adw_application_new ("eu.jumplink.PrielDemo", G_APPLICATION_DEFAULT_FLAGS);
+  g_application_add_main_option_entries (G_APPLICATION (app), entries);
+  g_signal_connect (app, "handle-local-options", G_CALLBACK (handle_local_options_cb), NULL);
+  g_signal_connect (app, "startup", G_CALLBACK (startup_cb), NULL);
+  g_signal_connect (app, "activate", G_CALLBACK (activate_cb), NULL);
+
+  return g_application_run (G_APPLICATION (app), argc, argv);
+}

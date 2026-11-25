@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<gresources>
+  <gresource prefix="/eu/jumplink/PrielDemo">
+    <file>demo.css</file>
+    <file>priel-demo-window.ui</file>
+    <file>scenes/priel-demo-scene.ui</file>
+    <file>eu.jumplink.PrielDemo.metainfo.xml</file>
+  </gresource>
+</gresources>

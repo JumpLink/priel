@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Priel Demo
+Comment=Swipe, pull and press
+Icon=eu.jumplink.PrielDemo
+Exec=priel-demo
+Terminal=false
+Type=Application
+Categories=GTK;Development;
+Keywords=Priel;Adwaita;gesture;swipe;touch;
+StartupNotify=true

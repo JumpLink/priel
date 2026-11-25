@@ -1,0 +1,29 @@
+{
+  "app-id": "eu.jumplink.PrielDemo",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "command": "priel-demo",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=dri",
+    "--talk-name=org.sigxcpu.Feedback"
+  ],
+  "modules": [
+    {
+      "name": "priel",
+      "buildsystem": "meson",
+      "config-opts": [
+        "-Dintrospection=disabled",
+        "-Ddocumentation=false",
+        "-Dtests=false",
+        "-Dexamples=true"
+      ],
+      "sources": [
+        { "type": "dir", "path": ".." }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-24 21:03+0100\n"
+"POT-Creation-Date: 2026-11-25 07:37+0100\n"
 "PO-Revision-Date: 2026-11-24 00:00+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -24,7 +24,9 @@ msgstr "Liegeplatz 12 ist wieder frei"
 msgid ""
 "The dredger left this morning, so you can bring the boat back after high "
 "water."
-msgstr "Der Bagger ist heute Morgen abgezogen, du kannst das Boot nach Hochwasser zurückbringen."
+msgstr ""
+"Der Bagger ist heute Morgen abgezogen, du kannst das Boot nach Hochwasser "
+"zurückbringen."
 
 #: demo/data/demo-data.c:27
 msgctxt "message time"
@@ -42,7 +44,9 @@ msgstr "Wattwanderung am Samstag"
 #: demo/data/demo-data.c:29
 msgid ""
 "Low water is at 14:20, so we set off from the old jetty at noon. Bring boots."
-msgstr "Niedrigwasser ist um 14:20, wir gehen also mittags an der alten Brücke los. Stiefel mitbringen."
+msgstr ""
+"Niedrigwasser ist um 14:20, wir gehen also mittags an der alten Brücke los. "
+"Stiefel mitbringen."
 
 #: demo/data/demo-data.c:30
 msgctxt "message time"
@@ -77,7 +81,8 @@ msgstr "Dein Fahrrad ist fertig"
 
 #: demo/data/demo-data.c:35
 msgid "New chain and both brake cables. Pick it up whenever the shop is open."
-msgstr "Neue Kette und beide Bremszüge. Hol es ab, wann immer der Laden offen ist."
+msgstr ""
+"Neue Kette und beide Bremszüge. Hol es ab, wann immer der Laden offen ist."
 
 #: demo/data/demo-data.c:36 demo/data/demo-data.c:39
 msgctxt "message time"
@@ -94,7 +99,9 @@ msgstr "Beringungszahlen für Oktober"
 
 #: demo/data/demo-data.c:38
 msgid "We ringed 212 waders last month, more than in any October so far."
-msgstr "Wir haben im letzten Monat 212 Watvögel beringt, mehr als in jedem Oktober zuvor."
+msgstr ""
+"Wir haben im letzten Monat 212 Watvögel beringt, mehr als in jedem Oktober "
+"zuvor."
 
 #: demo/data/demo-data.c:40
 msgid "Maren Ipsen"
@@ -107,7 +114,9 @@ msgstr "Rezept für das Teebrot"
 #: demo/data/demo-data.c:41
 msgid ""
 "Here it is at last. Soak the fruit overnight, the rest takes ten minutes."
-msgstr "Hier ist es endlich. Die Früchte über Nacht einweichen, der Rest dauert zehn Minuten."
+msgstr ""
+"Hier ist es endlich. Die Früchte über Nacht einweichen, der Rest dauert zehn "
+"Minuten."
 
 #: demo/data/demo-data.c:42
 msgctxt "message time"
@@ -158,7 +167,8 @@ msgstr "Freiwillige für den Tag der offenen Tür"
 
 #: demo/data/demo-data.c:50
 msgid "We still need two people for the stairs and one for the lamp room."
-msgstr "Uns fehlen noch zwei Leute für die Treppe und jemand für den Lampenraum."
+msgstr ""
+"Uns fehlen noch zwei Leute für die Treppe und jemand für den Lampenraum."
 
 #: demo/data/demo-data.c:51
 msgctxt "message time"
@@ -193,7 +203,9 @@ msgstr "Zwei Heuler wieder im Meer"
 #: demo/data/demo-data.c:56
 msgid ""
 "Both swam straight for the sandbank. The photos are on the notice board."
-msgstr "Beide sind direkt zur Sandbank geschwommen. Die Fotos hängen am Schwarzen Brett."
+msgstr ""
+"Beide sind direkt zur Sandbank geschwommen. Die Fotos hängen am Schwarzen "
+"Brett."
 
 #: demo/data/demo-data.c:58
 msgid "Hauke Detlefsen"
@@ -221,3 +233,196 @@ msgstr "%-e. %b %Y"
 #: demo/demo-message-list.c:92
 msgid "Unread"
 msgstr "Ungelesen"
+
+#: demo/eu.jumplink.PrielDemo.desktop.in:2
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:8 demo/priel-demo-window.ui:32
+#: demo/priel-demo-window.ui:58
+msgid "Priel Demo"
+msgstr "Priel Demo"
+
+#: demo/eu.jumplink.PrielDemo.desktop.in:3
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:9
+msgid "Swipe, pull and press"
+msgstr "Wischen, ziehen, drücken"
+
+#: demo/eu.jumplink.PrielDemo.desktop.in:9
+msgid "Priel;Adwaita;gesture;swipe;touch;"
+msgstr "Priel;Adwaita;Geste;Wischen;Touch;"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:11
+msgid "Pascal Garber"
+msgstr "Pascal Garber"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:14
+msgid ""
+"Priel Demo shows the widgets of the Priel library in one window. Rows act "
+"when you swipe them, a list checks for news when you pull it down, and a "
+"menu opens when you press and hold. Each of them works with a finger, a "
+"pointer and the keyboard."
+msgstr ""
+"Priel Demo zeigt die Widgets der Priel-Bibliothek in einem Fenster. Zeilen "
+"reagieren, wenn man sie wischt, eine Liste sieht nach Neuem, wenn man sie "
+"nach unten zieht, und ein Menü öffnet sich, wenn man gedrückt hält. Alles "
+"funktioniert mit Finger, Zeiger und Tastatur."
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:15
+msgid ""
+"Three more scenes use unchanged GNOME widgets, so both can be compared on "
+"the same device. The demo can also record how long every frame took, which "
+"is how the project measures itself."
+msgstr ""
+"Drei weitere Szenen nutzen unveränderte GNOME-Widgets, damit sich beides auf "
+"demselben Gerät vergleichen lässt. Die Demo kann außerdem aufzeichnen, wie "
+"lange jedes Bild gebraucht hat. So misst sich das Projekt selbst."
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:25
+msgid "Priel"
+msgstr "Priel"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:26
+msgid "Adwaita"
+msgstr "Adwaita"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:27
+msgid "gesture"
+msgstr "Geste"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:28
+msgid "swipe"
+msgstr "Wischen"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:29
+msgid "touch"
+msgstr "Touch"
+
+#: demo/main.c:28
+msgid "Open scene <n> (1 to 6)"
+msgstr "Szene <n> öffnen (1 bis 6)"
+
+#: demo/main.c:29
+msgid "Show state <name>: rest or sidebar"
+msgstr "Zustand <name> zeigen: rest oder sidebar"
+
+#: demo/main.c:30
+msgid "Quit after <s> seconds"
+msgstr "Nach <s> Sekunden beenden"
+
+#: demo/main.c:31
+msgid "Scale text by <n>"
+msgstr "Text um <n> skalieren"
+
+#: demo/main.c:32
+msgid "Ask for reduced motion"
+msgstr "Reduzierte Bewegung anfordern"
+
+#: demo/main.c:33
+msgid "Switch animations off"
+msgstr "Animationen ausschalten"
+
+#: demo/main.c:34
+msgid "Default window size <w>x<h>"
+msgstr "Standardfenstergröße <w>x<h>"
+
+#: demo/main.c:68 demo/scenes/priel-demo-scene.ui:20
+msgid "Toggle Sidebar"
+msgstr "Seitenleiste umschalten"
+
+#: demo/main.c:69 demo/priel-demo-window.ui:65
+msgid "Main Menu"
+msgstr "Hauptmenü"
+
+#: demo/main.c:70
+msgid "Keyboard Shortcuts"
+msgstr "Tastenkürzel"
+
+#: demo/main.c:71
+msgid "Close Window"
+msgstr "Fenster schließen"
+
+#: demo/main.c:72
+msgid "Quit"
+msgstr "Beenden"
+
+#: demo/main.c:75
+msgid "Open Row Menu"
+msgstr "Zeilenmenü öffnen"
+
+#: demo/main.c:76
+msgid "Delete Message"
+msgstr "Nachricht löschen"
+
+#: demo/main.c:77
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: demo/main.c:80
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: demo/main.c:81
+msgid "Go Back"
+msgstr "Zurück"
+
+#: demo/main.c:82
+msgid "Close Sheet"
+msgstr "Blatt schließen"
+
+#: demo/main.c:94
+msgid "General"
+msgstr "Allgemein"
+
+#: demo/main.c:97
+msgid "Messages"
+msgstr "Nachrichten"
+
+#: demo/main.c:100
+msgid "Scenes"
+msgstr "Szenen"
+
+#: demo/priel-demo-window.c:22
+msgid "Swipe Actions"
+msgstr "Wischaktionen"
+
+#: demo/priel-demo-window.c:23
+msgid "Pull to Refresh"
+msgstr "Aktualisieren"
+
+#: demo/priel-demo-window.c:24
+msgid "Context Menu"
+msgstr "Kontextmenü"
+
+#: demo/priel-demo-window.c:25
+msgid "Long List"
+msgstr "Lange Liste"
+
+#: demo/priel-demo-window.c:26
+msgid "Back Swipe"
+msgstr "Zurückwischen"
+
+#: demo/priel-demo-window.c:27
+msgid "Bottom Sheet"
+msgstr "Unteres Blatt"
+
+#: demo/priel-demo-window.c:132
+msgid "Platform"
+msgstr "Plattform"
+
+#: demo/priel-demo-window.ui:8
+msgid "_Record Measurements"
+msgstr "_Messung aufzeichnen"
+
+#: demo/priel-demo-window.ui:12
+msgid "_Inspector"
+msgstr "I_nspektor"
+
+#: demo/priel-demo-window.ui:16
+msgid "A_daptive Preview"
+msgstr "A_daptive Vorschau"
+
+#: demo/priel-demo-window.ui:22
+msgid "_Keyboard Shortcuts"
+msgstr "_Tastenkürzel"
+
+#: demo/priel-demo-window.ui:26
+msgid "_About Priel Demo"
+msgstr "_Info zu Priel Demo"

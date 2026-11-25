@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>eu.jumplink.PrielDemo</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-2.1-or-later AND MIT</project_license>
+  <name>Priel Demo</name>
+  <summary>Swipe, pull and press</summary>
+  <developer id="eu.jumplink">
+    <name>Pascal Garber</name>
+  </developer>
+  <description>
+    <p>Priel Demo shows the widgets of the Priel library in one window. Rows act when you swipe them, a list checks for news when you pull it down, and a menu opens when you press and hold. Each of them works with a finger, a pointer and the keyboard.</p>
+    <p>Three more scenes use unchanged GNOME widgets, so both can be compared on the same device. The demo can also record how long every frame took, which is how the project measures itself.</p>
+  </description>
+  <launchable type="desktop-id">eu.jumplink.PrielDemo.desktop</launchable>
+  <url type="homepage">https://github.com/JumpLink/priel</url>
+  <url type="bugtracker">https://github.com/JumpLink/priel/issues</url>
+  <categories>
+    <category>GTK</category>
+    <category>Development</category>
+  </categories>
+  <keywords>
+    <keyword>Priel</keyword>
+    <keyword>Adwaita</keyword>
+    <keyword>gesture</keyword>
+    <keyword>swipe</keyword>
+    <keyword>touch</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </recommends>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <provides>
+    <binary>priel-demo</binary>
+  </provides>
+  <releases>
+    <release version="0.0.1" date="2026-11-25"/>
+  </releases>
+</component>
