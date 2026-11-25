@@ -1,6 +1,6 @@
 # P07 — Back swipe versus row swipe: the prototype
 
-Status: open
+Status: done 2026-11-25 (the on-device version line is run in P08, step 1: the executor did not deploy)
 Executor: `paid-sonnet` · Needs: P04, P06 · Unblocks: P08
 
 **Goal.** A throwaway program on the 6T that lets a thumb compare arbitration rules.
