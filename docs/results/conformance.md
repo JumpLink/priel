@@ -65,8 +65,8 @@ identical runs. Their velocity is still compared. No other case is exempt.
    instead is decided in P13 after the P08 thumb test.
 2. **Velocity window.** Ebb added a sample at touch-down (`ebb_swipe_tracker_feed_begin`);
    `AdwSwipeTracker` records motion updates only (`drag_update_cb`, `:670`), and
-   `calculate_velocity` (`:314`) drops the first record's delta. Adw trims its history from the
-   release time (`gesture_end` `:500` calls `trim_history` `:281`, keeping `time >= release - 150`);
+   `calculate_velocity` (`:315`) drops the first record's delta. Adw trims its history from the
+   release time (`gesture_end` `:504` calls `trim_history` `:281`, keeping `time >= release - 150`);
    Ebb trimmed from the newest sample. This caused the gaps up to 5.5 % on
    `boundary-300-pxs/w400`, visible under ASan timing. Fix: preset field `velocity_from_release`
    (Adwaita preset only). Unit test `/ebb/velocity/from-release-edge` covers a sample exactly on

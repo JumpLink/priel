@@ -126,7 +126,7 @@ ebb_velocity_get (const EbbVelocity *velocity,
   if (velocity->idle_gap_ms > 0 && now_ms - newest > velocity->idle_gap_ms)
     return 0;
 
-  /* AdwSwipeTracker: gesture_end () (adw-swipe-tracker.c:500) calls trim_history () (:281) with the
+  /* AdwSwipeTracker: gesture_end () (adw-swipe-tracker.c:504) calls trim_history () (:281) with the
    * release time, which keeps records with time >= release - 150. */
   if (velocity->from_release)
     newest = now_ms;
