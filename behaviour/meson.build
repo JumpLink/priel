@@ -15,6 +15,7 @@ libebb = static_library(
   'ebb-spring.c',
   'ebb-velocity.c',
   'ebb-rubber-band.c',
+  'ebb-decision.c',
   ebb_haptics_source,
   pic: true,
   gnu_symbol_visibility: 'hidden',
