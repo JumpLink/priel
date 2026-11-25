@@ -11,7 +11,7 @@ captions. Nothing here is yours to choose.
 
 ## Files
 
-`demo/scenes/*.c` and `*.ui`, `demo/data/` (the fictional data set from `demo.md`, CC0),
+`demo/scenes/*.c` and `*.ui` (the fictional data set in `demo/data/` already landed with P11),
 `demo/eu.jumplink.PrielDemo.metainfo.xml.in` (screenshots and captions), `po/` (new strings,
 German complete), `dev/screenshot.sh` (the list from `demo.md`), `docs/screenshots/`.
 

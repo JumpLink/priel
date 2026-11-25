@@ -1,2 +1,4 @@
 # List of source files containing translatable strings.
 # Please keep this file sorted alphabetically.
+demo/data/demo-data.c
+demo/demo-message-list.c

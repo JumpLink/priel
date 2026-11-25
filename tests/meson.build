@@ -60,3 +60,12 @@ if inject.found() and find_program('python3').found()
     timeout: 120,
   )
 endif
+
+# The demo's message row against a stock .rich-list: zero differing pixels (docs/design/demo.md).
+if get_option('examples')
+  message_list_dir = meson.current_source_dir() / 'reftests' / 'message-list'
+  test('reftest message-list: row equals .rich-list', reftest,
+    args: [ message_list_dir / 'message-list.ui', meson.current_build_dir() / 'message-list.diff.png', '800x600' ],
+    suite: 'visual',
+  )
+endif

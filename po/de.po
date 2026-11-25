@@ -1,6 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-24 21:03+0100\n"
 "PO-Revision-Date: 2026-11-24 00:00+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -9,3 +11,213 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: demo/data/demo-data.c:25
+msgid "Harbour Office"
+msgstr "Hafenamt"
+
+#: demo/data/demo-data.c:25
+msgid "Berth 12 is free again"
+msgstr "Liegeplatz 12 ist wieder frei"
+
+#: demo/data/demo-data.c:26
+msgid ""
+"The dredger left this morning, so you can bring the boat back after high "
+"water."
+msgstr "Der Bagger ist heute Morgen abgezogen, du kannst das Boot nach Hochwasser zurückbringen."
+
+#: demo/data/demo-data.c:27
+msgctxt "message time"
+msgid "09:41"
+msgstr "09:41"
+
+#: demo/data/demo-data.c:28
+msgid "Wiebke Tamsen"
+msgstr "Wiebke Tamsen"
+
+#: demo/data/demo-data.c:28
+msgid "Mudflat walk on Saturday"
+msgstr "Wattwanderung am Samstag"
+
+#: demo/data/demo-data.c:29
+msgid ""
+"Low water is at 14:20, so we set off from the old jetty at noon. Bring boots."
+msgstr "Niedrigwasser ist um 14:20, wir gehen also mittags an der alten Brücke los. Stiefel mitbringen."
+
+#: demo/data/demo-data.c:30
+msgctxt "message time"
+msgid "09:12"
+msgstr "09:12"
+
+#: demo/data/demo-data.c:31
+msgid "Island Ferry"
+msgstr "Inselfähre"
+
+#: demo/data/demo-data.c:31
+msgid "Timetable change from Monday"
+msgstr "Fahrplanänderung ab Montag"
+
+#: demo/data/demo-data.c:32
+msgid ""
+"The 07:15 crossing leaves ten minutes earlier until the end of the month."
+msgstr "Die Fähre um 07:15 legt bis Monatsende zehn Minuten früher ab."
+
+#: demo/data/demo-data.c:33
+msgctxt "message time"
+msgid "08:30"
+msgstr "08:30"
+
+#: demo/data/demo-data.c:34
+msgid "Okke Brodersen"
+msgstr "Okke Brodersen"
+
+#: demo/data/demo-data.c:34
+msgid "Your bike is ready"
+msgstr "Dein Fahrrad ist fertig"
+
+#: demo/data/demo-data.c:35
+msgid "New chain and both brake cables. Pick it up whenever the shop is open."
+msgstr "Neue Kette und beide Bremszüge. Hol es ab, wann immer der Laden offen ist."
+
+#: demo/data/demo-data.c:36 demo/data/demo-data.c:39
+msgctxt "message time"
+msgid "Yesterday"
+msgstr "Gestern"
+
+#: demo/data/demo-data.c:37
+msgid "Bird Station"
+msgstr "Vogelwarte"
+
+#: demo/data/demo-data.c:37
+msgid "Ringing count for October"
+msgstr "Beringungszahlen für Oktober"
+
+#: demo/data/demo-data.c:38
+msgid "We ringed 212 waders last month, more than in any October so far."
+msgstr "Wir haben im letzten Monat 212 Watvögel beringt, mehr als in jedem Oktober zuvor."
+
+#: demo/data/demo-data.c:40
+msgid "Maren Ipsen"
+msgstr "Maren Ipsen"
+
+#: demo/data/demo-data.c:40
+msgid "Recipe for the tea bread"
+msgstr "Rezept für das Teebrot"
+
+#: demo/data/demo-data.c:41
+msgid ""
+"Here it is at last. Soak the fruit overnight, the rest takes ten minutes."
+msgstr "Hier ist es endlich. Die Früchte über Nacht einweichen, der Rest dauert zehn Minuten."
+
+#: demo/data/demo-data.c:42
+msgctxt "message time"
+msgid "Tuesday"
+msgstr "Dienstag"
+
+#: demo/data/demo-data.c:43
+msgid "Island Library"
+msgstr "Inselbücherei"
+
+#: demo/data/demo-data.c:43
+msgid "A book is waiting for you"
+msgstr "Ein Buch liegt für dich bereit"
+
+#: demo/data/demo-data.c:44
+msgid "‘The Weather at Sea’ is at the desk until Friday."
+msgstr "„Das Wetter auf See“ liegt bis Freitag an der Ausleihe."
+
+#: demo/data/demo-data.c:45
+msgctxt "message time"
+msgid "Monday"
+msgstr "Montag"
+
+#: demo/data/demo-data.c:46
+msgid "Fenja Lorenzen"
+msgstr "Fenja Lorenzen"
+
+#: demo/data/demo-data.c:46
+msgid "Choir practice moved"
+msgstr "Chorprobe verlegt"
+
+#: demo/data/demo-data.c:47
+msgid "The hall is being painted, so we sing in the boathouse this week."
+msgstr "Der Saal wird gestrichen, wir singen diese Woche im Bootshaus."
+
+#: demo/data/demo-data.c:48
+msgctxt "message time"
+msgid "Sunday"
+msgstr "Sonntag"
+
+#: demo/data/demo-data.c:49
+msgid "Lighthouse Society"
+msgstr "Leuchtturmverein"
+
+#: demo/data/demo-data.c:49
+msgid "Volunteers for the open day"
+msgstr "Freiwillige für den Tag der offenen Tür"
+
+#: demo/data/demo-data.c:50
+msgid "We still need two people for the stairs and one for the lamp room."
+msgstr "Uns fehlen noch zwei Leute für die Treppe und jemand für den Lampenraum."
+
+#: demo/data/demo-data.c:51
+msgctxt "message time"
+msgid "Saturday"
+msgstr "Samstag"
+
+#: demo/data/demo-data.c:52
+msgid "Jorrit Feddersen"
+msgstr "Jorrit Feddersen"
+
+#: demo/data/demo-data.c:52
+msgid "Photos from the regatta"
+msgstr "Fotos von der Regatta"
+
+#: demo/data/demo-data.c:53
+msgid "Forty pictures, most of them sharp. Yours is the one with the red sail."
+msgstr "Vierzig Bilder, die meisten scharf. Deins ist das mit dem roten Segel."
+
+#: demo/data/demo-data.c:54
+msgctxt "message time"
+msgid "Friday"
+msgstr "Freitag"
+
+#: demo/data/demo-data.c:55
+msgid "Seal Station"
+msgstr "Seehundstation"
+
+#: demo/data/demo-data.c:55
+msgid "Two pups back at sea"
+msgstr "Zwei Heuler wieder im Meer"
+
+#: demo/data/demo-data.c:56
+msgid ""
+"Both swam straight for the sandbank. The photos are on the notice board."
+msgstr "Beide sind direkt zur Sandbank geschwommen. Die Fotos hängen am Schwarzen Brett."
+
+#: demo/data/demo-data.c:58
+msgid "Hauke Detlefsen"
+msgstr "Hauke Detlefsen"
+
+#: demo/data/demo-data.c:58
+msgid "Key for the boat shed"
+msgstr "Schlüssel für den Bootsschuppen"
+
+#: demo/data/demo-data.c:59
+msgid "It hangs behind the barometer again. Please lock up when you leave."
+msgstr "Er hängt wieder hinter dem Barometer. Bitte schließ ab, wenn du gehst."
+
+#: demo/data/demo-data.c:69
+#, c-format
+msgctxt "message date"
+msgid "%-e %b"
+msgstr "%-e. %b"
+
+#: demo/data/demo-data.c:71
+msgctxt "message date"
+msgid "%-e %b %Y"
+msgstr "%-e. %b %Y"
+
+#: demo/demo-message-list.c:92
+msgid "Unread"
+msgstr "Ungelesen"
