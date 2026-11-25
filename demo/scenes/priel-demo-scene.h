@@ -19,4 +19,10 @@ GtkWidget *priel_demo_scene_new (const char *title);
 void priel_demo_scene_set_sidebar_button_visible (PrielDemoScene *self,
                                                   gboolean        visible);
 
+void priel_demo_scene_set_subtitle (PrielDemoScene *self,
+                                    const char     *subtitle);
+
+/* The scroll offset of the list, or NAN. The probe records it per frame. */
+double priel_demo_scene_get_scroll_value (PrielDemoScene *self);
+
 G_END_DECLS

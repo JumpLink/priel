@@ -3,6 +3,8 @@
 
 i18n = import('i18n')
 
+m_dep = meson.get_compiler('c').find_library('m', required: false)
+
 demo_c_args = [ '-DGETTEXT_PACKAGE="priel"' ]
 demo_inc = include_directories('.', 'data')
 
@@ -58,10 +60,11 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
 executable('priel-demo',
   'main.c',
   'priel-demo-window.c',
+  'priel-probe.c',
   'scenes/priel-demo-scene.c',
   demo_resources,
   c_args: demo_c_args,
-  dependencies: [ demo_common_dep, libpriel_dep ],
+  dependencies: [ demo_common_dep, libpriel_dep, m_dep ],
   include_directories: [ demo_inc, include_directories('scenes') ],
   install: true,
 )

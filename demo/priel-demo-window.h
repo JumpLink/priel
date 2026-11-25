@@ -17,4 +17,15 @@ PrielDemoWindow *priel_demo_window_new (AdwApplication *app,
                                         int             scene,
                                         const char     *state);
 
+gboolean priel_demo_window_start_recording (PrielDemoWindow *self,
+                                            const char      *path,
+                                            GError         **error);
+gboolean priel_demo_window_stop_recording (PrielDemoWindow *self,
+                                           GError         **error);
+
+/* Plays TRACE as touch (bench/inject) and, when it ends, stops the recording
+ * and closes the window. */
+void priel_demo_window_replay (PrielDemoWindow *self,
+                               const char      *trace);
+
 G_END_DECLS

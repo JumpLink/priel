@@ -426,3 +426,23 @@ msgstr "_Tastenkürzel"
 #: demo/priel-demo-window.ui:26
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
+
+#: demo/main.c
+msgid "Record per-frame measurements to <file>"
+msgstr "Messwerte je Bild in <file> aufzeichnen"
+
+#: demo/main.c
+msgid "Replay touch <trace>, then quit"
+msgstr "Touch-Aufzeichnung <trace> abspielen, dann beenden"
+
+#: demo/priel-demo-window.c
+msgid "Recording"
+msgstr "Aufzeichnung läuft"
+
+#: demo/priel-demo-window.c
+msgid "Recording saved"
+msgstr "Aufzeichnung gespeichert"
+
+#: demo/priel-demo-window.c
+msgid "Show in _Files"
+msgstr "In _Dateien anzeigen"

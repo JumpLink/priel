@@ -5,6 +5,8 @@
 
 #include "priel-demo-scene.h"
 
+#include <math.h>
+
 #include "data/demo-data.h"
 #include "demo-message-list.h"
 
@@ -60,4 +62,21 @@ priel_demo_scene_set_sidebar_button_visible (PrielDemoScene *self,
   g_return_if_fail (PRIEL_IS_DEMO_SCENE (self));
 
   gtk_widget_set_visible (self->sidebar_button, visible);
+}
+
+void
+priel_demo_scene_set_subtitle (PrielDemoScene *self,
+                               const char     *subtitle)
+{
+  g_return_if_fail (PRIEL_IS_DEMO_SCENE (self));
+
+  adw_window_title_set_subtitle (self->window_title, subtitle);
+}
+
+double
+priel_demo_scene_get_scroll_value (PrielDemoScene *self)
+{
+  g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
+
+  return gtk_adjustment_get_value (gtk_scrolled_window_get_vadjustment (self->scroller));
 }

@@ -16,13 +16,15 @@ typedef struct
   int      scene;
   char    *state;
   char    *size;
+  char    *probe;
+  char    *replay;
   int      quit_after;
   double   text_scale;
   gboolean reduced_motion;
   gboolean no_animations;
 } Options;
 
-static Options options = { 2, NULL, NULL, 0, 1.0, FALSE, FALSE };
+static Options options = { 2, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE };
 
 static const GOptionEntry entries[] = {
   { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Open scene <n> (1 to 6)"), "n" },
@@ -32,6 +34,8 @@ static const GOptionEntry entries[] = {
   { "reduced-motion", 0, 0, G_OPTION_ARG_NONE, &options.reduced_motion, N_ ("Ask for reduced motion"), NULL },
   { "no-animations", 0, 0, G_OPTION_ARG_NONE, &options.no_animations, N_ ("Switch animations off"), NULL },
   { "size", 0, 0, G_OPTION_ARG_STRING, &options.size, N_ ("Default window size <w>x<h>"), "w>x<h" },
+  { "probe", 0, 0, G_OPTION_ARG_FILENAME, &options.probe, N_ ("Record per-frame measurements to <file>"), "file" },
+  { "replay", 0, 0, G_OPTION_ARG_FILENAME, &options.replay, N_ ("Replay touch <trace>, then quit"), "trace" },
   { NULL }
 };
 
@@ -155,6 +159,15 @@ activate_cb (GApplication *app)
     gtk_window_set_default_size (window, width, height);
 
   gtk_window_present (window);
+
+  if (options.probe) {
+    g_autoptr (GError) error = NULL;
+
+    if (!priel_demo_window_start_recording (PRIEL_DEMO_WINDOW (window), options.probe, &error))
+      g_printerr ("priel-demo: %s\n", error->message);
+  }
+  if (options.replay)
+    priel_demo_window_replay (PRIEL_DEMO_WINDOW (window), options.replay);
 
   if (options.quit_after > 0)
     g_timeout_add_seconds (options.quit_after, quit_cb, app);
