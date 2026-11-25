@@ -1,6 +1,6 @@
 # P05 — Conformance with `AdwSwipeTracker`
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P04 · Unblocks: P13
 
 **Goal.** Settle concept §4.4's one real tension with a test: does a swipe on Ebb's tracker

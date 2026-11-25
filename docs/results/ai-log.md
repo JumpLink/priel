@@ -16,3 +16,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P04 | `paid-sonnet` | 0 | none yet |
 | P07 | `paid-sonnet` | 0 | none yet |
 | P19 | `paid-sonnet` | 0 | none yet |
+| P05 | `paid-sonnet` | 0, three corrections from Pascal (pairing, tolerance, reversal) | the gate measured a 2 % tolerance Adw itself misses; a velocity-window difference only showed under ASan |
