@@ -22,3 +22,22 @@ priel_adwaita_haptic_names (void)
 {
   return haptic_names;
 }
+
+/* AdwSwipeTracker counts velocity in px/ms (docs/results/conformance.md), so its 0.3 and 0.6 are
+ * 300 and 600 per second here. The touchpad one is in scroll units, as the tracker reports it. */
+void
+priel_adwaita_preset (bool       vertical,
+                      EbbPreset *preset)
+{
+  *preset = (EbbPreset){
+    .drag_threshold = 16,
+    .arm_px = 72,
+    .arm_fraction = 0.35,
+    .flick_velocity = { [EBB_DEVICE_TOUCHSCREEN] = 300, [EBB_DEVICE_TOUCHPAD] = 600 },
+    .estimator = EBB_VELOCITY_MEAN,
+    .velocity_window_ms = 150,
+    .velocity_idle_gap_ms = 150,
+    .touchpad_base_distance = vertical ? 300 : 400,
+    .touchpad_orientation_factor = 1.2,
+  };
+}

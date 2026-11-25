@@ -20,6 +20,18 @@ test('ebb spring conformance', conformance, suite: 'display')
 # one file is compiled in, so behaviour/ stays free of the library.
 haptics_preset = files('../../src/priel-adwaita-preset.c')
 haptics_inc = include_directories('../../src')
+
+# The tracker through its seam: no widget, so no display. The preset is the Adwaita one from src/.
+test('ebb tracker',
+  executable('test-ebb-tracker',
+    'tracker.c',
+    haptics_preset,
+    dependencies: [ ebb_dep, gtk_dep ],
+    include_directories: haptics_inc,
+    c_args: [ '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"' ],
+  ),
+  suite: 'core',
+)
 haptics_fire = executable('haptics-fire',
   'haptics-fire.c',
   haptics_preset,

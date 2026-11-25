@@ -61,6 +61,26 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# The tracker on real widgets, fed by injected touch (plan P04).
+if inject.found() and find_program('python3').found()
+  test('tracker display',
+    executable('test-tracker-display',
+      'tracker-display.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      link_with: libebb,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 180,
+    # Fullscreen windows on the one private compositor: it must not overlap another touch test.
+    is_parallel: false,
+  )
+endif
+
 # The demo's message row against a stock .rich-list: zero differing pixels (docs/design/demo.md).
 if get_option('examples')
   message_list_dir = meson.current_source_dir() / 'reftests' / 'message-list'

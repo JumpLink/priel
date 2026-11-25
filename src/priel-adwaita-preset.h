@@ -5,8 +5,19 @@
 
 #pragma once
 
+#include <stdbool.h>
+
+#include "ebb-preset.h"
+
 /* Private. The Adwaita preset: the taste that behaviour/ takes as parameters. */
 
 /* The feedbackd event name for each semantic haptic event, indexed by EbbHapticEvent
  * (behaviour/ebb-haptics.h). Documented, with sources, in docs/haptics.md. */
 const char *const *priel_adwaita_haptic_names (void);
+
+/*
+ * The thresholds of libadwaita's adw-swipe-tracker.c, for a tracker on a vertical or horizontal
+ * axis. The velocity unit, measured: docs/results/conformance.md.
+ */
+void priel_adwaita_preset (bool       vertical,
+                           EbbPreset *preset);

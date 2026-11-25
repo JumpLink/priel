@@ -16,10 +16,11 @@ libebb = static_library(
   'ebb-velocity.c',
   'ebb-rubber-band.c',
   'ebb-decision.c',
+  'ebb-swipe-tracker.c',
   ebb_haptics_source,
   pic: true,
   gnu_symbol_visibility: 'hidden',
-  dependencies: [ m_dep, gio_dep ],
+  dependencies: [ m_dep, gio_dep, gtk_dep ],
   install: false,
 )
 
@@ -28,7 +29,7 @@ ebb_inc = include_directories('.')
 ebb_dep = declare_dependency(
   link_with: libebb,
   include_directories: ebb_inc,
-  dependencies: [ m_dep, gio_dep ],
+  dependencies: [ m_dep, gio_dep, gtk_dep ],
 )
 
 if get_option('tests')
