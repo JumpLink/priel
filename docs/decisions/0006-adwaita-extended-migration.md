@@ -1,6 +1,6 @@
 # 0006 — `@gjsify/adwaita-extended` moves into Priel, widget by widget
 
-Status: proposed — **Pascal decides**
+Status: decided 2026-11-25 — Pascal accepted all five points as proposed
 Date: 2026-11-24 · Written by `paid-opus` · Affects P26, P27, P29 and the v1 plan
 
 **Number.** Pascal asked for 0005; `docs/plan/v0/p30-messaging-showcase.md` already reserves

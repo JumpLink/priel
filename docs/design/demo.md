@@ -627,3 +627,5 @@ this file.
 10. Name "Priel Demo", summary "Swipe, pull and press", the two brand colours, and the German
     scene titles "Aktualisieren" and "Unteres Blatt".
 11. Icon idea A, the creek in the flat, drawn in-house with Fable.
+
+Signed off: 2026-11-25 (Pascal, all eleven points as proposed; relayed in chat)
