@@ -1,6 +1,18 @@
 # SPDX-FileCopyrightText: 2026 Pascal Garber
 # SPDX-License-Identifier: MIT
 
+# Throwaway spikes (plan P19): not installed. The refresh spike reuses the tracker's seam and the
+# bench statistics.
+if get_option('tests')
+  executable('priel-refresh-spike',
+    'refresh-spike.c',
+    link_with: [ libebb, bench_stats_lib ],
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep, m_bench_dep ],
+    include_directories: [ priel_inc, ebb_inc, include_directories('../../bench') ],
+    c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+  )
+endif
+
 # Plan P07: back swipe versus row swipe, a behaviour prototype for the 6T.
 if get_option('examples') and get_option('tests')
   executable('priel-arbitration',
