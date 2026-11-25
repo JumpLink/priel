@@ -39,6 +39,14 @@ metainfo_file = i18n.merge_file(
   install_dir: get_option('datadir') / 'metainfo',
 )
 
+icon_dir = get_option('datadir') / 'icons' / 'hicolor'
+install_data('icons/hicolor/scalable/apps/eu.jumplink.PrielDemo.svg',
+  install_dir: icon_dir / 'scalable' / 'apps',
+)
+install_data('icons/hicolor/symbolic/apps/eu.jumplink.PrielDemo-symbolic.svg',
+  install_dir: icon_dir / 'symbolic' / 'apps',
+)
+
 gnome = import('gnome')
 demo_resources = gnome.compile_resources('priel-demo-resources',
   configure_file(input: 'eu.jumplink.PrielDemo.gresource.xml',

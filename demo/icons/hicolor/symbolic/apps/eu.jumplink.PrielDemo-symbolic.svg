@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<!--
+SPDX-FileCopyrightText: 2026 Pascal Garber
+SPDX-License-Identifier: CC0-1.0
+
+eu.jumplink.PrielDemo-symbolic: the mudflat as a 14 x 14 tile with the creek left out as a 2 px
+gap. The shape is the gap, so it reads the same in either colour scheme.
+
+This comment stays inside the root element. gdk-pixbuf looks for "<svg" in the first bytes of a
+file, and appstreamcli compose rejects the icon as an unknown format when it finds none.
+-->
+  <path d="M9 1 C7.74 2.87 3.03 2.55 4.12 5.98 C4.7 7.81 10.23 9 9.99 10.46 C9.65 12.58 5.22 12.11 5 15 H3 a2 2 0 0 1 -2 -2 V3 a2 2 0 0 1 2 -2 Z M7 15 C7.2 12.99 12.08 13.41 12 10.34 C11.91 7.07 6.01 7.45 6 5.2 C5.99 3.6 10.86 3.51 11 1 H13 a2 2 0 0 1 2 2 V13 a2 2 0 0 1 -2 2 Z" fill="#222222"/>
+</svg>

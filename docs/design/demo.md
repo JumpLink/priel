@@ -594,6 +594,27 @@ at the edges, and more than a flat one-colour symbol.
 A nightly variant is not part of v0. When a development build gets its own ID, App Icon Preview
 generates the variant from the same SVG.
 
+Drawn: 2026-11-25, idea A, in-house with Fable. Review by Pascal is open.
+
+- `demo/icons/hicolor/scalable/apps/eu.jumplink.PrielDemo.svg`, the app icon
+- `demo/icons/hicolor/symbolic/apps/eu.jumplink.PrielDemo-symbolic.svg`, the symbolic
+- `demo/meson.build` installs both into the hicolor theme. Both files are CC0-1.0, like the demo's
+  other assets.
+
+The drawing departs from the text of idea A in four places, each a judgement made on the rendered
+previews at 16, 32, 64 and 128 px:
+
+| Idea A says | Drawn | Why |
+|---|---|---|
+| ripple marks follow the outer bank of each bend | two straight marks in the lee of each bend, parallel to the near edge | arcs around the bends read as vibration lines or as brackets around a letter. Short level strokes are how a map marks a tidal flat, and they fill the two open corners of the tile |
+| a 2 px Blue 1 highlight along one bank | the highlight lies along the bank nearer to the viewer, whichever side that is | it follows from the construction below and keeps one light direction |
+| no bank wall | a Brown 3 wall, 2 px, along the bank farther from the viewer | the creek is cut into the flat. Without the wall the S lay on the tile like a printed letter |
+| 10 px wide at the far edge | 9 px, and 22 px at the near edge | measured along the edges, which the creek crosses at an angle |
+
+The wall and the highlight are one construction. The file holds the creek's outline twice, the
+second time 2 px farther from the viewer, which is how the HIG's perspective shows a recess. The
+symbolic is as specified, with a tile radius of 2 px.
+
 ## Follow-ups for other phases
 
 These are outside this file and are in the P10 report:

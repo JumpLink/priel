@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<!--
+SPDX-FileCopyrightText: 2026 Pascal Garber
+SPDX-License-Identifier: CC0-1.0
+
+eu.jumplink.PrielDemo: a piece of mudflat with one tidal creek, a Priel, winding through it.
+
+The slab sits on the square guide of the GNOME app icon template: top face 104 x 100 with radius
+8, front profile 4 px, bottom on the baseline at y = 116. Colours are the GNOME palette's Brown 1
+to 3 and Blue 1, 3 and 5, all flat. "bed" is "creek" moved 2 px away from the viewer. Where the
+bed shows above the water it is the far bank's wall, and where the water shows below the bed it
+is the glint along the near bank. Spec: docs/design/demo.md, "Icon concept", idea A.
+
+This comment stays inside the root element. gdk-pixbuf looks for "<svg" in the first bytes of a
+file, and appstreamcli compose rejects the icon as an unknown format when it finds none.
+-->
+  <defs>
+    <path id="creek" d="M75 12 C69 17.2 60.3 19.6 53.4 23.5 C44 28.7 37 37.6 42.2 48.7 C46.8 58.6 58.5 62.5 67.6 67.1 C70.9 68.8 80.4 73.1 78.2 78.4 C76 84 66.6 87.2 61.8 89.5 C51.5 94.6 39.1 100 36 112 H58 C66 106.1 75.6 102.5 83.5 96.3 C93.3 88.5 97.5 75.5 88.6 65.1 C81.9 57.3 71.3 54.4 62.4 50.2 C58.2 48.3 50.8 44.9 51.5 39.1 C52.2 33.7 61.2 30.1 65.2 28 C72.7 24 81.1 19.7 84 12 Z"/>
+    <path id="bed" d="M72 12 C64.8 16.5 56.6 19 49.6 23.8 C40.4 30.1 37.3 41.4 44.7 50.6 C51 58.6 61.6 61.7 70.2 66.5 C73.2 68.1 80.7 72.4 78 76.9 C74.5 82.7 65.4 85.7 59.7 88.5 C49 93.8 37.9 99.6 36 112 H56 C62.4 105.7 71.8 102.3 79.3 97.3 C89.5 90.6 97.8 79.7 91.4 67.2 C86.4 57.5 75 53.7 65.6 49.7 C60.5 47.5 52.2 44.5 51.5 38 C51 32.8 59.5 29 63 27.1 C70.6 23 79.3 18.9 83 12 Z"/>
+    <clipPath id="in-creek">
+      <use href="#creek"/>
+    </clipPath>
+  </defs>
+  <!-- front profile, with the notch the creek cuts into it -->
+  <rect x="12" y="16" width="104" height="100" rx="8" fill="#986a44"/>
+  <rect x="36" y="108" width="22" height="8" fill="#1a5fb4"/>
+  <!-- top face -->
+  <rect x="12" y="12" width="104" height="100" rx="8" fill="#cdab8f"/>
+  <!-- ripple marks in the lee of each bend, longer towards the viewer -->
+  <path d="M89 30 h14 M98 40 h8 M22 84 h18 M20 94 h10" fill="none" stroke="#b5835a" stroke-width="4" stroke-linecap="round"/>
+  <!-- the creek: 9 px wide at the far edge, 22 px at the near one -->
+  <use href="#bed" fill="#986a44"/>
+  <use href="#creek" fill="#99c1f1"/>
+  <use href="#bed" fill="#3584e4" clip-path="url(#in-creek)"/>
+</svg>
