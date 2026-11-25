@@ -81,6 +81,25 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# Ebb's tracker against a real AdwSwipeTracker on the same injected touch (plan P05).
+if inject.found() and find_program('python3').found()
+  test('conformance tracker',
+    executable('test-conformance-tracker',
+      [ 'conformance-tracker.c', 'adw-swipeable-fixture.c' ],
+      dependencies: test_deps,
+      include_directories: test_inc,
+      link_with: libebb,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 900,
+    is_parallel: false,
+  )
+endif
+
 # The demo's message row against a stock .rich-list: zero differing pixels (docs/design/demo.md).
 if get_option('examples')
   message_list_dir = meson.current_source_dir() / 'reftests' / 'message-list'
