@@ -1,6 +1,6 @@
 # P11 — Demo skeleton, gettext, German catalogue, metainfo
 
-Status: open
+Status: done 2026-11-25
 Executor: `paid-sonnet` · Needs: P00, P10 · Unblocks: P12, P14, P18, P21
 
 **Goal.** `eu.jumplink.PrielDemo` exists as `docs/design/demo.md` describes it, translatable from
