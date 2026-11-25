@@ -131,6 +131,47 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   `.compact` 96 px and `.title-2` (`_misc.scss:126`).
 - An `AdwToast` title is Pango markup by default (`use-markup` TRUE): escape user text.
 
+## Pulling, uncovering, progress (read for P20, same sources)
+
+- Beyond a range the tracker multiplies the swipeable's distance by
+  `OVERSHOOT_DISTANCE_MULTIPLIER` 0.1 (`adw-swipe-tracker.c:31`, `:275`). In pixels the distance
+  cancels out: `e` px past the range show as `10 × e / (10 + e)` px, whatever the range is.
+- At a bound without overshoot the tracker pins the value and moves its reference with it
+  (`progress = self->progress = lower`, `:427`): the sequence stays claimed, nothing is handed
+  back, and the first movement the other way tracks at once. At the claim it sets
+  `prev_offset = offset` (`:743`), so the threshold travel is swallowed and nothing jumps.
+- A cancelled drag ends the swipe like a release that cancels (`gesture_cancel`, `:530`).
+- `GtkSettings:gtk-dnd-drag-threshold` defaults to 8 px (`gtksettings.c:428`).
+  `GtkScrolledWindow` claims a touch when one axis has moved **more than** that
+  (`gtkscrolledwindow.c:992`, `gtk_drag_check_threshold_double`, `gtkdragsource.c:845`).
+- `AdwBottomSheet` pauses its running animation when a swipe begins (`adw-bottom-sheet.c:1067`)
+  and rounds every position to whole pixels (`:630`).
+- An `AdwAnimation` jumps to its end when its widget is not mapped (`adw-animation.c:229`).
+- `GtkStack`: transition duration 200 ms (`gtkstack.c:2953`). Under reduced motion a homogeneous
+  stack turns every transition into a crossfade (`:1333`); with animations off, or unmapped, it
+  switches without one (`:1397`). The page that is not visible is hidden from assistive
+  technology (`:1501`).
+- `GtkRevealer` does not animate under reduced motion (`gtkrevealer.c:296`). `AdwBanner` is a
+  revealer (`adw-banner.ui:9`): a strip that opens above the content at any scroll position, and
+  the precedent for one that opens without a finger.
+- CSS transitions do not run with animations off (`gtkcsswidgetnode.c:127`). libadwaita's
+  stylesheet has no `prefers-reduced-motion` rule at all, so a 200 ms opacity change is not motion
+  in its sense.
+- `gtk_widget_set_opacity` multiplies with the CSS `opacity` (`gtkwidget.c:12157`) and is stored
+  in steps of 1/255 (`:10913`).
+- `AdwSpinner` has the role `progress-bar` and is always busy (`adw-spinner.c:124`, `:140`). An
+  `AdwSpinnerPaintable` without a widget draws one still frame (`adw-spinner-paintable.c:376`),
+  which is what a reference can compare against.
+- `view-refresh-symbolic` is in the Adwaita icon theme (`symbolic/actions/`), with no RTL variant.
+- A flat top bar of an `AdwToolbarView` draws its shadow on the scrolled window below, and only
+  while that is scrolled (`_toolbars.scss:342`).
+- Containers that add no meaning use the role `group` (`adw-clamp.c:244`,
+  `adw-toolbar-view.c:723`, `adw-navigation-view.c:2132`).
+- `gtk_accessible_announce`: low and medium priority are polite, high is assertive
+  (`gtkatspicontext.c:1669`). `AdwToastOverlay` announces at medium (`adw-toast-overlay.c:306`).
+- libadwaita adds its stylesheet at `GTK_STYLE_PROVIDER_PRIORITY_THEME`
+  (`adw-style-manager.c:462`).
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
