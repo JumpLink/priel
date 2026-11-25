@@ -1,0 +1,68 @@
+# Running a Priel binary on the OnePlus 6T
+
+The one way to build and start a Priel binary on the phone. How to reach the device (Wi-Fi only,
+the SSH service is off by default, which user, the keyring and keyguard caveats) is in werkstatt's
+`docs/workstation/oneplus-vibeos.md`; read it first. This file holds no host name, address or
+credential: `PHONE` below stands for whatever that document tells you to use.
+
+The phone is built on, not cross-built for: it ships Debian sid with GTK 4 and libadwaita, so the
+binary links against exactly what it will run with.
+
+## 1. Once: the build tools on the phone
+
+```bash
+ssh user@PHONE
+sudo apt install meson gcc libgtk-4-dev libadwaita-1-dev python3 rsync
+```
+
+## 2. Every time: copy the source and build
+
+From the Priel checkout on the workstation:
+
+```bash
+rsync -a --delete --exclude '/build*' --exclude '/.git' ./ user@PHONE:priel/
+ssh user@PHONE 'cd priel && meson setup build-device -Dintrospection=disabled -Ddocumentation=false \
+    -Dtests=true -Dexamples=true && meson compile -C build-device'
+```
+
+`--reconfigure` is needed instead of a fresh `setup` when `build-device` already exists.
+
+## 3. Check it starts
+
+```bash
+ssh user@PHONE 'priel/build-device/demo/prototypes/priel-arbitration --version'
+```
+
+This prints one line, `priel-arbitration <version> (behaviour layer <n>)`, and needs no display.
+
+## 4. Start it on the screen
+
+The session runs on the phone's own display, so start the program from a shell inside that
+session, or point an SSH shell at it:
+
+```bash
+ssh user@PHONE
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+export WAYLAND_DISPLAY=wayland-0          # `ls $XDG_RUNTIME_DIR` shows the socket if it differs
+priel/build-device/demo/prototypes/priel-arbitration
+```
+
+Unlock the phone first. Touch is the only input that counts: a mouse is not the test.
+
+## 5. Turn the SSH service off again
+
+```bash
+sudo systemctl disable --now ssh
+```
+
+## What to record in the session (P08)
+
+Open `docs/decisions/0001-back-swipe-vs-row-swipe.md`; it lists the protocol and the questions.
+For the haptics, run each of the five events once and note by feel whether it vibrates and whether
+`armed` is distinct from `commit`; correct the map in `docs/haptics.md`:
+
+```bash
+for e in selection armed commit long-press limit; do
+  priel/build-device/behaviour/tests/haptics-fire $e; sleep 2
+done
+```
