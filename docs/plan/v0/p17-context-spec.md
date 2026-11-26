@@ -1,6 +1,6 @@
 # P17 — Context menu: `GtkPopoverBin` audit and spec
 
-Status: open
+Status: done 2026-11-25 (signed off provisionally by delegation)
 Executor: `paid-opus` + Fable · Needs: P03 (touch injection, for the long press) · Unblocks: P18
 
 **Goal.** Decide what v0 block 5 is. The concept planned `PrielContextBin` because Fractal, Paper

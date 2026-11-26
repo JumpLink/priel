@@ -20,3 +20,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P20 | `paid-opus` with Fable | 1, decision 8 changed by Pascal at sign-off (an app-set refresh on a scrolled list floats instead of opening the gap). The revision found that no `@media` rule of a reference had ever matched in `tests/render` | none yet |
 | P12 | `paid-sonnet` | 0 | none yet |
 | P13 | `paid-opus` with Fable | 0 | none yet |
+| P17 | `paid-opus` with Fable | 0 | none yet |
