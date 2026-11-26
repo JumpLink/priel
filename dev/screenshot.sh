@@ -41,5 +41,10 @@ if [ "$WHAT" = all ]; then
     shot "$s" "$OUT/$s.png" "$@"
   done
 else
+  # A directory (or a path ending in /) gets <scene>.png, as `all` does.
+  case "$OUT" in
+    */) mkdir -p "$OUT"; OUT="$OUT$WHAT.png" ;;
+    *) if [ -d "$OUT" ]; then OUT="$OUT/$WHAT.png"; fi ;;
+  esac
   shot "$WHAT" "$OUT" "$@"
 fi
