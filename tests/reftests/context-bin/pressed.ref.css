@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/context-bin.md, "CSS nodes and stylesheet", form 1. Here .holder stands for
+ * context-bin and its popoverbin in one widget. */
+list.flush-rows > row { padding: 0; }
+list.flush-rows.rich-list > row { min-height: 0; }
+list.flush-rows > row > .holder { border-radius: inherit; }
+list.flush-rows > row > .holder > * { padding: 2px; }
+list.flush-rows.rich-list > row > .holder > * { padding: 8px 12px; min-height: 32px; }
+list.flush-rows.rich-list > row > .holder > box { border-spacing: 12px; }
+
+/* "States": a .ui file cannot set GTK_STATE_FLAG_ACTIVE, so the class carries the stock
+ * row.activatable:active colour of a list. */
+list > row.activatable.pressed { background-color: color-mix(in srgb, currentColor 8%, transparent); }
