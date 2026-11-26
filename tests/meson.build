@@ -273,6 +273,18 @@ test('swipe bin motion',
   is_parallel: false,
 )
 
+# allow-mouse-drag on the bin and the refresh view (plan P22).
+test('mouse drag',
+  executable('test-mouse-drag',
+    'mouse-drag.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielSwipeBin and assistive technology: role, menu, actions, announcements, the icon at large text.
 test('a11y swipe bin',
   executable('test-a11y-swipe-bin',
