@@ -340,3 +340,13 @@ test('a11y context bin',
   timeout: 300,
   is_parallel: false,
 )
+
+# Form 2 of docs/design/context-bin.md: the swipe bin's rest rows with a context bin between row
+# and swipe bin render pixel for pixel like the swipe bin's own reference.
+foreach dir : [ 'ltr', 'rtl' ]
+  test('reftest context-bin: form2-rest ' + dir, context_bin_reftest,
+    args: [ context_bin_dir / 'form2-rest.ui', meson.current_build_dir() / 'context-bin-form2-rest-' + dir + '.diff.png', dir ],
+    suite: 'visual',
+    is_parallel: false,
+  )
+endforeach

@@ -23,8 +23,13 @@ prepare (GtkBuilder *builder,
          gpointer    user_data)
 {
   const char *state = user_data;
-  GtkWidget  *row = GTK_WIDGET (gtk_builder_get_object (builder, "row2"));
+  GtkWidget  *row;
 
+  /* Form 2 at rest changes nothing: the file is the swipe bin's rest with a bin added. */
+  if (g_str_equal (state, "form2-rest"))
+    return;
+
+  row = GTK_WIDGET (gtk_builder_get_object (builder, "row2"));
   g_assert_nonnull (row);
   g_assert_nonnull (gtk_builder_get_object (builder, "bin2"));
 
@@ -93,6 +98,8 @@ main (int argc, char **argv)
 
   gtk_init ();
   g_type_ensure (PRIEL_TYPE_CONTEXT_BIN);
+  g_type_ensure (PRIEL_TYPE_SWIPE_BIN);
+  g_type_ensure (PRIEL_TYPE_SWIPE_ACTION);
   if (argc > 3 && g_str_equal (argv[3], "rtl"))
     gtk_widget_set_default_direction (GTK_TEXT_DIR_RTL);
 
