@@ -244,3 +244,23 @@ if inject.found() and find_program('python3').found()
     )
   endforeach
 endif
+
+# PrielContextBin in every state against its stock-widget reference (plan P18,
+# docs/design/context-bin.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh.
+context_bin_reftest = executable('context-bin-reftest',
+  'context-bin-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+context_bin_dir = meson.current_source_dir() / 'reftests' / 'context-bin'
+foreach state : [ 'rest', 'pressed', 'menu-open' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest context-bin: ' + state + ' ' + dir, context_bin_reftest,
+      args: [ context_bin_dir / state + '.ui', meson.current_build_dir() / 'context-bin-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
