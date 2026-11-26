@@ -527,7 +527,7 @@ page, two groups, six `AdwSwitchRow`. Only settings that change what the list do
 | | Pull to Refresh | Zum Aktualisieren ziehen | | | on |
 | | Context Menu | Kontextmenü | Also the pointer and keyboard path to the swipe actions | Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur | on |
 | Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | on |
-| | Drag with Mouse | Mit der Maus ziehen | Swipe rows and pull to refresh with the mouse. Scrolling the list stays touch and touchpad, as in GTK | Zeilen wischen und zum Aktualisieren ziehen mit der Maus. Die Liste scrollt weiter mit Touch und Touchpad, wie in GTK | off |
+| | Drag with Mouse | Mit der Maus ziehen | Swipe rows, pull to refresh and drag the list with the mouse. Scrolling coasts in a simplified way; a touchscreen shows the real feel | Zeilen wischen, zum Aktualisieren ziehen und die Liste mit der Maus ziehen. Der Nachlauf ist vereinfacht, das echte Gefühl zeigt ein Touchscreen | off |
 | | Reduced Motion | Reduzierte Bewegung | Follows the system until changed here | Folgt dem System, bis es hier geändert wird | the system's |
 
 The Priel group has a description: "Switched off, a widget is taken out of the list. With all
@@ -542,9 +542,29 @@ genommen. Ohne alle drei besteht die Liste nur aus GNOME-Widgets." The second gr
 | With Pull to Refresh off the Refresh button and Ctrl+R go too | See [Header bars](#header-bars) |
 | With Context Menu off and Swipe Actions on, marking as read has no pointer or keyboard path | A condition for a comparison, not a state the demo ships in. The subtitle says it |
 | Drag with Mouse sets `allow-mouse-drag` on every `PrielSwipeBin` and on the `PrielRefreshView`, and applies at once | Mirrors `AdwSwipeTracker:allow-mouse-drag`, off by default. The switch is a condition of the comparison, so it sits with Long List. With Swipe Actions and Pull to Refresh both off it changes nothing. `PrielContextBin` has no such property: the right button already opens its menu |
+| Drag with Mouse also lets the mouse drag-scroll the list, with a coast on release | Pascal, 2026-11-26. Without it a mouse press and vertical drag on a row opens the row: `GtkGestureClick` emits `released` after the pointer passed the drag threshold, and `GtkListView` activates on it (single click activate), where `GtkListBox` guards with `stopped`. A finger never meets this, because `GtkScrolledWindow`'s touch-only drag claims the sequence and cancels the click. The mouse gets the same claim, so the mouse behaves like a finger in the demo. See [Drag with Mouse](#drag-with-mouse) |
 | Reduced Motion sets `GtkSettings:gtk-interface-reduced-motion` for the process, as `--reduced-motion` does | The three widgets and libadwaita read the same property ([adwaita-vocabulary.md](adwaita-vocabulary.md)). Nobody has to leave the demo and find the system setting during a review |
 | Nothing is saved | A screenshot or a measurement must not depend on who used the demo last. The demo has no settings schema and gets none |
 | Order: the three widgets in the order of the app's summary, then the conditions | Swipe, pull and press |
+
+### Drag with Mouse
+
+With the switch on, the demo (`demo/demo-mouse-scroll.c`, not `libpriel`) adds a `GtkGestureDrag` to
+the list's `GtkScrolledWindow`. It is a desktop test aid. GTK's own kinetic scrolling stays
+touch-only, and the device stays the reference for how scrolling feels. With the switch off nothing
+is added and the list behaves as stock GTK.
+
+| Aspect | Value |
+|---|---|
+| Takes | the primary button of a mouse or a touchpad pointer. A touchscreen is denied and scrolls through GTK's own drag |
+| Phase | bubble, on the scrolled window. The row swipe sits below it and claims a horizontal drag at 16 px first. `PrielRefreshView` captures above it and claims a downward pull at the top at 8 px first. Either claim cancels this gesture |
+| Claims | a drag past `gtk-dnd-drag-threshold` that is mostly vertical. A mostly horizontal one is denied. The claim cancels the list item's click, so the release opens nothing. A plain click still opens the row |
+| While held | the list follows the pointer 1:1 |
+| Release | a coast with friction, the deceleration model of GTK's `gtk/gtkkineticscrolling.c`: position `x0 + v0 / f * (1 - exp (-f t))`, velocity `v0 * exp (-f t)`, `f = 4` (`DECELERATION_FRICTION`), stopped below 1 px/s. The speed is the average over the last 100 ms. A pointer that rested 100 ms before the release starts no coast. A new press stops it |
+| Ends | the list stops hard at its top and bottom. There is no overshoot and no bounce, which GTK's real model has |
+| Reduced Motion on | no coast |
+
+Pascal, 2026-11-26: the coast is simplified on purpose, and the subtitle of the switch says so.
 
 *Measured:* at compact the page's natural height is 496 px in both languages and the dialog shows
 it without scrolling. At medium and wide the dialog floats at 640 × 509 px. At 200 % text and
