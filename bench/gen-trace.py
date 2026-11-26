@@ -84,6 +84,12 @@ def main():
     b, _ = segment(t + 80, (200, 400), (120, 400), 240, tid=1)
     write(d, 'second-touch', S, 'flick, release, a second finger lands during the settle', a + b, displacement=160)
 
+    # Catch during a cancel: finger 0 drags 60 px slowly and lifts below the arm distance, so the row
+    # springs back (M4); finger 1 lands 60 ms later while it is still moving and drags (M10).
+    a, t = segment(0, (80, 400), (140, 400), 400, tid=0)
+    b, _ = segment(t + 60, (140, 400), (220, 400), 240, tid=1)
+    write(d, 'catch-settle', S, 'slow short drag, release, a second finger catches the springing row', a + b, displacement=60)
+
     # Boundary pairs of the commit decision (see AGENTS.md): px at width 100 and 400, px/s at release.
     for width, px in ((100, 71), (100, 72), (400, 139), (400, 140)):
         body, _ = segment(0, (10, 300), (10 + px, 300), 400)

@@ -19,7 +19,10 @@
 #                     the release), that is the content velocity; a critically damped settle changes
 #                     velocity within one frame, so a frame difference cannot measure it. Without it
 #                     (a coasting swipe) the content velocity is the first frame after the release.
-#   catch_jump        px the value moves in the frame after a touch begins during a settle
+#   catch_jump        px, the discontinuity at the handover: |the position the tracker adopts at claim
+#                     - the position last rendered by the spring|, from the `claim` column. The spring
+#                     moving between touch-down and claim is intended (M10) and is not measured. Rows
+#                     without a claim that caught a settle give n/a.
 import argparse
 import csv
 import math
@@ -45,6 +48,7 @@ def load(path):
                 'y': float(r['y']) if r['y'] else None,
                 'value': float(r['value']) if r['value'] else None,
                 'handed': float(r['handed']) if r.get('handed') else None,
+                'claim': float(r['claim']) if r.get('claim') else None,
             })
     return rows
 
@@ -72,10 +76,9 @@ def metrics(rows):
     track, handoff, jump = [], [], []
     down, prev, last_move, touch = False, None, None, []
     for i, r in enumerate(rows):
+        if r['claim'] is not None:
+            jump.append(r['claim'])
         if r['event'] == 'begin':
-            if prev is not None and not down and i > 0 and rows[i - 1]['value'] is not None \
-                    and r['value'] is not None and i + 1 < len(rows) and rows[i + 1]['value'] is not None:
-                jump.append(abs(rows[i + 1]['value'] - r['value']))
             down, prev, touch = True, r, [r]
             continue
         if r['event'] == 'end' and down:
