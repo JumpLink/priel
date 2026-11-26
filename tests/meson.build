@@ -196,3 +196,15 @@ if inject.found() and find_program('python3').found()
     is_parallel: false,
   )
 endif
+
+# PrielRefreshView's motion table M1 to M20 through the test seam, and the handoff continuity.
+test('refresh view motion',
+  executable('test-refresh-view-motion',
+    'refresh-view-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
