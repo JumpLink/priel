@@ -110,12 +110,8 @@ fixture_init (Fixture *f)
   f->window = priel_demo_window_new (NULL, 0, NULL);
   priel_demo_window_get_switches (f->window, &sw);
   sw.mouse_drag = TRUE;
-  /* The window starts with twelve messages although Long List reads on; switching it off and on
-   * loads the thousand, so that the list has something to scroll. */
-  sw.long_list = FALSE;
   priel_demo_window_set_switches (f->window, &sw);
-  sw.long_list = TRUE;
-  priel_demo_window_set_switches (f->window, &sw);
+  g_assert_cmpuint (priel_demo_window_get_n_messages (f->window), ==, 1000);
   gtk_window_fullscreen (GTK_WINDOW (f->window));
   gtk_window_present (GTK_WINDOW (f->window));
   f->nav = find_type (GTK_WIDGET (f->window), ADW_TYPE_NAVIGATION_VIEW);
