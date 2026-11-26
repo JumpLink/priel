@@ -86,11 +86,21 @@ test_preset (gconstpointer data)
       for (guint i = 0; i < 5; i++) {
         sw = base;
         switch (i) {
-        case 0: sw.swipe = !sw.swipe; break;
-        case 1: sw.pull = !sw.pull; break;
-        case 2: sw.context = !sw.context; break;
-        case 3: sw.long_list = !sw.long_list; break;
-        default: sw.mouse_drag = !sw.mouse_drag; break;
+        case 0:
+          sw.swipe = !sw.swipe;
+          break;
+        case 1:
+          sw.pull = !sw.pull;
+          break;
+        case 2:
+          sw.context = !sw.context;
+          break;
+        case 3:
+          sw.long_list = !sw.long_list;
+          break;
+        default:
+          sw.mouse_drag = !sw.mouse_drag;
+          break;
         }
         priel_demo_window_set_switches (window, &sw);
         check (window, "flipped");

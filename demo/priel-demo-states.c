@@ -69,8 +69,8 @@ hold_pull (GtkWidget *window,
 static gboolean
 apply_cb (gpointer data)
 {
-  Pending *pending = data;
-  GtkWidget *window = pending->window;
+  Pending    *pending = data;
+  GtkWidget  *window = pending->window;
   const char *state = pending->state;
 
   if (g_str_equal (state, "end-below"))
@@ -96,7 +96,7 @@ priel_demo_states_apply (GtkWidget  *window,
                          const char *state)
 {
   static const char *const names[] = { "end-below", "end-armed", "start-armed", "pulling", "armed" };
-  Pending *pending;
+  Pending                 *pending;
 
   if (!g_strv_contains (names, state))
     return FALSE;

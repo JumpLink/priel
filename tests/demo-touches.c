@@ -45,9 +45,9 @@ find_type (GtkWidget *widget,
 }
 
 static void
-on_injected (GObject      *source G_GNUC_UNUSED,
+on_injected (GObject *source      G_GNUC_UNUSED,
              GAsyncResult *result G_GNUC_UNUSED,
-             gpointer      done)
+             gpointer             done)
 {
   *(gboolean *) done = TRUE;
 }
@@ -57,8 +57,8 @@ inject_trace (const char *trace)
 {
   g_autofree char *path = g_build_filename (g_get_tmp_dir (), "priel-demo-touches.trace", NULL);
   g_autoptr (GError) error = NULL;
-  GSubprocess     *proc;
-  gboolean         done = FALSE;
+  GSubprocess *proc;
+  gboolean     done = FALSE;
 
   g_assert_true (g_file_set_contents (path, trace, -1, &error));
   proc = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM, path, NULL);

@@ -24,16 +24,16 @@ struct _PrielDemoWindow
 {
   AdwApplicationWindow parent_instance;
 
-  AdwNavigationView *nav;
-  AdwBottomSheet    *sheet;
-  AdwToastOverlay   *toast_overlay;
-  AdwBin            *body;
-  AdwWindowTitle    *window_title;
-  GtkWidget         *refresh_button;
+  AdwNavigationView   *nav;
+  AdwBottomSheet      *sheet;
+  AdwToastOverlay     *toast_overlay;
+  AdwBin              *body;
+  AdwWindowTitle      *window_title;
+  GtkWidget           *refresh_button;
   AdwPreferencesGroup *priel_group;
-  GtkWidget         *try_swipe;
-  GtkWidget         *try_pull;
-  GtkWidget         *try_press;
+  GtkWidget           *try_swipe;
+  GtkWidget           *try_pull;
+  GtkWidget           *try_press;
 
   PrielDemoSwitches switches;
 
@@ -174,9 +174,9 @@ typedef struct
 
 /* A list that was just built has no height yet, so the position is set once it has. */
 static gboolean
-scroll_tick (GtkWidget     *widget G_GNUC_UNUSED,
+scroll_tick (GtkWidget *widget    G_GNUC_UNUSED,
              GdkFrameClock *clock G_GNUC_UNUSED,
-             gpointer       data)
+             gpointer             data)
 {
   Scroll *scroll = data;
   double  value = scroll->value;
@@ -256,9 +256,9 @@ store_changed_cb (PrielDemoWindow *self)
 }
 
 static void
-list_activate_cb (GtkListView     *list G_GNUC_UNUSED,
-                  guint            position,
-                  PrielDemoWindow *self);
+list_activate_cb (GtkListView *list G_GNUC_UNUSED,
+                  guint             position,
+                  PrielDemoWindow  *self);
 
 static void
 refresh_started_cb (PrielDemoWindow *self);
@@ -389,7 +389,7 @@ deleted_clear (gpointer data)
 }
 
 static void
-toast_dismissed_cb (AdwToast        *toast G_GNUC_UNUSED,
+toast_dismissed_cb (AdwToast *toast  G_GNUC_UNUSED,
                     PrielDemoWindow *self)
 {
   self->undo_toast = NULL;
@@ -444,8 +444,8 @@ delete_at (PrielDemoWindow *self,
 
 static void
 delete_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
-                    GVariant      *parameter,
-                    gpointer       data)
+                    GVariant             *parameter,
+                    gpointer              data)
 {
   delete_at (data, g_variant_get_uint32 (parameter));
 }
@@ -485,8 +485,8 @@ undo_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
 
 static void
 toast_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
-                   GVariant      *parameter,
-                   gpointer       data)
+                   GVariant             *parameter,
+                   gpointer              data)
 {
   PrielDemoWindow *self = data;
 
@@ -496,7 +496,7 @@ toast_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
 /* ---- the message page ---- */
 
 static void
-message_title_gone (gpointer data,
+message_title_gone (gpointer       data,
                     GObject *where G_GNUC_UNUSED)
 {
   PrielDemoWindow *self = data;
@@ -509,7 +509,7 @@ new_message_page (PrielDemoWindow *self,
                   DemoMessage     *message)
 {
   GtkWidget *page, *toolbar, *header, *scrolled, *clamp, *box, *subject, *row, *avatar, *column, *sender,
-    *time, *body;
+      *time, *body;
   GtkWidget *title = GTK_WIDGET (adw_window_title_new (demo_message_get_sender (message), ""));
 
   toolbar = adw_toolbar_view_new ();
@@ -585,9 +585,9 @@ open_message (PrielDemoWindow *self,
 }
 
 static void
-list_activate_cb (GtkListView     *list G_GNUC_UNUSED,
-                  guint            position,
-                  PrielDemoWindow *self)
+list_activate_cb (GtkListView *list G_GNUC_UNUSED,
+                  guint             position,
+                  PrielDemoWindow  *self)
 {
   open_message (self, position);
 }
@@ -826,7 +826,7 @@ typedef struct
 static void
 preferences_changed_cb (AdwSwitchRow *row G_GNUC_UNUSED,
                         GParamSpec *pspec G_GNUC_UNUSED,
-                        Preferences       *prefs)
+                        Preferences      *prefs)
 {
   PrielDemoSwitches sw;
 
@@ -841,7 +841,7 @@ preferences_changed_cb (AdwSwitchRow *row G_GNUC_UNUSED,
 }
 
 static void
-reduced_motion_cb (AdwSwitchRow *row,
+reduced_motion_cb (AdwSwitchRow     *row,
                    GParamSpec *pspec G_GNUC_UNUSED,
                    gpointer data     G_GNUC_UNUSED)
 {
@@ -870,9 +870,9 @@ add_switch (AdwPreferencesGroup *group,
 void
 priel_demo_window_show_preferences (PrielDemoWindow *self)
 {
-  Preferences        *prefs = g_new0 (Preferences, 1);
-  AdwDialog          *dialog = adw_preferences_dialog_new ();
-  GtkWidget          *page = adw_preferences_page_new ();
+  Preferences         *prefs = g_new0 (Preferences, 1);
+  AdwDialog           *dialog = adw_preferences_dialog_new ();
+  GtkWidget           *page = adw_preferences_page_new ();
   AdwPreferencesGroup *priel = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
   AdwPreferencesGroup *conditions = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
   AdwSwitchRow        *reduced;
