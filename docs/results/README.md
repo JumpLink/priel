@@ -3,6 +3,7 @@
 The run log of the measurement harness. One row per run in [template.md](template.md)'s format;
 failed runs stay. Subjective ratings sit in their own column and are never merged into the
 numbers. The experiment log of the AI-written code is [ai-log.md](ai-log.md).
+Free-use impressions from the device, before any review: [2026-11-26](2026-11-26-device-notes.md).
 
 Configurations (concept §3.2): **R** Android reference, **A** stock GNOME with hand-written
 widgets, **B** Priel on stock GNOME, **C** Priel on VibeOS, **D** VibeOS's own widgets.
