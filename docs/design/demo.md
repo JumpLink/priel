@@ -516,7 +516,7 @@ flicked closed.
 ## Preferences
 
 An `AdwPreferencesDialog` from the primary menu, title "Preferences", German "Einstellungen". One
-page, two groups, five `AdwSwitchRow`. Only settings that change what the list does.
+page, two groups, six `AdwSwitchRow`. Only settings that change what the list does.
 
 | Group | Row | German | Subtitle | German | Default |
 |---|---|---|---|---|---|
@@ -524,6 +524,7 @@ page, two groups, five `AdwSwitchRow`. Only settings that change what the list d
 | | Pull to Refresh | Zum Aktualisieren ziehen | | | on |
 | | Context Menu | Kontextmenü | Also the pointer and keyboard path to the swipe actions | Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur | on |
 | Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | off |
+| | Drag with Mouse | Mit der Maus ziehen | Lets a mouse do what a finger does on swipe actions and pull to refresh | Lässt eine Maus bei Wischaktionen und beim Ziehen zum Aktualisieren tun, was ein Finger tut | off |
 | | Reduced Motion | Reduzierte Bewegung | Follows the system until changed here | Folgt dem System, bis es hier geändert wird | the system's |
 
 The Priel group has a description: "Switched off, a widget is taken out of the list. With all
@@ -537,6 +538,7 @@ genommen. Ohne alle drei besteht die Liste nur aus GNOME-Widgets." The second gr
 | A switch applies at once. The list keeps its messages and its scroll position | The dialog covers the list, and the result is there when it closes |
 | With Pull to Refresh off the Refresh button and Ctrl+R go too | See [Header bars](#header-bars) |
 | With Context Menu off and Swipe Actions on, marking as read has no pointer or keyboard path | A condition for a comparison, not a state the demo ships in. The subtitle says it |
+| Drag with Mouse sets `allow-mouse-drag` on every `PrielSwipeBin` and on the `PrielRefreshView`, and applies at once | Mirrors `AdwSwipeTracker:allow-mouse-drag`, off by default. The switch is a condition of the comparison, so it sits with Long List. With Swipe Actions and Pull to Refresh both off it changes nothing. `PrielContextBin` has no such property: the right button already opens its menu |
 | Reduced Motion sets `GtkSettings:gtk-interface-reduced-motion` for the process, as `--reduced-motion` does | The three widgets and libadwaita read the same property ([adwaita-vocabulary.md](adwaita-vocabulary.md)). Nobody has to leave the demo and find the system setting during a review |
 | Nothing is saved | A screenshot or a measurement must not depend on who used the demo last. The demo has no settings schema and gets none |
 | Order: the three widgets in the order of the app's summary, then the conditions | Swipe, pull and press |
@@ -556,7 +558,6 @@ not cheap for either, and each has a stand-in.
 | The menu at the row's corner for a finger (context-bin decision 3) | `priel_context_bin_popup ()` opens at the corner, but only when called. To use it for a finger the demo would have to recognise the long press itself, which is the widget's job | The Menu key and Shift+F10 open the same menu at the bottom start corner of the same row |
 | Animations off | For tests. `--no-animations` stays | |
 | One switch per side of the swipe | Two more rows for a comparison nobody makes | |
-| Mouse drag | swipe-bin decision 15 | |
 | Dark, high contrast, text size, right to left | The system's, the Inspector's and Adaptive Preview's | |
 
 ## Presets and states
@@ -565,7 +566,7 @@ not cheap for either, and each has a stand-in.
 bench replay, the phase files P11 to P21 and `dev/device.md` call them, and every one of those
 calls keeps working unchanged.
 
-A scene is now a preset: four of the five switches of Preferences, set before the window shows.
+A scene is now a preset: five of the six switches of Preferences, set before the window shows. Drag with Mouse is off in every preset.
 Reduced Motion has its own switch, `--reduced-motion`. Anything a preset does, a person can do in
 Preferences, and the dialog shows a preset's switches as they are.
 
@@ -868,37 +869,36 @@ says so in brackets.
     titles go, see 22.]
 11. Icon idea A, the creek in the flat, drawn in-house with Fable.
 
-Items 12 to 23 are the revision of 2026-11-26. Each is provisional (delegated): Pascal handed the
-choice to the revision, and it holds until he has seen it on the device.
+Items 12 to 23 are the revision of 2026-11-26. They were first delegated to the revision, and
+Pascal signed them off as proposed on the same day. Item 24 is his addition of that day.
 
 12. One list with all three widgets on every row, on the root page of a navigation view. Tapping a
-    row pushes its message. No sidebar, no scenes. Provisional (delegated).
+    row pushes its message. No sidebar, no scenes.
 13. No breakpoint. The list is clamped to 600sp, and the default window stays 1000 × 700.
-    Provisional (delegated).
 14. A row opens on one tap (`single-click-activate`), and opening an unread message marks it as
-    read. Provisional (delegated).
+    read.
 15. The introduction is a bottom bar, "Things to Try", always visible, 46 px tall. It opens a sheet
     that lists five things to do. No banner, no toast, no status page, no entry in the primary
-    menu. F1 opens it. Provisional (delegated).
-16. That sheet is the former bottom sheet scene. The tide table is gone. Provisional (delegated).
+    menu. F1 opens it.
+16. That sheet is the former bottom sheet scene. The tide table is gone.
 17. Preferences: five switches in two groups, Swipe Actions, Pull to Refresh, Context Menu, Long
-    List and Reduced Motion. Off means the widget is not built. Nothing is saved. Provisional
-    (delegated).
+    List and Reduced Motion. Off means the widget is not built. Nothing is saved.
 18. No switch for the Undo delay and none for the menu at the row's corner. Reduced Motion and the
-    Menu key stand in for them. Provisional (delegated).
+    Menu key stand in for them.
 19. `--scene` 0 to 6 are presets of those switches, 0 the default and 1 to 6 the former scenes.
     States work in every preset that has what they need. `sidebar` goes and `preferences` is new.
-    Provisional (delegated).
 20. The Refresh button is at the start of the header bar and goes away with Pull to Refresh.
-    Delete and Undo work with every widget off. Provisional (delegated).
+    Delete and Undo work with every widget off.
 21. The fifth screenshot is the Preferences dialog at medium size, with its caption. All five are
-    preset 0. Provisional (delegated).
+    preset 0.
 22. The description's new wording in both languages. "Pull to Refresh" is "Zum Aktualisieren
     ziehen" in German now that no sidebar limits it, and "Unteres Blatt" is no longer a string.
-    Provisional (delegated).
-23. The fallback for a no-go in P19 is removed, since P19 ended with a go. Provisional
-    (delegated).
+23. The fallback for a no-go in P19 is removed, since P19 ended with a go.
+24. Mouse drag is a switch, not a non-setting: "Drag with Mouse", German "Mit der Maus ziehen",
+    off by default and off in every preset. It sets `allow-mouse-drag` on the swipe bins and the
+    refresh view. The widget API is in swipe-bin decision 15 and refresh-view's gesture table.
+    [Revises 17 and 18: six switches, and mouse drag leaves the table of what is not a setting.]
 
 Signed off: 2026-11-25 (Pascal, all eleven points as proposed; relayed in chat)
 
-Revision of 2026-11-26, items 12 to 23: provisional (delegated), not yet seen by Pascal.
+Signed off: 2026-11-26 (Pascal, items 12 to 23 as proposed, and item 24 as his own decision; relayed in chat)
