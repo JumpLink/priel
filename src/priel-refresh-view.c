@@ -726,6 +726,22 @@ size_allocate (GtkWidget   *widget,
   gtk_widget_measure (self->revealer, GTK_ORIENTATION_HORIZONTAL, -1, NULL, &nat_w, NULL, NULL);
   gtk_widget_measure (self->revealer, GTK_ORIENTATION_VERTICAL, nat_w, NULL, &nat_h, NULL, NULL);
   gtk_widget_size_allocate (self->revealer, &(GtkAllocation){ (width - nat_w) / 2, 0, nat_w, nat_h }, -1);
+
+  /* A refresh that began before the first map is decided once the child has its place: the pick
+   * that finds out whether the content is scrolled needs an allocation. */
+  if (self->undecided && gtk_widget_get_mapped (widget)) {
+    self->undecided = FALSE;
+    if (self->refreshing) {
+      decide_form (self, TRUE);
+      gap = gap_px (self);
+      if (self->child && gtk_widget_should_layout (self->child)) {
+        int min_h = 0;
+
+        gtk_widget_measure (self->child, GTK_ORIENTATION_VERTICAL, width, &min_h, NULL, NULL, NULL);
+        gtk_widget_size_allocate (self->child, &(GtkAllocation){ 0, gap, width, MAX (height - gap, min_h) }, -1);
+      }
+    }
+  }
 }
 
 static void
@@ -751,11 +767,9 @@ map (GtkWidget *widget)
 
   GTK_WIDGET_CLASS (priel_refresh_view_parent_class)->map (widget);
 
-  if (self->undecided) {
-    self->undecided = FALSE;
-    if (self->refreshing)
-      decide_form (self, TRUE);
-  }
+  /* undecided is resolved by the first size_allocate after this. */
+  if (self->undecided)
+    gtk_widget_queue_allocate (widget);
 }
 
 static void
