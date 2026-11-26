@@ -7,6 +7,7 @@
 #   bench/inject TRACE                      replay one trace
 #   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
 #   bench/inject --click BUTTON X Y         one pointer click; BUTTON is an evdev code (273 secondary)
+#   bench/inject --scroll X Y               one pointer scroll (wheel steps) over X Y
 #   bench/inject --keys SYM[+SYM...]        one chord of X keysyms, e.g. 0xffe1+0xffc7 for Shift+F10
 #
 # Method (from werkstatt's projects/vibeos/tools/vibeos-headless-input): a mutter RemoteDesktop
@@ -166,6 +167,16 @@ class Injector:
         self.rd('NotifyPointerAxis', '(ddu)', 0.0, 0.0, 1)  # finish
         self.spin(0.1)
 
+    def wheel(self, x, y):
+        self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream, x - 1, y)
+        self.spin(0.05)
+        self.rd('NotifyPointerMotionRelative', '(dd)', 1.0, 0.0)
+        self.spin(0.15)
+        for _ in range(3):
+            self.rd('NotifyPointerAxisDiscrete', '(ui)', 0, 1)
+            self.spin(0.05)
+        self.spin(0.1)
+
     def close(self):
         try:
             self.rd('Stop')
@@ -285,7 +296,7 @@ def main():
         return 2
     if args[0] == '--self-test':
         return self_test(args[1])
-    if args[0] in ('--click', '--keys'):
+    if args[0] in ('--click', '--keys', '--scroll'):
         # No priming touch: it is a tap at 0,0 and would close an open popover.
         inj = Injector()
         if args[0] == '--keys':
@@ -293,7 +304,9 @@ def main():
             # that one: spend a Shift on it.
             inj.chord([0xffe1])
         inj.spin(0.3)
-        if args[0] == '--click':
+        if args[0] == '--scroll':
+            inj.wheel(float(args[1]), float(args[2]))
+        elif args[0] == '--click':
             inj.click(int(args[1], 0), float(args[2]), float(args[3]))
         else:
             inj.chord([int(sym, 0) for sym in args[1].split('+')])
