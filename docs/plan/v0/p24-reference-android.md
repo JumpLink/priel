@@ -1,6 +1,7 @@
 # P24 — The reference Android app
 
-Status: open — **needs Pascal's yes first**
+Status: dropped (Pascal, recorded 2026-11-26): no purpose-built app. P25 measures R with the camera on
+existing Android apps and gives up frame statistics and decision agreement for R
 Executor: `paid-sonnet` · Needs: P03 · Unblocks: P25
 
 **Goal.** A subject for configuration R. The concept compares against "platform stock list,

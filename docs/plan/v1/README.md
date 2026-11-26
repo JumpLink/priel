@@ -4,8 +4,9 @@ What `@gjsify/adwaita-extended`'s migration adds **after** v0. Nothing here star
 [P29](../v0/p29-verdict.md) is done — the concept's rule that no P1 work begins before the first
 verdict applies to these phases too.
 
-The authority is [decision 0006](../../decisions/0006-adwaita-extended-migration.md), which is
-`proposed`: **a phase here may not be executed while that status is not `accepted`.**
+The authority is [decision 0006](../../decisions/0006-adwaita-extended-migration.md), decided
+2026-11-25: Pascal accepted all five points as proposed. Question 3 means P41 also waits until
+Priel builds on Windows and macOS.
 
 [v0's README](../v0/README.md) owns the shared rules, the executor legend (**S** `paid-sonnet`,
 **F** `paid-opus` with Fable, **P** Pascal) and the gate conventions. They apply unchanged, including
@@ -30,7 +31,7 @@ composer    P29 → 41 → 42 → 43
 
 | Phase | What |
 |---|---|
-| before any | the five questions in decision 0006, question 3 (Windows and macOS) before 41 |
+| ~~before any~~ | ~~the five questions in decision 0006~~: answered 2026-11-25 |
 | 41 | sign-off on the spec |
 | 42, 43 | sign-off on a review with the device in hand, as v0's review phases do |
 

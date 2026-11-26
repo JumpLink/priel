@@ -88,8 +88,8 @@ with the failing output quoted.
 | [21](p21-refresh-view.md) | `PrielRefreshView` | S | 06, 09, 12, 20 | block 4 |
 | [22](p22-gallery.md) | The list, its presets, screenshots | S | 14, 18, 21 | the gallery |
 | [23](p23-gallery-review.md) | Gallery and widget review | F, P | 22 | accepted or defects |
-| [24](p24-reference-android.md) | Reference Android app | S | 03 | configuration R's subject |
-| [25](p25-baselines.md) | Runs R and A, tolerances frozen | P | 12, 24 | the baseline |
+| [24](p24-reference-android.md) | ~~Reference Android app~~ dropped | — | — | R is measured on existing apps |
+| [25](p25-baselines.md) | Runs R and A, tolerances frozen | P | 12 | the baseline |
 | [31](p31-scroll-measurement.md) | Scroll feel: Software against the demo, on the 6T | P, S | 22 | decision 0007: go or no-go |
 | [32](p32-scroll-view-spec.md) | `PrielScrollView` spec | F | 31 (go) | spec, references, parity vectors |
 | [33](p33-scroll-view.md) | `PrielScrollView` | S | 09, 12, 32 | the scroll view, Ebb physics |
@@ -109,7 +109,7 @@ context       03 → 17 → 18
 refresh       04 → 19 → 20 → 21
 product       10 → 11 → 12                  09 beside
 gallery       14 + 18 + 21 → 22 → 23
-measurement   03 → 24 → 25 (Pascal)
+measurement   12 → 25 (Pascal)                24 dropped
 scroll        22 → 31 (Pascal) → 32 → 33        go only; 31 decides, 23 does not wait
 consumer      16 + 23 + 31 (+ 33 on go) → 26 → 27 → 28 → 29 → 30
 ```
@@ -118,29 +118,57 @@ consumer      16 + 23 + 31 (+ 33 on go) → 26 → 27 → 28 → 29 → 30
 soon as 03 is done. After 04: 05, 07 and 19 together — the phone prototype and the riskiest
 block start as early as they can. Only the swipe track waits for Pascal's thumb.
 
+## Where v0 stands (2026-11-26)
+
+| | Phases |
+|---|---|
+| **Done** | 00–07, 09–15, 17–21. P08 is folded into P16: decision 0001 holds provisionally |
+| **Landing** | 22: gallery, screenshots, the preset-1 baseline on the 1,000-row list |
+| **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 |
+| **Then** | 26 (both decisions taken in 0004) → 27 → 28 → 29. 32 and 33 only if 31 says go |
+| **Dropped** | 24 |
+| **Outside v0** | 30, a proposal for the VibeOS developer |
+
+Work outside the phases, done on the way:
+
+- **Mouse drag-scroll in the demo** (`demo/demo-mouse-scroll.c`, spec in
+  [demo.md](../../design/demo.md)). With *Drag with Mouse* on, a vertical press-drag scrolls the
+  list instead of opening a row. Stock `GtkListView` opens the row; that is an upstream candidate.
+- **Going public**, decision [0004](../../decisions/0004-curlew-distribution.md): the name check,
+  the README and the history sweep are done. Open: the logo from the demo icon, the history
+  rewrite to the public commit email, and Pascal's go for the flip.
+
 **After v0:** carrying `@gjsify/adwaita-extended` into Priel is
 [decision 0006](../../decisions/0006-adwaita-extended-migration.md) and the four phases of the
 [v1 stub](../v1/README.md); none may start before 29. P27's step 5 is bounded by that decision —
 the TypeScript `SwipeRow` is deleted in p40, not at 27.
 
+**The wider aim** (Pascal, 2026-11-26): Priel is the "future Adwaita" that gives every VibeOS app
+the Adwaita look back, modernised for touch and desktop alike, not a scrolling project. Which
+widget blocks follow v0 and v1 is decided in the concept (werkstatt,
+`docs/projects/adwaita-extension-concept.md`, §8.2 and §8.3) before any phase is written.
+
 ## What needs Pascal
 
 | Phase | What | Blocks |
 |---|---|---|
-| 08 | the arbitration rule on the 6T, and the five haptic events in the same session | `PrielSwipeBin`'s API: 13 to 16 |
-| 10, 13, 17, 20 | sign-off on a spec; 17 also picks outcome A or B | the build phase after each |
+| 16 | the swipe review on the 6T, including 08's arbitration rule and the haptics retest | 26 |
+| 23, 28 | sign-off on a review, with the device in hand | 26, 29 |
 | 31 | `sudo` for input-boost, the phone, the blind rating, acknowledge a no-go | 32, 33 |
 | 32 | sign-off on the scroll spec | 33 |
-| 16, 23, 28 | sign-off on a review, with the device in hand | 26, 29 |
-| 19 | acknowledge a no-go, if it is one | 20, 21 |
 | 25, 29 | baselines, frozen tolerances, the verdict | everything after v0 |
-| before 24, 26 | three decisions listed in those files: a purpose-built reference app, when Priel goes public, Windows and macOS | 25, 27 |
+| before going public | the moment of the flip ([0004](../../decisions/0004-curlew-distribution.md)) | 26 |
 | any time | the libspongy conversation; filing anything upstream | nothing in v0 |
+
+Answered: the spec sign-offs 10, 13, 17, 20 (17 chose outcome B); 19 went go; the reference app
+(dropped); public and Linux-only (0004).
 
 ## Left open on purpose
 
-- **Block 5 may be GTK's.** `GtkPopoverBin` (GTK 4.22) does most of what `PrielContextBin` was
-  meant to. P17 measures the gap; Priel wraps it or ships nothing, and never re-implements it.
-- **Pull to refresh may not ship.** P19 can end in a no-go, as the concept says in advance.
-- **`EbbSwipeTracker` may not survive P05.** The Adwaita rule outranks sharing.
+Settled since: block 5 wraps `GtkPopoverBin` (P17, outcome B), pull to refresh ships (P19 go),
+and `EbbSwipeTracker` survived P05.
+
+- **Scrolling may stay GTK's.** P31 decides whether Priel builds `PrielScrollView` at all.
 - **The behaviour layer's name and home.** `behaviour/` stays internal, MIT, `ebb_`-prefixed.
+  `libebb` already owns that prefix, so Ebb is renamed before it is ever published on its own
+  (decision 0004).

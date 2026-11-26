@@ -39,7 +39,10 @@ A defect goes back to P14 as a list; a defect in the spec re-opens P13. Count th
 `docs/results/ai-log.md`.
 
 **Pascal, on the device:** scene 2 for five minutes; a subjective line in `docs/results/` and, if
-it is right, the sign-off.
+it is right, the sign-off. Left over from P15, checked here by hand: Shift+F10 on a focused row in
+the demo opens the swipe actions as a menu (P15's test checks the menu model, not the key in the
+running demo). Also here: P08's arbitration rule (decision 0001, rule 1 against rule 3 on VibeOS)
+and the retest of the five haptic events.
 
 ## Gate
 

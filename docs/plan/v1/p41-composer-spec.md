@@ -1,6 +1,6 @@
 # P41 — `PrielMessageEntry` and `PrielComposerBar`: look and motion, specified
 
-Status: open — **blocked: decision 0006 is `proposed`, and its question 3 must be answered first**
+Status: open — waits for P29, and for Priel on Windows and macOS (decision 0006, question 3: wait)
 Executor: `paid-opus` + Fable (`anthropic/claude-fable-5-2`; check `kontingent`, line `7d-fable`)
 Needs: P29 · Unblocks: P42
 

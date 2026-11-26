@@ -1,6 +1,6 @@
 # P40 — Reminder's `TaskRow` on `Priel.SwipeBin`
 
-Status: open — **blocked: decision 0006 is `proposed`**
+Status: open — waits for P29 (decision 0006 decided 2026-11-25)
 Executor: `paid-sonnet` · Needs: P29 · Unblocks: nothing in v1
 
 **Goal.** Reminder's task list swipes on `PrielSwipeBin`, and the TypeScript `SwipeRow`'s
