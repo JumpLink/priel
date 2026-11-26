@@ -8,6 +8,7 @@
 #                                           touchscreen until stdin closes, so the client can drain
 #   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
 #   bench/inject --click BUTTON X Y         one pointer click; BUTTON is an evdev code (273 secondary)
+#   bench/inject --drag X1 Y1 X2 Y2        one primary-button drag with the mouse, 16 ms a step, rests 0.3 s at the end
 #   bench/inject --scroll X Y               one pointer scroll (wheel steps) over X Y
 #   bench/inject --keys SYM[+SYM...]        one chord of X keysyms, e.g. 0xffe1+0xffc7 for Shift+F10
 #
@@ -149,6 +150,21 @@ class Injector:
         self.rd('NotifyPointerButton', '(ib)', button, True)
         self.spin(0.06)
         self.rd('NotifyPointerButton', '(ib)', button, False)
+        self.spin(0.1)
+
+    def drag(self, x1, y1, x2, y2, steps=40):
+        self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream, x1 - 1, y1)
+        self.spin(0.05)
+        self.rd('NotifyPointerMotionRelative', '(dd)', 1.0, 0.0)
+        self.spin(0.15)
+        self.rd('NotifyPointerButton', '(ib)', 272, True)
+        self.spin(0.06)
+        for i in range(1, steps + 1):
+            self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream,
+                    x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
+            self.spin(0.016)
+        self.spin(0.3)
+        self.rd('NotifyPointerButton', '(ib)', 272, False)
         self.spin(0.1)
 
     def chord(self, keysyms):
@@ -297,7 +313,7 @@ def main():
         return 2
     if args[0] == '--self-test':
         return self_test(args[1])
-    if args[0] in ('--click', '--keys', '--scroll'):
+    if args[0] in ('--click', '--keys', '--scroll', '--drag'):
         # No priming touch: it is a tap at 0,0 and would close an open popover.
         inj = Injector()
         if args[0] == '--keys':
@@ -307,6 +323,8 @@ def main():
         inj.spin(0.3)
         if args[0] == '--scroll':
             inj.wheel(float(args[1]), float(args[2]))
+        elif args[0] == '--drag':
+            inj.drag(*[float(a) for a in args[1:5]])
         elif args[0] == '--click':
             inj.click(int(args[1], 0), float(args[2]), float(args[3]))
         else:
