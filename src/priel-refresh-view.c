@@ -233,7 +233,8 @@ at_top (PrielRefreshView *self,
 static gboolean
 content_at_top (PrielRefreshView *self)
 {
-  return at_top (self, gtk_widget_get_width (GTK_WIDGET (self)) / 2.0, hold_height (self) / 2.0);
+  /* Below the gap: while it is open, the indicator is what sits at the top of the view. */
+  return at_top (self, gtk_widget_get_width (GTK_WIDGET (self)) / 2.0, gap_px (self) + hold_height (self) / 2.0);
 }
 
 static void
