@@ -90,7 +90,10 @@ with the failing output quoted.
 | [23](p23-gallery-review.md) | Gallery and widget review | F, P | 22 | accepted or defects |
 | [24](p24-reference-android.md) | Reference Android app | S | 03 | configuration R's subject |
 | [25](p25-baselines.md) | Runs R and A, tolerances frozen | P | 12, 24 | the baseline |
-| [26](p26-curlew-packaging.md) | Priel inside Curlew's builds | S | 16, 23 | module, `@girs/priel-0` |
+| [31](p31-scroll-measurement.md) | Scroll feel: Software against the demo, on the 6T | P, S | 22 | decision 0007: go or no-go |
+| [32](p32-scroll-view-spec.md) | `PrielScrollView` spec | F | 31 (go) | spec, references, parity vectors |
+| [33](p33-scroll-view.md) | `PrielScrollView` | S | 09, 12, 32 | the scroll view, Ebb physics |
+| [26](p26-curlew-packaging.md) | Priel inside Curlew's builds | S | 16, 23, 31 (33 on go) | module, `@girs/priel-0` |
 | [27](p27-curlew-integration.md) | Curlew uses the three widgets | S | 26 | hand-written paths deleted |
 | [28](p28-curlew-review.md) | Curlew review, device check | F, P | 27 | accepted or defects |
 | [29](p29-verdict.md) | Run B, first verdict | P | 25, 28 | **v0 done** |
@@ -107,7 +110,8 @@ refresh       04 → 19 → 20 → 21
 product       10 → 11 → 12                  09 beside
 gallery       14 + 18 + 21 → 22 → 23
 measurement   03 → 24 → 25 (Pascal)
-consumer      16 + 23 → 26 → 27 → 28 → 29 → 30
+scroll        22 → 31 (Pascal) → 32 → 33        go only; 31 decides, 23 does not wait
+consumer      16 + 23 + 31 (+ 33 on go) → 26 → 27 → 28 → 29 → 30
 ```
 
 **Can run in parallel:** 00 and 10 now. After 00: 01, 03, 06, 09 and 11 together; 17 and 24 as
@@ -125,6 +129,8 @@ the TypeScript `SwipeRow` is deleted in p40, not at 27.
 |---|---|---|
 | 08 | the arbitration rule on the 6T, and the five haptic events in the same session | `PrielSwipeBin`'s API: 13 to 16 |
 | 10, 13, 17, 20 | sign-off on a spec; 17 also picks outcome A or B | the build phase after each |
+| 31 | `sudo` for input-boost, the phone, the blind rating, acknowledge a no-go | 32, 33 |
+| 32 | sign-off on the scroll spec | 33 |
 | 16, 23, 28 | sign-off on a review, with the device in hand | 26, 29 |
 | 19 | acknowledge a no-go, if it is one | 20, 21 |
 | 25, 29 | baselines, frozen tolerances, the verdict | everything after v0 |

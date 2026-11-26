@@ -1,7 +1,7 @@
 # P26 — Priel inside Curlew's builds
 
 Status: open — **two decisions from Pascal first**
-Executor: `paid-sonnet` · Needs: P16, P23 · Unblocks: P27
+Executor: `paid-sonnet` · Needs: P16, P23, P31 (and P33 if P31 said go) · Unblocks: P27
 
 **Goal.** Curlew can import `gi://Priel?version=0` on every platform it ships for, before a line
 of its UI changes. The work lands in `projects/curlew` and, for build machinery, in gjsify —
