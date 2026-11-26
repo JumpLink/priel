@@ -220,3 +220,27 @@ test('a11y refresh view',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
+# One meson test per case, as the audit: a second popup in the same client after a navigation
+# pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
+if inject.found() and find_program('python3').found()
+  context_bin_display = executable('test-context-bin',
+    'context-bin.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: [
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+    ],
+  )
+  foreach path : [ 'inputs', 'scroll-opens-nothing', 'release-activates-nothing', 'tap-activates',
+                   'setup-moment', 'at-press-point', 'row-edge', 'no-menu', 'model-changes',
+                   'anchor/ltr', 'anchor/rtl', 'back/alt-left', 'back/back-key', 'back/alt-right-rtl' ]
+    test('context bin: ' + path, context_bin_display,
+      args: [ '-p', '/context-bin/' + path ],
+      suite: 'display',
+      timeout: 120,
+      is_parallel: false,
+    )
+  endforeach
+endif
