@@ -1377,10 +1377,10 @@ priel_swipe_bin_hold (PrielSwipeBin *self,
   self->collapse = CLAMP (collapse, 0, 1);
 
   hold_offset (self, exited || collapse > 0 ? G_MAXINT : (int) round (offset));
-  if (exited || collapse > 0)
+  if (exited || collapse > 0) {
     self->progress = 1;
-  if (!self->armed_fired)
     self->armed_fired = TRUE;
+  }
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
