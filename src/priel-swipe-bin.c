@@ -201,6 +201,7 @@ struct _PrielSwipeBin
   AdwAnimation    *anim;
   AdwAnimation    *collapse_anim;
   gboolean         last_collapse;
+  int              pending_offset;
   PrielSwipeMotion motion;
 
   PrielSwipeSide  side;
@@ -679,6 +680,8 @@ hold_offset (PrielSwipeBin *self,
 {
   int width = bin_width (self);
 
+  /* Held before the first allocation: the width is not known yet, size_allocate resolves it. */
+  self->pending_offset = width > 0 ? -1 : offset;
   self->progress = width > 0 ? CLAMP ((double) offset / width, 0, 1) : 0;
   open_strip (self);
   update_armed (self);
@@ -968,6 +971,13 @@ size_allocate (GtkWidget   *widget,
 
   ebb_swipe_tracker_set_extent (self->tracker, width);
 
+  if (self->pending_offset >= 0 && width > 0) {
+    self->progress = CLAMP ((double) self->pending_offset / width, 0, 1);
+    self->pending_offset = -1;
+    update_armed (self);
+    offset = offset_px (self);
+  }
+
   if (self->side == PRIEL_SWIPE_SIDE_NONE)
     offset = 0;
 
@@ -1012,6 +1022,7 @@ priel_swipe_bin_init (PrielSwipeBin *self)
 {
   priel_adwaita_preset (FALSE, &self->preset);
   self->menu = g_menu_new ();
+  self->pending_offset = -1;
 
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
   priel_stylesheet_add (gtk_widget_get_display (GTK_WIDGET (self)), "swipe-bin");
@@ -1365,7 +1376,7 @@ priel_swipe_bin_hold (PrielSwipeBin *self,
   self->phase = collapse > 0 ? PRIEL_SWIPE_PHASE_COLLAPSE : PRIEL_SWIPE_PHASE_DRAG;
   self->collapse = CLAMP (collapse, 0, 1);
 
-  hold_offset (self, exited || collapse > 0 ? bin_width (self) : (int) round (offset));
+  hold_offset (self, exited || collapse > 0 ? G_MAXINT : (int) round (offset));
   if (exited || collapse > 0)
     self->progress = 1;
   if (!self->armed_fired)
