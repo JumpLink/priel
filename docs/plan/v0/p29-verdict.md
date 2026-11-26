@@ -8,7 +8,7 @@ tolerances and read per concept §3.6.
 
 ## Steps
 
-1. Run B on the 6T: the demo's six scenes with the probe and the trace corpus, the camera for
+1. Run B on the 6T: the demo's presets 1 to 6 with the probe and the trace corpus, the camera for
    touch to photon, Curlew for the scenes it has.
 2. One row in `docs/results/`, a subjective rating per scene kept apart from the numbers.
 3. A verdict paragraph naming which of the four outcomes of §3.6 applies. A failing metric names

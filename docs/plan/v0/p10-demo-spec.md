@@ -7,7 +7,7 @@ Executor: `paid-opus` + Fable · Needs: — · Unblocks: P11, P22
 a layout, a margin, a sample text or a caption. The demo is the product face and its screenshots
 are the library's screenshots, so it is designed, not assembled.
 
-**Read first:** `docs/design/adwaita-vocabulary.md`; concept §3.3 (the six scenes); libadwaita's
+**Read first:** `docs/design/adwaita-vocabulary.md`; concept §3.3 (the six scenes, now presets 1 to 6); libadwaita's
 own demo (`demo/adw-demo-window.ui`: 1000×720, a split view that collapses at `max-width: 500sp`)
 as the reference for how a GNOME library presents itself; Flathub's quality guidelines.
 

@@ -9,7 +9,7 @@ Concept §3.1: changing them later is a new experiment.
 
 ## Steps
 
-1. **R.** The reference app from P24 on LineageOS, six scenes, the trace corpus replayed. First
+1. **R.** The reference app from P24 on LineageOS, presets 1 to 6, the trace corpus replayed. First
    check that `dumpsys gfxinfo … framestats` yields data on this device at all — it is
    unverified.
 2. **A.** Curlew as it ships today on stock GNOME mobile or Phosh: its hand-wired long-press,

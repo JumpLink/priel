@@ -5,7 +5,7 @@ Executor: `paid-sonnet` · Needs: P03 · Unblocks: P25
 
 **Goal.** A subject for configuration R. The concept compares against "platform stock list,
 swipe to dismiss, pull to refresh" on LineageOS, measured with `dumpsys gfxinfo <package>` and
-replayed traces — which needs a package that shows exactly the six scenes and reports its
+replayed traces — which needs a package that shows exactly the six measured presets (`--scene` 1 to 6) and reports its
 commit and cancel decisions. No stock LineageOS app does.
 
 **Decision for Pascal before this starts:** build this small app, or measure existing apps with

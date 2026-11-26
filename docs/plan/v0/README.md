@@ -86,7 +86,7 @@ with the failing output quoted.
 | [19](p19-refresh-spike.md) | Pull to refresh: feasibility | S | 04 | decision 0002, go or no-go |
 | [20](p20-refresh-view-spec.md) | `PrielRefreshView` spec | F | 19 (go) | spec, references, motion table |
 | [21](p21-refresh-view.md) | `PrielRefreshView` | S | 06, 09, 12, 20 | block 4 |
-| [22](p22-gallery.md) | Six scenes, screenshots | S | 14, 18, 21 | the gallery |
+| [22](p22-gallery.md) | The list, its presets, screenshots | S | 14, 18, 21 | the gallery |
 | [23](p23-gallery-review.md) | Gallery and widget review | F, P | 22 | accepted or defects |
 | [24](p24-reference-android.md) | Reference Android app | S | 03 | configuration R's subject |
 | [25](p25-baselines.md) | Runs R and A, tolerances frozen | P | 12, 24 | the baseline |
