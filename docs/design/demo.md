@@ -345,6 +345,10 @@ Three messages wait, in this order:
 A fourth refresh finds nothing and shows a toast, "No new messages", German "Keine neuen
 Nachrichten".
 
+A new row alone is silent to a screen reader. A refresh that adds messages announces "%d new
+message", plural "%d new messages", German "%d neue Nachricht", "%d neue Nachrichten", through
+`ngettext`, at medium priority on the list. The toast is announced by its overlay.
+
 The same action, `scene.refresh`, is on Ctrl+R, on F5 and on a button at the end of the header
 bar: `view-refresh-symbolic`, tooltip "Refresh", German "Aktualisieren". The gesture is never the
 only way. The button is in the scene's header bar because the action belongs to this view and the
@@ -359,7 +363,7 @@ States:
 |---|---|
 | `rest` | the twelve messages |
 | `pulling` | the list held 48 px down, not armed |
-| `armed` | the list held 96 px down, armed |
+| `armed` | a pull of 96 px, the list 79 px down, armed |
 | `refreshing` | the holding gap with the spinner, held for as long as the window is open |
 | `refreshed` | the first waiting message at the top |
 
