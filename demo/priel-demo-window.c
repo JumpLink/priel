@@ -83,8 +83,7 @@ typedef enum {
 } Needs;
 
 /* The states of docs/design/demo.md. The ones that hold a widget at a distance are set by
- * priel-demo-states.c through the library's private seam. `swiping-back` has no route: the
- * navigation view is stock and has no hold. */
+ * priel-demo-states.c through the library's private seam. */
 static const struct
 {
   const char *name;

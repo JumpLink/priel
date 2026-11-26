@@ -616,10 +616,11 @@ and a failing exit status.
 | `refreshing` | Pull to Refresh | the holding gap with the spinner, held for as long as the window is open |
 | `refreshed` | Pull to Refresh | the first waiting message at the top |
 | `pushed` | | row 4's message page |
-| `swiping-back` | | that page held at half the width |
 | `open` | | Things to Try, open |
 | `menu-open` | Context Menu | row 4's menu, opened as by a long press at the middle of the row |
 | `preferences` | | the Preferences dialog. New |
+
+`swiping-back` was dropped (2026-11-26): the stock navigation view has no way to hold a swipe, and the demo shows only states the widgets really reach.
 
 States reach widget internals through the library's private seam; the demo links the internal static library for that reason, and the installed library gains no symbol.
 
