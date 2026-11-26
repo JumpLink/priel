@@ -243,6 +243,18 @@ foreach state : [ 'rest', 'peek-start', 'peek-end', 'below-start', 'below-end', 
   endforeach
 endforeach
 
+# PrielSwipeBin's motion table M1 to M16 through the test seam (plan P14).
+test('swipe bin motion',
+  executable('test-swipe-bin-motion',
+    'swipe-bin-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
