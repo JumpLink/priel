@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The floating indicator's surface: docs/design/refresh-view.md, "Floating indicator". */
+.floating-indicator {
+  padding: 6px;
+  border-radius: 9999px;
+}
+
+@media (prefers-contrast: more) {
+  .floating-indicator { box-shadow: 0 0 0 1px currentColor; }
+}
