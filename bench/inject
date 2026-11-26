@@ -6,6 +6,8 @@
 #
 #   bench/inject TRACE                      replay one trace
 #   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
+#   bench/inject --click BUTTON X Y         one pointer click; BUTTON is an evdev code (273 secondary)
+#   bench/inject --keys SYM[+SYM...]        one chord of X keysyms, e.g. 0xffe1+0xffc7 for Shift+F10
 #
 # Method (from werkstatt's projects/vibeos/tools/vibeos-headless-input): a mutter RemoteDesktop
 # session with a ScreenCast stream of the monitor gives absolute coordinates a frame; the touches go
@@ -102,6 +104,11 @@ class Injector:
         # A touchscreen on the seat before any client binds wl_touch (vibeos-headless-input, 'keyboard').
         self.down(0, 0.0, 0.0)
         self.up(0)
+        # And a keyboard: mutter 51.1 walks the keyboard's serials for every popup a touch opens,
+        # and without a keyboard on the seat that table is NULL and the compositor crashes
+        # (meta_wayland_keyboard_can_popup, seen in P17).
+        self.rd('NotifyKeyboardKeysym', '(ub)', 0xffe1, True)
+        self.rd('NotifyKeyboardKeysym', '(ub)', 0xffe1, False)
         self.spin(0.1)
 
     def play(self, samples):
@@ -129,6 +136,27 @@ class Injector:
             sent.append((time.monotonic() - t0) * 1000)
         self.spin(0.1)
         return sent
+
+    def click(self, button, x, y):
+        # An absolute motion alone does not make the window see the pointer; one relative motion
+        # afterwards does (dev/lib/headless-input.js).
+        self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream, x - 1, y)
+        self.spin(0.05)
+        self.rd('NotifyPointerMotionRelative', '(dd)', 1.0, 0.0)
+        self.spin(0.15)
+        self.rd('NotifyPointerButton', '(ib)', button, True)
+        self.spin(0.06)
+        self.rd('NotifyPointerButton', '(ib)', button, False)
+        self.spin(0.1)
+
+    def chord(self, keysyms):
+        for sym in keysyms:
+            self.rd('NotifyKeyboardKeysym', '(ub)', sym, True)
+            self.spin(0.02)
+        for sym in reversed(keysyms):
+            self.rd('NotifyKeyboardKeysym', '(ub)', sym, False)
+            self.spin(0.02)
+        self.spin(0.1)
 
     def scroll(self):
         """Two-finger scroll the way a touchpad would send it; recorded by the caller."""
@@ -257,6 +285,20 @@ def main():
         return 2
     if args[0] == '--self-test':
         return self_test(args[1])
+    if args[0] in ('--click', '--keys'):
+        # No priming touch: it is a tap at 0,0 and would close an open popover.
+        inj = Injector()
+        if args[0] == '--keys':
+            # The session's keyboard joins the seat with its first key, and the client misses
+            # that one: spend a Shift on it.
+            inj.chord([0xffe1])
+        inj.spin(0.3)
+        if args[0] == '--click':
+            inj.click(int(args[1], 0), float(args[2]), float(args[3]))
+        else:
+            inj.chord([int(sym, 0) for sym in args[1].split('+')])
+        inj.close()
+        return 0
     _, samples = parse_trace(args[0])
     inj = Injector()
     inj.prime()
