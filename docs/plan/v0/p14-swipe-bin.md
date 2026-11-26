@@ -32,7 +32,7 @@ nodes. It is complete by its gate; anything you would have to choose is a gap: s
 ./dev/variants.sh all -- ./dev/gates.sh visual
 ./dev/headless-run --size 360x740 -- build/demo/priel-demo --scene=2 \
     --probe=/tmp/p.csv --replay=bench/traces/flick.trace
-python3 -I bench/analyse.py /tmp/p.csv --assert handoff=0.9..1.1 --assert interrupt=..1
+python3 -I bench/analyse.py /tmp/p.csv --assert handoff=0.9..1.1 --assert catch_jump=..1
 ! grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(|0\.55|[0-9]+px' src/priel-swipe-*.c
 ./dev/check-symbols.sh && ./dev/girs-check.sh
 ```
