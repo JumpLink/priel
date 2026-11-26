@@ -22,3 +22,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P13 | `paid-opus` with Fable | 0 | none yet |
 | P17 | `paid-opus` with Fable | 0 | none yet |
 | P21 | `paid-sonnet` | 0, one review note from Pascal during the phase (vertical pull traces broke the horizontal corpus and replay) | none yet |
+| P18 | `paid-sonnet` | 0 | none yet |

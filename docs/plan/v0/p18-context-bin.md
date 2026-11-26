@@ -1,6 +1,6 @@
 # P18 — Context menu, built
 
-Status: open
+Status: done 2026-11-26
 Executor: `paid-sonnet` · Needs: P06, P09, P11, P17 · Unblocks: P22
 
 **Goal.** v0 block 5 in the shape Pascal chose in `docs/design/context-bin.md` (`Outcome: A` or
@@ -39,3 +39,6 @@ Executor: `paid-sonnet` · Needs: P06, P09, P11, P17 · Unblocks: P22
 - RTL in-process: the keyboard anchor is mirrored.
 - `tests/popover-bin-audit.c` still reports the same expected failures as in P17. One that now
   passes means GTK moved: stop and report, the spec is stale.
+
+Back: the first Back press (Alt+Left or the Back key) closes only the menu; the second reaches the
+navigation view. The display tests assert both presses, one process per case.
