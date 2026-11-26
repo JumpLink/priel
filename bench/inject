@@ -4,7 +4,8 @@
 #
 # inject -- replay a trace as touch on the private compositor of dev/headless-run.
 #
-#   bench/inject TRACE                      replay one trace
+#   bench/inject [--hold] TRACE             replay one trace; --hold prints "played" and keeps the
+#                                           touchscreen until stdin closes, so the client can drain
 #   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
 #   bench/inject --click BUTTON X Y         one pointer click; BUTTON is an evdev code (273 secondary)
 #   bench/inject --scroll X Y               one pointer scroll (wheel steps) over X Y
@@ -312,11 +313,17 @@ def main():
             inj.chord([int(sym, 0) for sym in args[1].split('+')])
         inj.close()
         return 0
+    hold = args[0] == '--hold'
+    if hold:
+        args = args[1:]
     _, samples = parse_trace(args[0])
     inj = Injector()
     inj.prime()
     inj.spin(0.3)
     inj.play(samples)
+    if hold:
+        print('played', flush=True)
+        sys.stdin.read()
     inj.close()
     return 0
 
