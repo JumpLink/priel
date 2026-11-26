@@ -18,6 +18,13 @@ uses it, never in the spec alone.
 The initial velocity is the release velocity. `adw_spring_animation_get_velocity` and
 `_calculate_value` / `_calculate_velocity` are public, so a running settle can be caught and tested.
 
+*Measured* for P13 (1, 1, 1000, clamp TRUE, default epsilon 0.001,
+`adw_spring_animation_get_estimated_duration`): a settle over 0..1 progress of a 360 px row takes
+189 ms from 20 px to rest, 268 ms from 180 px and 292 ms from 359 px. The same settles in pixels
+report 426 to 494 ms, because the epsilon is then a thousandth of a pixel, while the rounded value
+is at its target after 209 to 281 ms. Animate progress when something waits for `done`, as
+`AdwNavigationView` does (`adw-navigation-view.c:2151`).
+
 ## Timed transitions
 
 - `cubic-bezier(0.25, 0.46, 0.45, 0.94)` over 200 ms — the stylesheet's `$ease-out-quad`,
@@ -43,7 +50,8 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   This is libadwaita's only rubber band.
 - `MIN_ANIMATION_DURATION` and `MAX_ANIMATION_DURATION` (100, 400) are defined and unused.
 - Touch drags are handled in the bubble phase, so a descendant's gesture that claims at the same
-  threshold wins. Mouse drag is off by default. Touchpad base distance 400 px (h), 300 px (v).
+  threshold wins. Mouse drag is off by default (`allow-mouse-drag`, `:1243`). Touchpad base
+  distance 400 px (h), 300 px (v).
 - `AdwNavigationView` reverses its tracker in RTL. `adw_navigation_view_get_previous_page` and
   `AdwNavigationPage:can-pop` are public.
 
@@ -85,6 +93,11 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   for the row whose menu is open. In a boxed list: 3 % and 8 % of `currentColor`.
 - Icons are 16 px (`-gtk-icon-size`), large icons 32 px. Header bar min-height 47 px. Spacing
   steps are 3, 6, 12, 18, 24, 36.
+- A widget with `overflow: hidden` clips its children to its **rounded** padding box and draws its
+  outline after the clip (`gtkwidget.c:12217`). With `border-radius: inherit` a row's child
+  therefore takes the row's corners without a rule on the row, and the focus ring stays whole.
+- A symbolic icon with a direction is looked up with the `-rtl` suffix first in RTL
+  (`gtkicontheme.c:2196`). The widget does not mirror anything itself.
 
 ## Context menus
 
@@ -98,6 +111,10 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   Menu key, Shift+F10); it installs `menu.popup` and puts `.has-open-popup` on its **child**. The
   popover it builds from a model keeps its arrow and is not start-aligned; a keyboard popup points
   at the whole bin. An app can hand it a configured popover instead.
+- A long press gives up once the finger has moved past the drag threshold
+  (`gtkgesturelongpress.c:167`, 8 px by default), so it never competes with a swipe that claims at
+  16 px.
+- A menu item's label takes its mnemonic from an underscore (`gtkmodelbutton.c:716`).
 
 ## Progress, type, accessibility
 
@@ -105,7 +122,18 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   `height-request`. No determinate mode and no way to pause it.
 - Type: `.title-1` to `.title-4`, `.heading`, `.body`, `.caption-heading`, `.caption`, `.numeric`,
   `.dimmed`. A subtitle is `font-size: smaller` plus `.dimmed`. No font size of its own, ever.
-- GTK 4.24 has no custom accessible actions. `gtk_accessible_announce` exists, but
+- GTK 4.24 has no API for custom accessible actions, but it exports a widget's own `GAction`s as
+  accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`, and through AccessKit
+  since 4.24, MR !10245). Only enabled actions without a parameter count (`is_valid_action`,
+  `:824`), and only while the widget is sensitive. Name and localized name are the action's name,
+  the description is empty. So an action installed with `gtk_widget_class_install_action` reaches
+  Orca without a workaround, but without a label.
+- No public call tells a widget whether a named action is enabled: `gtk_widget_class_query_action`
+  (`gtkwidget.h:968`) lists a class's own actions only, and the action muxer is private.
+- A container that adds no meaning has `GTK_ACCESSIBLE_ROLE_GROUP` (`adw-banner.c:498`,
+  `adw-button-content.c:278`). A `GtkImage` is `GTK_ACCESSIBLE_ROLE_IMG` by default
+  (`gtkimage.c:284`) and is set to presentation when it only repeats its surroundings.
+- `gtk_accessible_announce` exists, but
   `GtkTestATContext` does not record announcements, so a test observes them through an internal
   seam, not through GTK.
 
