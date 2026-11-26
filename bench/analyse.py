@@ -14,7 +14,11 @@
 #   frame_interval    ms between consecutive frames
 #   touch_to_present  ms from a GDK event to the presentation time of the frame that showed it
 #   tracking_error    px, |content movement - finger movement| per frame while a finger is down
-#   handoff           content velocity in the first frame after release / finger velocity at release
+#   handoff           content velocity at release / finger velocity at release. Where the scene
+#                     logs the velocity it handed to its spring (the `handed` column, in the frame of
+#                     the release), that is the content velocity; a critically damped settle changes
+#                     velocity within one frame, so a frame difference cannot measure it. Without it
+#                     (a coasting swipe) the content velocity is the first frame after the release.
 #   catch_jump        px the value moves in the frame after a touch begins during a settle
 import argparse
 import csv
@@ -40,6 +44,7 @@ def load(path):
                 'x': float(r['x']) if r['x'] else None,
                 'y': float(r['y']) if r['y'] else None,
                 'value': float(r['value']) if r['value'] else None,
+                'handed': float(r['handed']) if r.get('handed') else None,
             })
     return rows
 
@@ -50,17 +55,27 @@ def metrics(rows):
     m['touch_to_present'] = [r['present'] - r['event_ms'] for r in rows
                              if r['present'] and r['event_ms'] is not None]
     track, handoff, jump = [], [], []
-    down, prev, last_move = False, None, None
+    down, prev, last_move, touch = False, None, None, []
     for i, r in enumerate(rows):
         if r['event'] == 'begin':
             if prev is not None and not down and i > 0 and rows[i - 1]['value'] is not None \
                     and r['value'] is not None and i + 1 < len(rows) and rows[i + 1]['value'] is not None:
                 jump.append(abs(rows[i + 1]['value'] - r['value']))
-            down, prev = True, r
+            down, prev, touch = True, r, [r]
             continue
         if r['event'] == 'end' and down:
             down = False
-            if last_move and i + 1 < len(rows):
+            if last_move and r['handed'] is not None:
+                # Frames coalesce events, so two frames give a noisy speed: use the slope over the
+                # last ~100 ms of the touch, as the widget's own estimator does over 150 ms.
+                end = last_move[1]
+                start = next((x for x in reversed(touch) if end['t'] - x['t'] >= 100), touch[0])
+                fdt = end['t'] - start['t']
+                if fdt > 0:
+                    fv = (end['y'] - start['y']) / fdt * 1000.0
+                    if abs(fv) > 1e-6:
+                        handoff.append(abs(r['handed'] / fv))
+            elif last_move and i + 1 < len(rows):
                 a, b = rows[i + 1], r
                 dt = a['t'] - b['t']
                 fdt = last_move[1]['t'] - last_move[0]['t']
@@ -75,6 +90,7 @@ def metrics(rows):
                 and r['value'] is not None and prev['value'] is not None:
             track.append(abs((r['value'] - prev['value']) + (r['y'] - prev['y'])))
             last_move = (prev, r)
+            touch.append(r)
         if down:
             prev = r
     m['tracking_error'] = track

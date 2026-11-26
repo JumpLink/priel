@@ -121,6 +121,23 @@ priel_demo_scene_get_scroll_value (PrielDemoScene *self)
   return value;
 }
 
+double
+priel_demo_scene_take_release_velocity (PrielDemoScene *self)
+{
+  double *handed;
+  double  value = NAN;
+
+  g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
+
+  if (!self->refresh_view)
+    return NAN;
+  handed = g_object_steal_data (G_OBJECT (self->refresh_view), "priel-release-velocity");
+  if (handed)
+    value = *handed;
+  g_free (handed);
+  return value;
+}
+
 static void
 set_refreshing (PrielDemoScene *self,
                 gboolean        refreshing)

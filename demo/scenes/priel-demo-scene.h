@@ -34,4 +34,7 @@ void priel_demo_scene_add_refresh (PrielDemoScene *self);
 void priel_demo_scene_set_refresh_state (PrielDemoScene *self,
                                          const char     *state);
 
+/* The velocity the last release handed to the spring, once; NAN when there was none. */
+double priel_demo_scene_take_release_velocity (PrielDemoScene *self);
+
 G_END_DECLS

@@ -447,6 +447,12 @@ end_pull (PrielRefreshView *self,
           double            velocity)
 {
   gboolean fire = self->pull >= self->preset.arm_px;
+  double  *handed = g_new (double, 1);
+
+  /* What the measurement reads back (demo/priel-probe.c): the velocity this release hands to the
+   * spring. Plain object data, so nothing about it is exported. */
+  *handed = velocity;
+  g_object_set_data_full (G_OBJECT (self), "priel-release-velocity", handed, g_free);
 
   self->pulling = FALSE;
   set_armed (self, FALSE);

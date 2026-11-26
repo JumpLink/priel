@@ -8,7 +8,8 @@
 #include <errno.h>
 #include <math.h>
 
-/* CSV columns: frame, frame_time_us, presentation_us, event_time_ms, event, x, y, value.
+/* CSV columns: frame, frame_time_us, presentation_us, event_time_ms, event, x, y, value, handed.
+ * handed is the velocity a release handed to the animation, where the scene reports one.
  * event_time_ms is the GDK timestamp of the first input event since the previous
  * frame; event is the strongest kind among them (begin, end, update), x and y the
  * position of the last one. presentation_us is 0 where the compositor gives no
@@ -23,14 +24,17 @@ typedef struct
   const char *kind;
   double      x, y;
   double      value;
+  double      handed;
   gboolean    resolved;
 } Row;
 
 struct _PrielProbe
 {
-  GtkWidget          *widget;
-  PrielProbeValueFunc value_func;
-  gpointer            user_data;
+  GtkWidget            *widget;
+  PrielProbeValueFunc   value_func;
+  gpointer              user_data;
+  PrielProbeReleaseFunc release_func;
+  gpointer              release_data;
 
   GtkEventController *legacy;
   guint               tick_id;
@@ -151,6 +155,7 @@ tick_cb (GtkWidget *widget G_GNUC_UNUSED,
     .x = self->event_x,
     .y = self->event_y,
     .value = self->value_func ? self->value_func (self->user_data) : NAN,
+    .handed = self->release_func ? self->release_func (self->release_data) : NAN,
   };
 
   g_array_append_val (self->rows, row);
@@ -192,7 +197,7 @@ gboolean
 priel_probe_stop (PrielProbe *self,
                   GError    **error)
 {
-  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value\n");
+  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value,handed\n");
   g_autofree char *path = NULL;
   gboolean         ok;
 
@@ -219,6 +224,9 @@ priel_probe_stop (PrielProbe *self,
       g_string_append (csv, ",,,,");
     if (!isnan (row->value))
       g_string_append (csv, g_ascii_formatd (vbuf, sizeof vbuf, "%.3f", row->value));
+    g_string_append_c (csv, ',');
+    if (!isnan (row->handed))
+      g_string_append (csv, g_ascii_formatd (vbuf, sizeof vbuf, "%.3f", row->handed));
     g_string_append_c (csv, '\n');
   }
 
@@ -228,6 +236,15 @@ priel_probe_stop (PrielProbe *self,
   ok = g_file_set_contents (path, csv->str, csv->len, error);
 
   return ok;
+}
+
+void
+priel_probe_set_release_func (PrielProbe           *self,
+                              PrielProbeReleaseFunc func,
+                              gpointer              user_data)
+{
+  self->release_func = func;
+  self->release_data = user_data;
 }
 
 void

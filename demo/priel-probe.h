@@ -19,12 +19,19 @@ typedef struct _PrielProbe PrielProbe;
  * visible scene has none. Called once per frame. */
 typedef double (*PrielProbeValueFunc) (gpointer user_data);
 
+/* Returns the velocity (px/s) a release handed to the animation under test, once, or NAN when
+ * there was none since the last call. Called once per frame. */
+typedef double (*PrielProbeReleaseFunc) (gpointer user_data);
+
 typedef void (*PrielProbeReplayDone) (gpointer user_data);
 
 PrielProbe *priel_probe_new (GtkWidget          *widget,
                              PrielProbeValueFunc value_func,
                              gpointer            user_data);
 void        priel_probe_free (PrielProbe *self);
+void        priel_probe_set_release_func (PrielProbe           *self,
+                                          PrielProbeReleaseFunc func,
+                                          gpointer              user_data);
 
 gboolean priel_probe_start (PrielProbe *self,
                             const char *path,

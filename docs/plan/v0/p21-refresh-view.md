@@ -35,6 +35,8 @@ python3 -I bench/analyse.py /tmp/r.csv --assert handoff=0.9..1.1
 ./dev/check-symbols.sh && ./dev/girs-check.sh
 ```
 
+The handoff is measured from the velocity the widget hands to its spring (probe column `handed`), not from the first settle frame. A critically damped spring changes velocity within one 16.7 ms frame and the probe rounds to whole pixels, so a frame difference scatters between 0 and 2 on the same trace. The real continuity check is the fine-stepped M-test in `tests/refresh-view-motion.c`.
+
 - **display:** every row of P19's trace table, now on the real widget. A pull to the arm
   distance and release emits `refresh-requested` exactly once; one pixel short emits nothing.
 - **motion:** one test per row of the motion table, including `refreshing` flipped before the

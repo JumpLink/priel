@@ -15,8 +15,9 @@ the in-app half of concept §3.4.
 
 - `gdk_event_get_time` against `GdkFrameTimings` presentation time for touch-to-present; frame
   intervals during a gesture and its settle; content position per frame for tracking error;
-  content velocity in the first settle frame over finger velocity at release for handoff
-  continuity; the position jump when a second touch catches a settle for interruptibility.
+  content velocity at release over finger velocity at release for handoff continuity (the
+  scene logs the velocity it hands to a spring in a `handed` column; without it, the content
+  velocity in the first settle frame, as for a coasting swipe); the position jump when a second touch catches a settle for interruptibility.
 - `--probe=<csv>` and `--replay=<trace>` on the demo; `--replay` uses `bench/inject`.
 - `bench/analyse.py <csv>` prints each metric with p50, p95 and max, and takes
   `--assert <metric>=<lo>..<hi>` so a gate is one command with an exit code.

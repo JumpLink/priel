@@ -111,6 +111,14 @@ probe_value_cb (gpointer data)
   return scene ? priel_demo_scene_get_scroll_value (PRIEL_DEMO_SCENE (scene)) : NAN;
 }
 
+static double
+probe_release_cb (gpointer data)
+{
+  GtkWidget *scene = visible_scene (data);
+
+  return scene ? priel_demo_scene_take_release_velocity (PRIEL_DEMO_SCENE (scene)) : NAN;
+}
+
 static void
 set_recording_subtitle (PrielDemoWindow *self,
                         gboolean         on)
@@ -291,6 +299,7 @@ priel_demo_window_init (PrielDemoWindow *self)
   }
 
   self->probe = priel_probe_new (GTK_WIDGET (self), probe_value_cb, self);
+  priel_probe_set_release_func (self->probe, probe_release_cb, self);
   g_signal_connect (probe, "activate", G_CALLBACK (probe_activate_cb), self);
   g_action_map_add_action (G_ACTION_MAP (self), G_ACTION (probe));
   g_signal_connect (show_recording, "activate", G_CALLBACK (show_recording_cb), self);
