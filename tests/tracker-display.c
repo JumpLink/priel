@@ -12,6 +12,7 @@
 
 #include "ebb-swipe-tracker.h"
 #include "priel-adwaita-preset.h"
+#include "priel-test-inject.h"
 
 typedef struct
 {
@@ -97,53 +98,12 @@ show (GtkWidget *child)
 }
 
 static void
-on_injected (GObject *source      G_GNUC_UNUSED,
-             GAsyncResult *result G_GNUC_UNUSED,
-             gpointer             done)
-{
-  *(gboolean *) done = TRUE;
-}
-
-static void
-on_played (GObject      *source,
-           GAsyncResult *result,
-           gpointer      played)
-{
-  g_free (g_data_input_stream_read_line_finish (G_DATA_INPUT_STREAM (source), result, NULL, NULL));
-  *(gboolean *) played = TRUE;
-}
-
-/* The injector runs with --hold: it prints a line when the trace is played and keeps its virtual
- * touchscreen until its stdin closes. Without that, the device is removed the moment the process
- * exits, while this process, slow to render a fullscreen window, may still hold touch events
- * queued for it; GDK then dispatches an event whose device has no seat and gtk_main_do_event
- * dereferences it (SIGSEGV, about one run in fifteen). Draining before the device goes ends it. */
-static void
 inject (const char *name)
 {
-  char             *trace = g_strdup_printf ("%s.trace", name);
-  char             *path = g_build_filename (TRACE_DIR, trace, NULL);
-  GError           *error = NULL;
-  GSubprocess      *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE,
-                                             &error, "python3", INJECT_PROGRAM, "--hold", path, NULL);
-  GDataInputStream *lines;
-  gboolean          played = FALSE;
-  gboolean          done = FALSE;
+  char *trace = g_strdup_printf ("%s.trace", name);
+  char *path = g_build_filename (TRACE_DIR, trace, NULL);
 
-  g_assert_no_error (error);
-  lines = g_data_input_stream_new (g_subprocess_get_stdout_pipe (proc));
-  g_data_input_stream_read_line_async (lines, G_PRIORITY_DEFAULT, NULL, on_played, &played);
-  while (!played)
-    g_main_context_iteration (NULL, TRUE);
-  spin (800);
-  g_assert_true (g_output_stream_close (g_subprocess_get_stdin_pipe (proc), NULL, NULL));
-  g_subprocess_wait_async (proc, NULL, on_injected, &done);
-  while (!done)
-    g_main_context_iteration (NULL, TRUE);
-  g_assert_true (g_subprocess_get_successful (proc));
-  spin (200);
-  g_object_unref (lines);
-  g_object_unref (proc);
+  priel_test_inject_trace (path, 800);
   g_free (path);
   g_free (trace);
 }

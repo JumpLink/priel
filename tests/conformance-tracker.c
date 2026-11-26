@@ -19,6 +19,7 @@
 #include "ebb-swipe-tracker-private.h"
 #include "priel-adwaita-preset.h"
 #include "priel-test-log.h"
+#include "priel-test-inject.h"
 
 #define MAX_UPDATES 1024
 
@@ -178,30 +179,12 @@ show (GtkWidget *child)
 }
 
 static void
-on_injected (GObject *source      G_GNUC_UNUSED,
-             GAsyncResult *result G_GNUC_UNUSED,
-             gpointer             done)
-{
-  *(gboolean *) done = TRUE;
-}
-
-static void
 inject (const char *name)
 {
-  char        *trace = g_strdup_printf ("%s.trace", name);
-  char        *path = g_build_filename (TRACE_DIR, trace, NULL);
-  GError      *error = NULL;
-  GSubprocess *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM,
-                                        path, NULL);
-  gboolean     done = FALSE;
+  char *trace = g_strdup_printf ("%s.trace", name);
+  char *path = g_build_filename (TRACE_DIR, trace, NULL);
 
-  g_assert_no_error (error);
-  g_subprocess_wait_async (proc, NULL, on_injected, &done);
-  while (!done)
-    g_main_context_iteration (NULL, TRUE);
-  g_assert_true (g_subprocess_get_successful (proc));
-  spin (600);
-  g_object_unref (proc);
+  priel_test_inject_trace (path, 600);
   g_free (path);
   g_free (trace);
 }

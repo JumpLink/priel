@@ -13,6 +13,7 @@
 
 #include "priel-swipe-bin-private.h"
 #include "priel-test-log.h"
+#include "priel-test-inject.h"
 
 #define ROWS 30
 /* The traces claim at 16 px (gtk-dnd-drag-threshold) and the offset counts from the claim. */
@@ -114,27 +115,9 @@ fixture_done (Fixture *f)
 }
 
 static void
-on_injected (GObject *source      G_GNUC_UNUSED,
-             GAsyncResult *result G_GNUC_UNUSED,
-             gpointer             done)
-{
-  *(gboolean *) done = TRUE;
-}
-
-static void
 inject_path (const char *path)
 {
-  GError      *error = NULL;
-  GSubprocess *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM, path, NULL);
-  gboolean     done = FALSE;
-
-  g_assert_no_error (error);
-  g_subprocess_wait_async (proc, NULL, on_injected, &done);
-  while (!done)
-    g_main_context_iteration (NULL, TRUE);
-  g_assert_true (g_subprocess_get_successful (proc));
-  spin (1500);
-  g_object_unref (proc);
+  priel_test_inject_trace (path, 1500);
 }
 
 static void
