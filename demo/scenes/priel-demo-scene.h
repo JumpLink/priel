@@ -34,6 +34,12 @@ void priel_demo_scene_add_refresh (PrielDemoScene *self);
 void priel_demo_scene_set_refresh_state (PrielDemoScene *self,
                                          const char     *state);
 
+/* Scene 6: puts every row's content in a PrielContextBin with the row menu. */
+void priel_demo_scene_add_context_menu (PrielDemoScene *self);
+
+/* The state `menu-open` of scene 6: opens row 4's menu once the window has shown. */
+void priel_demo_scene_open_row_menu (PrielDemoScene *self);
+
 /* The velocity the last release handed to the spring, once; NAN when there was none. */
 double priel_demo_scene_take_release_velocity (PrielDemoScene *self);
 

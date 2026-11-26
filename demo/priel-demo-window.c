@@ -296,6 +296,8 @@ priel_demo_window_init (PrielDemoWindow *self)
     }
     if (info->number == 3)
       priel_demo_scene_add_refresh (PRIEL_DEMO_SCENE (scene));
+    if (info->number == 6)
+      priel_demo_scene_add_context_menu (PRIEL_DEMO_SCENE (scene));
   }
 
   self->probe = priel_probe_new (GTK_WIDGET (self), probe_value_cb, self);
@@ -327,6 +329,9 @@ priel_demo_window_new (AdwApplication *app,
 
   if (scene == 3 && (g_strcmp0 (state, "refreshing") == 0 || g_strcmp0 (state, "refreshed") == 0))
     priel_demo_scene_set_refresh_state (PRIEL_DEMO_SCENE (adw_view_stack_get_child_by_name (self->stack, "pull-to-refresh")), state);
+
+  if (scene == 6 && g_strcmp0 (state, "menu-open") == 0)
+    priel_demo_scene_open_row_menu (PRIEL_DEMO_SCENE (adw_view_stack_get_child_by_name (self->stack, "context-menu")));
 
   return self;
 }

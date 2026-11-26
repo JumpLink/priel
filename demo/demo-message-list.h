@@ -14,4 +14,8 @@ G_BEGIN_DECLS
 GtkWidget *demo_message_list_new (GListModel *model,
                                   gboolean    activatable);
 
+/* Scene 6: the same rows on `rich-list flush-rows`, each row's content in a PrielContextBin with
+ * the menu of docs/design/demo.md. MODEL must be a GListStore: Delete removes from it. */
+GtkWidget *demo_message_list_new_with_menu (GListModel *model);
+
 G_END_DECLS

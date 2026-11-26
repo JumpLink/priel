@@ -17,6 +17,7 @@ WHAT=$1 OUT=$2; shift 2
 
 scene_number() {
   case "$1" in
+    scene-[1-6]) echo "${1#scene-}" ;;
     home|swipe-actions|2) echo 2 ;;
     pull-to-refresh|3) echo 3 ;;
     context-menu|6) echo 6 ;;

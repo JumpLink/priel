@@ -499,3 +499,39 @@ msgid "%d new message"
 msgid_plural "%d new messages"
 msgstr[0] "%d neue Nachricht"
 msgstr[1] "%d neue Nachrichten"
+
+#. A menu item that flips the row to read; the underscore marks the access key.
+#: demo/demo-message-list.c
+msgid "Mark as _Read"
+msgstr "Als _gelesen markieren"
+
+#. A menu item that flips the row to unread; the underscore marks the access key.
+#: demo/demo-message-list.c
+msgid "Mark as _Unread"
+msgstr "Als _ungelesen markieren"
+
+#. A menu item that copies the subject of the message.
+#: demo/demo-message-list.c
+msgid "_Copy Subject"
+msgstr "Betreff _kopieren"
+
+#. A menu item that deletes the message.
+#: demo/demo-message-list.c
+msgid "_Delete"
+msgstr "_Löschen"
+
+#. Shown as a toast after the subject was copied.
+#: demo/demo-message-list.c
+msgid "Subject copied"
+msgstr "Betreff kopiert"
+
+#. Translators: %s is the subject of a deleted message.
+#: demo/demo-message-list.c
+#, c-format
+msgid "‘%s’ deleted"
+msgstr "„%s“ gelöscht"
+
+#. The button of the toast that follows a deletion.
+#: demo/demo-message-list.c
+msgid "_Undo"
+msgstr "_Rückgängig"

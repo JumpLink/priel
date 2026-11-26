@@ -72,6 +72,55 @@ priel_demo_scene_init (PrielDemoScene *self)
   gtk_scrolled_window_set_child (self->scroller, self->list);
 }
 
+/* Scene 6: the rows of the list sit in context bins. */
+void
+priel_demo_scene_add_context_menu (PrielDemoScene *self)
+{
+  g_return_if_fail (PRIEL_IS_DEMO_SCENE (self));
+
+  self->list = demo_message_list_new_with_menu (G_LIST_MODEL (self->store));
+  gtk_scrolled_window_set_child (self->scroller, self->list);
+}
+
+static GtkWidget *
+find_bin (GtkWidget *widget)
+{
+  if (PRIEL_IS_CONTEXT_BIN (widget))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_bin (child);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
+static gboolean
+open_row_menu_cb (gpointer data)
+{
+  PrielDemoScene *self = data;
+  GtkWidget      *row = gtk_widget_get_first_child (self->list);
+  GtkWidget      *bin;
+
+  for (int i = 0; row && i < 3; i++)
+    row = gtk_widget_get_next_sibling (row);
+  bin = row ? find_bin (row) : NULL;
+  if (bin)
+    priel_context_bin_popup (PRIEL_CONTEXT_BIN (bin));
+  g_object_unref (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* The state `menu-open` of scene 6: row 4's menu, a moment after the first frame. */
+void
+priel_demo_scene_open_row_menu (PrielDemoScene *self)
+{
+  g_return_if_fail (PRIEL_IS_DEMO_SCENE (self));
+
+  g_timeout_add (800, open_row_menu_cb, g_object_ref (self));
+}
+
 GtkWidget *
 priel_demo_scene_new (const char *title)
 {

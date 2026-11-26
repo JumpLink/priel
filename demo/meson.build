@@ -14,13 +14,13 @@ demo_common = static_library('demo-common',
   'demo-message-list.c',
   'data/demo-data.c',
   c_args: demo_c_args,
-  dependencies: [ gtk_dep, adw_dep ],
+  dependencies: [ gtk_dep, adw_dep, libpriel_dep ],
   include_directories: demo_inc,
 )
 
 demo_common_dep = declare_dependency(
   link_with: demo_common,
-  dependencies: [ gtk_dep, adw_dep ],
+  dependencies: [ gtk_dep, adw_dep, libpriel_dep ],
   include_directories: demo_inc,
 )
 
