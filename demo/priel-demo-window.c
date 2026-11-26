@@ -7,6 +7,7 @@
 
 #include "data/demo-data.h"
 #include "demo-message-list.h"
+#include "demo-mouse-scroll.h"
 #include "priel-probe.h"
 #include "priel-demo-states.h"
 
@@ -300,6 +301,7 @@ rebuild (PrielDemoWindow *self)
   clamp = adw_clamp_scrollable_new ();
   adw_clamp_scrollable_set_child (ADW_CLAMP_SCROLLABLE (clamp), self->list);
   gtk_scrolled_window_set_child (self->scroller, clamp);
+  demo_mouse_scroll_set_enabled (self->scroller, self->switches.mouse_drag);
 
   if (self->switches.pull) {
     self->refresh_view = priel_refresh_view_new ();
@@ -894,7 +896,7 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   prefs->long_list = add_switch (conditions, _ ("Long List"), _ ("1,000 messages instead of twelve"),
                                  self->switches.long_list);
   prefs->mouse_drag = add_switch (conditions, _ ("Drag with Mouse"),
-                                  _ ("Swipe rows and pull to refresh with the mouse. Scrolling the list stays touch and touchpad, as in GTK"),
+                                  _ ("Swipe rows, pull to refresh and drag the list with the mouse. Scrolling coasts in a simplified way; a touchscreen shows the real feel"),
                                   self->switches.mouse_drag);
   reduced = add_switch (conditions, _ ("Reduced Motion"), _ ("Follows the system until changed here"),
                         motion == GTK_REDUCED_MOTION_REDUCE);
