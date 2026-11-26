@@ -55,7 +55,8 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   **only when the transition is not gesture-driven** — a finger still moves the page.
 - `gtk-enable-animations = FALSE` is a separate switch: an `AdwAnimation` jumps to its end value.
   `AdwSpinner` ignores it and keeps spinning, because it conveys progress.
-- CSS: `@media (prefers-reduced-motion: reduce)` and `@media (prefers-contrast: more)` both work.
+- CSS: `@media (prefers-reduced-motion: reduce)` and `@media (prefers-contrast: more)` both work,
+  in a provider that is bound to the settings (see "Pulling, uncovering, progress").
 
 ## Colour, opacity, radius
 
@@ -171,6 +172,32 @@ The initial velocity is the release velocity. `adw_spring_animation_get_velocity
   (`gtkatspicontext.c:1669`). `AdwToastOverlay` announces at medium (`adw-toast-overlay.c:306`).
 - libadwaita adds its stylesheet at `GTK_STYLE_PROVIDER_PRIORITY_THEME`
   (`adw-style-manager.c:462`).
+- A `GtkCssProvider`'s media features start at "no preference" (`gtkcssprovider.c:656`). GTK binds
+  only its own providers to the settings (`gtksettings.c:1123`) and libadwaita sets its own
+  (`adw-style-manager.c:279`). A provider of an app or a library has to bind
+  `gtk-interface-contrast` to `prefers-contrast` itself (and the two others likewise), or its
+  `@media` rules never match. *Measured* 2026-11-25 under `hc`: unbound, the rule is ignored;
+  bound, it applies.
+- `.osd` on anything but a button or a progress bar: colour `RGB(255 255 255 / 90%)` on
+  `RGB(0 0 0 / 70%)`, `border: none`, `background-clip: padding-box` (`_common.scss:43`,
+  `_colors.scss:291`). No shadow, no radius, no high-contrast rule. It is the surface libadwaita
+  puts under controls that lie over content.
+- `button.osd` is 32 px at least on `RGB(0 0 0 / 65%)`, and under `prefers-contrast: more` it gets
+  `box-shadow: 0 0 0 1px currentColor` (`_buttons.scss:112`, `:121`). That ring is the only
+  high-contrast treatment an OSD surface has.
+- `.circular` styles buttons only (`_buttons.scss:313`). A round OSD surface that is not a button
+  exists once: `GtkVideo`'s overlay icon, a `GtkImage` with `osd` (`gtkvideo.ui:14`), rounded by a
+  rule of its own (`video image.osd`, `_misc.scss:75`). A widget that wants one writes its own
+  radius rule, with the pill radius.
+- `GtkRevealer`, beyond the above: 250 ms by default (`gtkrevealer.c:770`), eased out cubic
+  (`:261`). A crossfade draws the child at the position as its opacity (`:654`). A change of
+  direction starts from the current position (`:305`). At position 0 the child is not
+  child-visible (`:226`). It animates only when mapped, with animations on and motion not reduced
+  (`:293`). `child-revealed` notifies when a transition has ended (`:247`). Its role is `group`
+  (`:755`). `GtkVideo` brings its controls in over the picture with a crossfade revealer
+  (`gtkvideo.ui:38`).
+- A widget with `can-target` FALSE is not picked, so events reach what lies under it
+  (`gtkwidget.c:10508`).
 
 ## Variants and how to produce them
 
