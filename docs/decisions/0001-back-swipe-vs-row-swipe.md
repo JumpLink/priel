@@ -1,6 +1,6 @@
 # 0001 — Back swipe versus row swipe
 
-Status: open
+Status: provisional
 Date: 2026-11-25 · Prototype: `demo/prototypes/arbitration.c` (P07) · Verdict by Pascal, P08
 
 `AdwNavigationView` pops on a one-finger swipe towards the trailing side (right in LTR, left in
@@ -45,9 +45,36 @@ root page, push, swipe rows on the pushed page, swipe back, reverse a swipe half
 - Haptics: does each of the five events vibrate? Is `armed` distinct from `commit`? Swipe to
   armed and back: exactly one tick?
 
+## Provisional by delegation (2026-11-25)
+
+Pascal moved the thumb test from P08 to the device review in P16. It then runs on the real
+widget, not on the prototype. Until then the rules are adopted provisionally, exactly as the P07
+prototype implements them (`demo/prototypes/arbitration.c`):
+
+- **Rule 1 in its automatic form is in force.** When the finger lands, the row looks for its
+  `AdwNavigationPage`. If the page has `can-pop` and `adw_navigation_view_get_previous_page`
+  returns a page, the row does not claim the direction that pops (`page_can_pop`,
+  `probe_begin_cb`). The check runs per touch, so a row on a root page keeps both sides.
+- **RTL.** The row's tracker is reversed, as `AdwNavigationView` reverses its own. The side that
+  rule 1 takes away is the start side in both directions of text.
+- **A reversal cancels.** The offset is clamped at the start of the gesture (`on_update`), and
+  the release decides with `ebb_decide`. A swipe that comes back past its start never opens the
+  other side and never commits the other action.
+- **Haptics.** `armed` once per gesture at the first crossing, `commit` at a committing release,
+  nothing on cancel, at P06's default strengths. Pascal tunes them by feel in P16.
+
+Rules 2 and 3 and the explicit form of rule 1 stay in the prototype's menu so that P16 can compare
+them. The questions above stay open until then.
+
 ## Decision
+
+Provisional until P16: rule 1, automatic, decided per touch and per row.
 
 ## API consequence
 
-Written after the decision, so that P13 can cite it: which properties `PrielSwipeBin` gets (two
-action properties or one; automatic or explicit).
+`PrielSwipeBin` gets two action properties, `start-action` and `end-action`, and no property for
+the arbitration. The bin applies rule 1 itself.
+
+This API holds whatever P16 decides. Under the explicit form the app leaves `start-action` unset
+on a pushed page and the bin loses its check. Rule 2 replaces the check by the 32 px strip, inside
+the bin. Rule 3 removes the check. None of them adds or removes a property.

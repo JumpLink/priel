@@ -1,6 +1,6 @@
 # P08 — Back swipe versus row swipe: the verdict
 
-Status: open
+Status: deferred to P16 (Pascal, 2026-11-25): provisional rules from decision 0001
 Executor: **Pascal**, on the OnePlus 6T · Needs: P07 · Unblocks: P13
 
 **Goal.** Decide the arbitration rule with a thumb. No headless run can tell whether an
