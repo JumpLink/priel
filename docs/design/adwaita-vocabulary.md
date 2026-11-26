@@ -28,7 +28,7 @@ is at its target after 209 to 281 ms. Animate progress when something waits for 
 ## Timed transitions
 
 - `cubic-bezier(0.25, 0.46, 0.45, 0.94)` over 200 ms — the stylesheet's `$ease-out-quad`,
-  `ADW_EASE_OUT_QUAD` in C. **154 uses** in the installed stylesheet: rows (`$row_transition`),
+  `ADW_EASE_OUT_QUAD` in C. **155 uses** in the installed stylesheet: rows (`$row_transition`),
   buttons, focus rings. This is "the 200 ms state change".
 - `200ms ease-out` — 18 uses, the backdrop (unfocused window) transition only.
 - 200 ms `ADW_EASE` — a tab opening, closing or resizing in `adw-tab-box.c`: the precedent for an

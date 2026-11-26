@@ -100,7 +100,7 @@ The bin clips its children, never its parent, so the ring is untouched.
 
 Before the arm distance the icon is at `--dim-opacity`. Armed, the bin carries `.armed` and the
 icon goes to full opacity over 200 ms with `cubic-bezier(0.25, 0.46, 0.45, 0.94)`. That is the
-curve of rows, buttons and focus rings, 154 uses in the stylesheet. The concept's "ease-out" is
+curve of rows, buttons and focus rings, 155 uses in the stylesheet. The concept's "ease-out" is
 the backdrop transition and has 18 uses, all for unfocused windows. The value never enters C: the
 widget toggles the class.
 

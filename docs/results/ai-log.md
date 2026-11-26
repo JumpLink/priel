@@ -19,3 +19,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P05 | `paid-sonnet` | 0, three corrections from Pascal (pairing, tolerance, reversal) | the gate measured a 2 % tolerance Adw itself misses; a velocity-window difference only showed under ASan |
 | P20 | `paid-opus` with Fable | 1, decision 8 changed by Pascal at sign-off (an app-set refresh on a scrolled list floats instead of opening the gap). The revision found that no `@media` rule of a reference had ever matched in `tests/render` | none yet |
 | P12 | `paid-sonnet` | 0 | none yet |
+| P13 | `paid-opus` with Fable | 0 | none yet |

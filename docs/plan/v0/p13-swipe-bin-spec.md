@@ -1,6 +1,6 @@
 # P13 — `PrielSwipeBin`: look and motion, specified
 
-Status: open
+Status: done 2026-11-25 (signed off provisionally by delegation)
 Executor: `paid-opus` + Fable · Needs: P05, P08 · Unblocks: P14
 
 **Goal.** `docs/design/swipe-bin.md`, precise enough that P14 writes code without one aesthetic
