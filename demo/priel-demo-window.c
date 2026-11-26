@@ -894,7 +894,7 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   prefs->long_list = add_switch (conditions, _ ("Long List"), _ ("1,000 messages instead of twelve"),
                                  self->switches.long_list);
   prefs->mouse_drag = add_switch (conditions, _ ("Drag with Mouse"),
-                                  _ ("Lets a mouse do what a finger does on swipe actions and pull to refresh"),
+                                  _ ("Swipe rows and pull to refresh with the mouse. Scrolling the list stays touch and touchpad, as in GTK"),
                                   self->switches.mouse_drag);
   reduced = add_switch (conditions, _ ("Reduced Motion"), _ ("Follows the system until changed here"),
                         motion == GTK_REDUCED_MOTION_REDUCE);

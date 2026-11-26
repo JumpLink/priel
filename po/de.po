@@ -544,10 +544,11 @@ msgid "Drag with Mouse"
 msgstr "Mit der Maus ziehen"
 
 #: demo/priel-demo-window.c:889
-msgid "Lets a mouse do what a finger does on swipe actions and pull to refresh"
+msgid "Swipe rows and pull to refresh with the mouse. Scrolling the list stays touch "
+"and touchpad, as in GTK"
 msgstr ""
-"Lässt eine Maus bei Wischaktionen und Herunterziehen zum Aktualisieren tun, "
-"was ein Finger tut"
+"Zeilen wischen und zum Aktualisieren ziehen mit der Maus. Die Liste scrollt "
+"weiter mit Touch und Touchpad, wie in GTK"
 
 #: demo/priel-demo-window.c:891
 msgid "Reduced Motion"
