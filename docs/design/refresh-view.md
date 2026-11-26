@@ -251,7 +251,7 @@ other adds its file.
 
 | Decision | Value | Reason |
 |---|---|---|
-| Device | touchscreen only | Plan and concept. Pointer and keyboard use the app's action |
+| Device | touchscreen only. A mouse drag moves nothing unless `allow-mouse-drag` is TRUE (default FALSE): the drag gesture is touch-only while it is FALSE and takes the primary mouse button too when TRUE, with the same claim, resistance and decision as a touch, and no haptic for a pointer. Keyboard and pointer otherwise use the app's action | Plan and concept. Mirrors `AdwSwipeTracker:allow-mouse-drag`, default FALSE (`adw-swipe-tracker.c:1243`). The property only turns the mouse on |
 | Controller | a touch-only `GtkGestureDrag` in the capture phase on the view | 0002 |
 | Eligible at drag-begin | `enabled` is TRUE, `refreshing` is FALSE, no opening is still finishing (M8), the floating indicator is gone (M18 has ended), and every `GtkScrolledWindow` between the widget under the finger and the view has its vertical adjustment at its lower bound. Found with `gtk_widget_pick` and a walk up the parents, as `AdwSwipeTracker` looks for conflicts (`adw-swipe-tracker.c:595`) | The child may be a scrolled window, may wrap one, or may have none: an empty-state page is where people pull most. Nested lists must all be at their top |
 | Claim | movement of at least `GtkSettings:gtk-dnd-drag-threshold`, read at drag-begin, never a literal. Vertical travel at least the horizontal, and downward. Anything else denies the sequence | 0002: the scrolled window claims when one axis exceeds that value, so the view has to decide at it. A sequence the view denies scrolls and overshoots as stock GTK |
@@ -351,6 +351,7 @@ its `<child>` is the `child` property. No version macro is added before decision
 |---|---|---|---|
 | property **child** | `GtkWidget`, nullable | none | the content, usually a `GtkScrolledWindow` or something that holds one |
 | property **refreshing** | `gboolean`, read and write, notifies only on change | FALSE | TRUE while the app loads. The view sets it TRUE itself at an armed release. Only the app sets it FALSE. Setting it TRUE shows the indicator without a gesture, in the gap when the content is at its top and floating over it otherwise, and emits no signal |
+| property **allow-mouse-drag** | `gboolean` | FALSE | whether a drag with the primary mouse button pulls, as `AdwSwipeTracker:allow-mouse-drag`. FALSE leaves a mouse to the child. Applies from the next press. A touch pulls either way |
 | property **enabled** | `gboolean` | TRUE | whether a pull is claimed. FALSE leaves every touch to the child. `refreshing` works either way |
 | signal **refresh-requested** | no arguments, no return, `G_SIGNAL_RUN_LAST` | | a pull was released armed. `refreshing` is already TRUE. Emitted once per release and never for a change the app made |
 
@@ -362,6 +363,8 @@ PRIEL_API gboolean   priel_refresh_view_get_refreshing (PrielRefreshView *self);
 PRIEL_API void       priel_refresh_view_set_refreshing (PrielRefreshView *self, gboolean refreshing);
 PRIEL_API gboolean   priel_refresh_view_get_enabled    (PrielRefreshView *self);
 PRIEL_API void       priel_refresh_view_set_enabled    (PrielRefreshView *self, gboolean enabled);
+PRIEL_API gboolean   priel_refresh_view_get_allow_mouse_drag (PrielRefreshView *self);
+PRIEL_API void       priel_refresh_view_set_allow_mouse_drag (PrielRefreshView *self, gboolean allow_mouse_drag);
 ```
 
 The intended use is one function in the app that sets `refreshing` TRUE and starts loading. The
@@ -470,6 +473,7 @@ approval is provisional until the device review in P23.
    gap at any scroll position, as a banner would.
 9. The view sets `refreshing` TRUE itself at an armed release and then emits `refresh-requested`.
 10. The string "Refreshing", German "Wird aktualisiert", and the two demo follow-ups above.
+11. The boolean property `allow-mouse-drag`, default FALSE, in the gesture table. Added 2026-11-26.
 
 For the device review in P23, on decision 1: androidx's `SwipeRefreshLayout` moves what it pulls,
 its indicator, at half the finger's travel (`DRAG_RATE = .5f`, `SwipeRefreshLayout.java:99`). This
@@ -477,3 +481,5 @@ view moves the content 1:1 up to 72 px. Decision 1 stays as written, and Pascal 
 the device.
 
 Signed off: 2026-11-25 (Pascal, by delegation: as recommended, decision 8 revised; provisional until the device review in P23)
+
+Signed off: 2026-11-26 (Pascal, decision 11, `allow-mouse-drag`, default FALSE; relayed in chat)

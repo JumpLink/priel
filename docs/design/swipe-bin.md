@@ -244,7 +244,7 @@ covers all four.
 
 | Decision | Value | Reason |
 |---|---|---|
-| Devices | touchscreen and touchpad. A mouse drag moves nothing: `ebb_swipe_tracker_set_mouse_enabled (tracker, FALSE)`, and no property turns it on | `AdwSwipeTracker:allow-mouse-drag` defaults to FALSE (`adw-swipe-tracker.c:1243`). A mouse drag on a row selects text or drags the row, and the pointer has the menu |
+| Devices | touchscreen and touchpad. By default a mouse drag moves nothing: `ebb_swipe_tracker_set_mouse_enabled (tracker, allow_mouse_drag)` with `allow-mouse-drag` FALSE. TRUE lets the primary button drag, with the claim, the offset and the decision of a touch. Nothing else changes: no haptic for a pointer, and the menu stays the pointer's path | Mirrors `AdwSwipeTracker:allow-mouse-drag`, default FALSE (`adw-swipe-tracker.c:1243`). A mouse drag on a row selects text or drags the row, so the property only turns it on |
 | Tracker | one `EbbSwipeTracker` on the bin, horizontal, with `priel_adwaita_preset ()` exactly as it is, extent the bin's width, reversed when the bin's direction is RTL | Decision 0001. `AdwNavigationView` reverses its own tracker the same way, so a swipe towards the end means the same thing to both |
 | When the directions are set | when a finger lands and when a touchpad scroll begins: at `drag-begin` of a touch-only probe gesture and at `scroll-begin` of a probe scroll controller. The bin adds both before it creates the tracker | The prototype's `probe_begin_cb`. The answer has to be there before the tracker can claim, and it can differ from one touch to the next |
 | A side opens when | its action is set, the action's `enabled` is TRUE and its `action-name` is set. Otherwise the direction is disabled for the tracker, nothing moves, and the sequence is denied | A side without an action is never claimed, so a back swipe or a carousel above the list still gets the touch |
@@ -357,6 +357,7 @@ properties and none for the arbitration. No version macro is added.
 | bin property **child** | `GtkWidget`, nullable | none | the row's content |
 | bin property **start-action** | `PrielSwipeAction`, nullable | none | the action at the start edge. Moving the content towards the end reveals it |
 | bin property **end-action** | `PrielSwipeAction`, nullable | none | the action at the end edge |
+| bin property **allow-mouse-drag** | `gboolean` | FALSE | whether a drag with the primary mouse button moves the content, as `AdwSwipeTracker:allow-mouse-drag`. FALSE leaves a mouse to the child. Touchscreen and touchpad work either way. Changing it applies from the next press |
 | bin property **menu-model** | `GMenuModel`, read-only, never NULL | empty | one item for each action that has a title and an action name, start first, with the action's title, action name and target. It changes in place when an action changes |
 | bin action **swipe.start** | widget action, no parameter | | activates the start action without any motion, see M15. Enabled while the start side would open, apart from the back-swipe rule |
 | bin action **swipe.end** | widget action, no parameter | | the same for the end action |
@@ -471,7 +472,7 @@ The class description, as it goes into the header:
 | Not announced | an activation without a gesture, M15, and a cancel | The person chose the item by its name. A cancel changed nothing |
 | Result | the app announces it | Only the app knows it. A toast is announced by its overlay already |
 | Keyboard | nothing on the bin. It takes no focus, has no tab stop and installs no shortcut | The row has the focus and the app has the shortcuts, Delete in the demo |
-| Pointer | no drag. The menu is the pointer's path | See "The gesture" |
+| Pointer | no drag unless `allow-mouse-drag` is TRUE. The menu is the pointer's path either way | See "The gesture" |
 | Touch targets | none | Nothing in the strip can be tapped |
 | Reduced motion, animations off | the two columns of the motion table | |
 | High contrast | the rule under "Armed" | |
@@ -536,7 +537,7 @@ until the device review in P16.
     back can be caught.
 13. The same action from the menu or a key animates nothing.
 14. Under reduced motion the collapse jumps and the springs stay.
-15. No mouse drag, and no property to turn it on.
+15. No mouse drag by default. The boolean property `allow-mouse-drag`, default FALSE, turns it on, as `AdwSwipeTracker:allow-mouse-drag` does. Revised 2026-11-26: the first version had no property.
 16. Haptics: `armed` once per gesture, `commit` at the release, nothing on a cancel.
 17. The bin has no string. It announces the action's title, and its `menu-model` gives the app
     the menu items.
@@ -548,3 +549,5 @@ model cannot interrupt. If half a second feels late for Undo, the collapse is wh
 the exit stays.
 
 Signed off: 2026-11-25 (Pascal, by delegation: as recommended; provisional until P16)
+
+Signed off: 2026-11-26 (Pascal, decision 15 revised: `allow-mouse-drag`, default FALSE; relayed in chat)
