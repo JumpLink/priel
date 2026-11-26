@@ -114,6 +114,26 @@ is at its target after 209 to 281 ms. Animate progress when something waits for 
 - A long press gives up once the finger has moved past the drag threshold
   (`gtkgesturelongpress.c:167`, 8 px by default), so it never competes with a swipe that claims at
   16 px.
+- `gtk_popover_set_pointing_to` stores a rectangle of at least 1 × 1 (`gtkpopover.c:2263`), so a
+  menu "at the press point" starts 1 px below it. *Measured:* press at 481,178, menu at 481,179.
+- A popover opens and closes without a transition: `_popovers.scss` has none and `gtkpopover.c`
+  animates nothing. While it is open it holds a grab (`gtkpopover.c:1247`), so no key reaches the
+  widgets below it. `AdwNavigationView` binds Back, Forward, Alt+Left, Alt+Right and Escape on
+  itself (`adw-navigation-view.c:2120` to `:2128`), and with a menu open none of them arrives
+  (*measured*).
+- Row state colours, as a share of `currentColor`: hover and `.has-open-popup` 4 %, active 8 % in
+  a list (`$view_hover_color`, `$view_active_color`, `_colors.scss:274`); 7 % and 16 % in a
+  `.navigation-sidebar` and on `.osd` (`_colors.scss:268`). They change on `$row_transition`,
+  `background-color 200ms $ease-out-quad` (`_lists.scss:1`). High contrast adds an inset 1 px ring
+  to a sidebar row with `.has-open-popup` (`_sidebars.scss:179`). A plain list row gets none
+  (*measured*: no pixel differs outside the popover).
+- `GTK_ACCESSIBLE_PROPERTY_HAS_POPUP` becomes `ATSPI_STATE_HAS_POPUP`
+  (`gtk/a11y/gtkatspicontext.c:314`). Orca 51.1 says "opens popup" after the name at verbose
+  speech and nothing at brief (`speech_generator.py:1730`). libadwaita sets the property on a
+  sidebar row that has a menu (`adw-sidebar.c:1085`).
+- A widget action without a parameter is exported as an accessible action while it is enabled
+  (`gtk/a11y/gtkatspiaction.c:844`). A disabled widget action still ends the lookup, and an action
+  of the same name further up is not tried (`gtkactionmuxer.c:848`).
 - A menu item's label takes its mnemonic from an underscore (`gtkmodelbutton.c:716`).
 
 ## Progress, type, accessibility
