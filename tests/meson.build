@@ -208,3 +208,15 @@ test('refresh view motion',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielRefreshView and assistive technology: busy state, announcements, labels, nothing at rest.
+test('a11y refresh view',
+  executable('test-a11y-refresh-view',
+    'a11y-refresh-view.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
