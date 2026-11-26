@@ -595,7 +595,12 @@ drag_begin_cb (GtkGestureDrag   *gesture,
     return;
   }
 
-  g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-dnd-drag-threshold", &self->threshold, NULL);
+  {
+    int threshold = 0;
+
+    g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-dnd-drag-threshold", &threshold, NULL);
+    self->threshold = threshold;
+  }
   self->drag_state = DRAG_PENDING;
   ebb_velocity_reset (&self->velocity);
 }
