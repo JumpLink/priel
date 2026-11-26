@@ -39,6 +39,7 @@ PrielDemoWindow *priel_demo_window_new (AdwApplication *app,
 
 void priel_demo_window_get_switches (PrielDemoWindow   *self,
                                      PrielDemoSwitches *switches);
+guint priel_demo_window_get_n_messages (PrielDemoWindow *self);
 void priel_demo_window_set_switches (PrielDemoWindow         *self,
                                      const PrielDemoSwitches *switches);
 

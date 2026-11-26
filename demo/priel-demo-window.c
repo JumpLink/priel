@@ -916,6 +916,12 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
 
 /* ---- switches ---- */
 
+guint
+priel_demo_window_get_n_messages (PrielDemoWindow *self)
+{
+  return g_list_model_get_n_items (G_LIST_MODEL (self->store));
+}
+
 void
 priel_demo_window_get_switches (PrielDemoWindow   *self,
                                 PrielDemoSwitches *switches)
@@ -1105,7 +1111,7 @@ priel_demo_window_init (PrielDemoWindow *self)
   things = g_object_ref_sink (G_SIMPLE_ACTION (g_property_action_new ("things-to-try", self->sheet, "open")));
   g_action_map_add_action (G_ACTION_MAP (self), G_ACTION (things));
 
-  self->store = demo_data_new_messages ();
+  self->store = self->switches.long_list ? demo_data_new_long_messages () : demo_data_new_messages ();
   g_signal_connect_swapped (self->store, "items-changed", G_CALLBACK (store_changed_cb), self);
 
   self->scroller = g_object_ref_sink (GTK_SCROLLED_WINDOW (gtk_scrolled_window_new ()));

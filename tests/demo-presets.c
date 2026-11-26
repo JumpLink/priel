@@ -66,6 +66,7 @@ check (PrielDemoWindow *window,
   else
     g_assert_cmpuint (counts.context, ==, 0);
   g_assert_cmpuint (counts.refresh, ==, sw.pull ? 1 : 0);
+  g_assert_cmpuint (priel_demo_window_get_n_messages (window), ==, sw.long_list ? 1000 : 12);
 }
 
 static void
