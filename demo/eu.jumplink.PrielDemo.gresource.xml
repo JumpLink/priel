@@ -6,5 +6,7 @@
     <file>demo.css</file>
     <file>priel-demo-window.ui</file>
     <file>eu.jumplink.PrielDemo.metainfo.xml</file>
+    <file alias="icons/scalable/apps/eu.jumplink.PrielDemo.svg">icons/hicolor/scalable/apps/eu.jumplink.PrielDemo.svg</file>
+    <file alias="icons/symbolic/apps/eu.jumplink.PrielDemo-symbolic.svg">icons/hicolor/symbolic/apps/eu.jumplink.PrielDemo-symbolic.svg</file>
   </gresource>
 </gresources>

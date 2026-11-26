@@ -103,6 +103,18 @@ test_preset (gconstpointer data)
   }
 }
 
+/* The demo runs uninstalled on a phone, so its icons come from the gresource: GtkApplication adds
+ * <resource-base>/icons to the theme, which the test does by hand. */
+static void
+test_icon_without_install (void)
+{
+  GtkIconTheme *theme = gtk_icon_theme_get_for_display (gdk_display_get_default ());
+
+  gtk_icon_theme_add_resource_path (theme, "/eu/jumplink/PrielDemo/icons");
+  g_assert_true (gtk_icon_theme_has_icon (theme, "eu.jumplink.PrielDemo"));
+  g_assert_true (gtk_icon_theme_has_icon (theme, "eu.jumplink.PrielDemo-symbolic"));
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -115,5 +127,6 @@ main (int   argc,
 
     g_test_add_data_func (path, GINT_TO_POINTER (n), test_preset);
   }
+  g_test_add_func ("/demo/icon/without-install", test_icon_without_install);
   return g_test_run ();
 }
