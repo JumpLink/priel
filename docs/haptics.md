@@ -39,7 +39,8 @@ Unverified:
 - The five **feels** are a proposal. `commit`, `long-press` and `limit` are borrowed from events
   whose natural meaning is different; their strength ordering is untested on the phone. Pascal
   confirms or changes the map in P08.
-- The feedbackd version on the running device was not read; only its default theme file was.
+- The OnePlus 6T (VibeOS, Debian sid) runs feedbackd 0.8.11-1 with libfeedback 0.8.11-1, and
+  `org.sigxcpu.Feedback` is on its session bus (read 2026-11-26).
 
 ## Flatpak
 
