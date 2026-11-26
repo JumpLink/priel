@@ -1415,6 +1415,8 @@ priel_swipe_bin_set_allow_mouse_drag (PrielSwipeBin *self,
 
   self->allow_mouse_drag = allow_mouse_drag;
   ebb_swipe_tracker_set_mouse_enabled (self->tracker, allow_mouse_drag);
+  /* The probe prepares the directions before the tracker's gesture: it follows the tracker. */
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->probe_drag), !allow_mouse_drag);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ALLOW_MOUSE_DRAG]);
 }
 
