@@ -646,7 +646,9 @@ test_haptic (void)
   scene_free (s);
 }
 
-/* 10. Alt+Left and the Back key close the menu and are not swallowed: the page below shows. */
+/* 10. Without a menu, Alt+Left and the Back key go back. With the menu open they close it and the
+ * page stays: one Back, one level (docs/design/context-bin.md, decision 7). Stock GTK swallows
+ * the key there and nothing happens. */
 
 static void
 back (const char *chord,
@@ -664,7 +666,7 @@ back (const char *chord,
   title = adw_navigation_page_get_title (adw_navigation_view_get_visible_page (view));
   g_test_message ("visible page %s; popover mapped %d, visible %d", title,
                   gtk_widget_get_mapped (s->popover), gtk_widget_get_visible (s->popover));
-  g_assert_cmpstr (title, ==, "Root");
+  g_assert_cmpstr (title, ==, menu_open ? "Top" : "Root");
   g_assert_false (gtk_widget_get_mapped (s->popover));
   g_assert_false (gtk_widget_get_visible (s->popover));
   scene_free (s);
