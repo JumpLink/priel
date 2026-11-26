@@ -11,10 +11,33 @@
     <name>Pascal Garber</name>
   </developer>
   <description>
-    <p>Priel Demo shows the widgets of the Priel library in one window. Rows act when you swipe them, a list checks for news when you pull it down, and a menu opens when you press and hold. Each of them works with a finger, a pointer and the keyboard.</p>
-    <p>Three more scenes use unchanged GNOME widgets, so both can be compared on the same device. The demo can also record how long every frame took, which is how the project measures itself.</p>
+    <p>Priel Demo shows the widgets of the Priel library in one list of messages. Rows act when you swipe them, the list checks for news when you pull it down, and a menu opens when you press and hold. Each of them works with a finger, a pointer and the keyboard.</p>
+    <p>Each widget can be switched off, which leaves unchanged GNOME widgets, so both can be compared on the same device. The demo can also record how long every frame took, which is how the project measures itself.</p>
   </description>
   <launchable type="desktop-id">eu.jumplink.PrielDemo.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Swipe a row to delete it or mark it as read</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/1-swipe-actions.png</image>
+      <image type="source" xml:lang="de">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/1-swipe-actions.de.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every deletion can be undone</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/2-undo.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Pull the list down to check for new messages</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/3-pull-to-refresh.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Press and hold a row to open its menu</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/4-context-menu.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Switch a widget off to compare with unchanged GNOME widgets</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/5-preferences.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/JumpLink/priel</url>
   <url type="bugtracker">https://github.com/JumpLink/priel/issues</url>
   <categories>
