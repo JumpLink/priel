@@ -122,8 +122,7 @@ block start as early as they can. Only the swipe track waits for Pascal's thumb.
 
 | | Phases |
 |---|---|
-| **Done** | 00–07, 09–15, 17–21. P08 is folded into P16: decision 0001 holds provisionally |
-| **Landing** | 22: gallery, screenshots, the preset-1 baseline on the 1,000-row list |
+| **Done** | 00–07, 09–15, 17–22. P08 is folded into P16: decision 0001 holds provisionally |
 | **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 |
 | **Then** | 26 (both decisions taken in 0004) → 27 → 28 → 29. 32 and 33 only if 31 says go |
 | **Dropped** | 24 |
