@@ -24,3 +24,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P21 | `paid-sonnet` | 0, one review note from Pascal during the phase (vertical pull traces broke the horizontal corpus and replay) | none yet |
 | P18 | `paid-sonnet` | 0 | none yet |
 | P14 | `paid-sonnet` | 0 | none yet |
+| P22 | `paid-sonnet` | 0, five review notes from Pascal during the phase (icons missing uninstalled, store built from the wrong switch so presets 0 and 1 showed 12 rows, mouse drag cannot scroll the list, start with every feature on, swiping-back has no seam) | none yet |

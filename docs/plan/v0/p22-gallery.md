@@ -1,6 +1,6 @@
 # P22 — The list, its presets and the screenshots
 
-Status: open
+Status: done 2026-11-26
 Executor: `paid-sonnet` · Needs: P14, P18, P21 · Unblocks: P23
 
 **Goal.** The demo is complete as `docs/design/demo.md` describes it in its revision of
