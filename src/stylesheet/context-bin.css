@@ -1,0 +1,47 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+list.flush-rows > row,
+listview.flush-rows > row { padding: 0; }
+
+list.flush-rows.rich-list > row,
+listview.flush-rows.rich-list > row { min-height: 0; }
+
+list.flush-rows > row > context-bin,
+listview.flush-rows > row > context-bin,
+list.flush-rows > row > context-bin > popoverbin,
+listview.flush-rows > row > context-bin > popoverbin { border-radius: inherit; }
+
+/* Form 1: the padding returns on the child. */
+list.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin),
+listview.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin) { padding: 2px; }
+
+list.flush-rows.rich-list > row > context-bin > popoverbin > :not(popover):not(swipe-bin),
+listview.flush-rows.rich-list > row > context-bin > popoverbin > :not(popover):not(swipe-bin) {
+  padding: 8px 12px;
+  min-height: 32px;
+}
+
+list.flush-rows.rich-list > row > context-bin > popoverbin > box,
+listview.flush-rows.rich-list > row > context-bin > popoverbin > box { border-spacing: 12px; }
+
+/* Form 2: a swipe bin inside. The rules of swipe-bin.css, with the holder in between. */
+list.flush-rows > row > context-bin > popoverbin > swipe-bin,
+listview.flush-rows > row > context-bin > popoverbin > swipe-bin { border-radius: inherit; }
+
+list.flush-rows > row > context-bin > popoverbin > swipe-bin > .content,
+listview.flush-rows > row > context-bin > popoverbin > swipe-bin > .content { padding: 2px; }
+
+list.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .content,
+listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .content {
+  padding: 8px 12px;
+  min-height: 32px;
+}
+
+list.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .content > box,
+listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .content > box { border-spacing: 12px; }
+
+list.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image,
+listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image { margin: 0 12px; }

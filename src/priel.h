@@ -7,6 +7,7 @@
 
 #define _PRIEL_INSIDE
 
+#include "priel-context-bin.h"
 #include "priel-macros.h"
 #include "priel-refresh-view.h"
 #include "priel-version.h"

@@ -17,6 +17,7 @@ gnome = import('gnome')
 
 priel_headers = files(
   'priel.h',
+  'priel-context-bin.h',
   'priel-macros.h',
   'priel-refresh-view.h',
 )
@@ -26,6 +27,7 @@ priel_sources = files(
   'priel-adwaita-preset.c',
   'priel-i18n.c',
   'priel-announce.c',
+  'priel-context-bin.c',
   'priel-refresh-view.c',
   'priel-stylesheet.c',
 )
