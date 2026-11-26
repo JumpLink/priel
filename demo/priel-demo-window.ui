@@ -19,6 +19,10 @@
     </section>
     <section>
       <item>
+        <attribute name="label" translatable="yes">_Preferences</attribute>
+        <attribute name="action">app.preferences</attribute>
+      </item>
+      <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
         <attribute name="action">app.shortcuts</attribute>
       </item>
@@ -34,53 +38,131 @@
     <property name="default-height">700</property>
     <property name="width-request">360</property>
     <property name="height-request">294</property>
-    <child>
-      <object class="AdwBreakpoint">
-        <condition>max-width: 580sp</condition>
-        <setter object="split_view" property="collapsed">True</setter>
-        <setter object="split_view" property="enable-hide-gesture">True</setter>
-        <setter object="split_view" property="sidebar-width-unit">px</setter>
-      </object>
-    </child>
     <property name="content">
-      <object class="AdwToastOverlay" id="toast_overlay">
-        <property name="child">
-          <object class="AdwOverlaySplitView" id="split_view">
-            <property name="min-sidebar-width">220</property>
-            <property name="enable-show-gesture">False</property>
-            <property name="enable-hide-gesture">False</property>
-            <property name="sidebar">
-              <object class="AdwToolbarView">
-                <child type="top">
-                  <object class="AdwHeaderBar">
-                    <property name="title-widget">
-                      <object class="AdwWindowTitle">
-                        <property name="title" translatable="yes">Priel Demo</property>
-                      </object>
-                    </property>
-                    <child type="end">
-                      <object class="GtkMenuButton">
-                        <property name="icon-name">open-menu-symbolic</property>
-                        <property name="primary">True</property>
-                        <property name="tooltip-text" translatable="yes">Main Menu</property>
-                        <property name="menu-model">primary_menu</property>
+      <object class="AdwNavigationView" id="nav">
+        <child>
+          <object class="AdwNavigationPage">
+            <property name="tag">root</property>
+            <property name="title" translatable="yes">Priel Demo</property>
+            <property name="child">
+              <object class="AdwBottomSheet" id="sheet">
+                <property name="content">
+                  <object class="AdwToolbarView">
+                    <style>
+                      <class name="view"/>
+                    </style>
+                    <child type="top">
+                      <object class="AdwHeaderBar">
+                        <property name="title-widget">
+                          <object class="AdwWindowTitle" id="window_title">
+                            <property name="title" translatable="yes">Priel Demo</property>
+                          </object>
+                        </property>
+                        <child type="start">
+                          <object class="GtkButton" id="refresh_button">
+                            <property name="icon-name">view-refresh-symbolic</property>
+                            <property name="tooltip-text" translatable="yes">Refresh</property>
+                            <property name="action-name">win.refresh</property>
+                          </object>
+                        </child>
+                        <child type="end">
+                          <object class="GtkMenuButton">
+                            <property name="icon-name">open-menu-symbolic</property>
+                            <property name="primary">True</property>
+                            <property name="tooltip-text" translatable="yes">Main Menu</property>
+                            <property name="menu-model">primary_menu</property>
+                          </object>
+                        </child>
                       </object>
                     </child>
+                    <property name="content">
+                      <object class="AdwToastOverlay" id="toast_overlay">
+                        <binding name="margin-bottom">
+                          <lookup name="bottom-bar-height">sheet</lookup>
+                        </binding>
+                        <property name="child">
+                          <object class="AdwBin" id="body"/>
+                        </property>
+                      </object>
+                    </property>
                   </object>
-                </child>
-                <property name="content">
-                  <object class="AdwViewSwitcherSidebar" id="sidebar">
-                    <property name="stack">stack</property>
-                    <signal name="activated" handler="sidebar_activated_cb" swapped="yes"/>
+                </property>
+                <property name="bottom-bar">
+                  <object class="GtkCenterBox">
+                    <property name="height-request">46</property>
+                    <style>
+                      <class name="toolbar"/>
+                    </style>
+                    <property name="center-widget">
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Things to Try</property>
+                        <property name="ellipsize">end</property>
+                      </object>
+                    </property>
+                  </object>
+                </property>
+                <property name="sheet">
+                  <object class="AdwToolbarView">
+                    <child type="top">
+                      <object class="AdwHeaderBar">
+                        <property name="title-widget">
+                          <object class="AdwWindowTitle">
+                            <property name="title" translatable="yes">Things to Try</property>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
+                    <property name="content">
+                      <object class="AdwPreferencesPage">
+                        <child>
+                          <object class="AdwPreferencesGroup" id="priel_group">
+                            <property name="description" translatable="yes">Gestures for a touchscreen. With a pointer or the keyboard, the row’s menu and the Refresh button do the same.</property>
+                            <child>
+                              <object class="AdwActionRow" id="try_swipe">
+                                <property name="title" translatable="yes">Swipe a Row</property>
+                                <property name="subtitle" translatable="yes">Marks it as read one way and deletes it the other</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="AdwActionRow" id="try_pull">
+                                <property name="title" translatable="yes">Pull the List Down</property>
+                                <property name="subtitle" translatable="yes">Checks for new messages</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="AdwActionRow" id="try_press">
+                                <property name="title" translatable="yes">Press and Hold a Row</property>
+                                <property name="subtitle" translatable="yes">Opens its menu</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="AdwPreferencesGroup">
+                            <property name="title" translatable="yes">Platform</property>
+                            <property name="description" translatable="yes">Unchanged GNOME widgets, for comparison.</property>
+                            <child>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Open a Message</property>
+                                <property name="subtitle" translatable="yes">Tap a row, then swipe the page back</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Drag This Sheet</property>
+                                <property name="subtitle" translatable="yes">Pull it down or flick it away</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
                   </object>
                 </property>
               </object>
             </property>
-            <property name="content">
-              <object class="AdwViewStack" id="stack"/>
-            </property>
           </object>
-        </property>
+        </child>
       </object>
     </property>
   </template>

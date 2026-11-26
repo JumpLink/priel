@@ -24,11 +24,11 @@ typedef struct
   gboolean no_animations;
 } Options;
 
-static Options options = { 2, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE };
+static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE };
 
 static const GOptionEntry entries[] = {
-  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Open scene <n> (1 to 6)"), "n" },
-  { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>: rest or sidebar"), "name" },
+  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with preset <n> (0 to 6)"), "n" },
+  { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>"), "name" },
   { "quit-after", 0, 0, G_OPTION_ARG_INT, &options.quit_after, N_ ("Quit after <s> seconds"), "s" },
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
   { "reduced-motion", 0, 0, G_OPTION_ARG_NONE, &options.reduced_motion, N_ ("Ask for reduced motion"), NULL },
@@ -69,21 +69,20 @@ shortcuts_cb (GSimpleAction *action G_GNUC_UNUSED,
     const char *title;
     const char *keys;
   } general[] = {
-    { N_ ("Toggle Sidebar"), "F9" },
+    { N_ ("Things to Try"), "F1" },
     { N_ ("Main Menu"), "F10" },
+    { N_ ("Preferences"), "<Control>comma" },
     { N_ ("Keyboard Shortcuts"), "<Control>question" },
     { N_ ("Close Window"), "<Control>w" },
     { N_ ("Quit"), "<Control>q" },
   },
     messages[] = {
+      { N_ ("Open Message"), "Return" },
+      { N_ ("Go Back"), "<Alt>Left Escape" },
       { N_ ("Open Row Menu"), "Menu <Shift>F10" },
       { N_ ("Delete Message"), "Delete" },
       { N_ ("Undo"), "<Control>z" },
-    },
-    scenes[] = {
       { N_ ("Refresh"), "<Control>r F5" },
-      { N_ ("Go Back"), "<Alt>Left" },
-      { N_ ("Close Sheet"), "Escape" },
     };
 
 #define ADD(sec, list)                                                                      \
@@ -101,12 +100,20 @@ shortcuts_cb (GSimpleAction *action G_GNUC_UNUSED,
   section = adw_shortcuts_section_new (_ ("Messages"));
   ADD (section, messages);
   adw_shortcuts_dialog_add (ADW_SHORTCUTS_DIALOG (dialog), section);
-  section = adw_shortcuts_section_new (_ ("Scenes"));
-  ADD (section, scenes);
-  adw_shortcuts_dialog_add (ADW_SHORTCUTS_DIALOG (dialog), section);
 #undef ADD
 
   adw_dialog_present (dialog, GTK_WIDGET (gtk_application_get_active_window (app)));
+}
+
+static void
+preferences_cb (GSimpleAction *action G_GNUC_UNUSED,
+                GVariant *parameter   G_GNUC_UNUSED,
+                gpointer              data)
+{
+  GtkWindow *window = gtk_application_get_active_window (GTK_APPLICATION (data));
+
+  if (PRIEL_IS_DEMO_WINDOW (window))
+    priel_demo_window_show_preferences (PRIEL_DEMO_WINDOW (window));
 }
 
 static void
@@ -126,8 +133,7 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
                          GVariantDict *dict G_GNUC_UNUSED,
                          gpointer data      G_GNUC_UNUSED)
 {
-  if (options.scene < 1 || options.scene > 6 ||
-      (options.state && !g_strv_contains ((const char *const[]){ "rest", "sidebar", "refreshing", "refreshed", "menu-open", NULL }, options.state))) {
+  if (!priel_demo_state_possible (options.scene, options.state)) {
     g_printerr ("priel-demo: unknown scene or state\n");
     return 1;
   }
@@ -187,6 +193,7 @@ startup_cb (GApplication *app)
   static const GActionEntry actions[] = {
     { .name = "inspector", .activate = inspector_cb },
     { .name = "shortcuts", .activate = shortcuts_cb },
+    { .name = "preferences", .activate = preferences_cb },
     { .name = "about", .activate = about_cb },
     { .name = "quit", .activate = quit_action_cb },
   };
@@ -202,7 +209,11 @@ startup_cb (GApplication *app)
 
   gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.shortcuts", (const char *[]){ "<Control>question", NULL });
   gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.quit", (const char *[]){ "<Control>q", NULL });
-  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.toggle-sidebar", (const char *[]){ "F9", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "app.preferences", (const char *[]){ "<Control>comma", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.things-to-try", (const char *[]){ "F1", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.refresh", (const char *[]){ "<Control>r", "F5", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.undo", (const char *[]){ "<Control>z", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (app), "win.delete-focused", (const char *[]){ "Delete", NULL });
   gtk_application_set_accels_for_action (GTK_APPLICATION (app), "window.close", (const char *[]){ "<Control>w", NULL });
 }
 

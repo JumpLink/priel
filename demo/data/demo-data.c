@@ -112,6 +112,26 @@ demo_data_new_messages (void)
   return g_steal_pointer (&store);
 }
 
+GListStore *
+demo_data_new_long_messages (void)
+{
+  g_autoptr (GListStore) store = demo_data_new_messages ();
+  g_autoptr (GDateTime) start = g_date_time_new_local (DEMO_CLOCK_YEAR, 11, 10, 10, 0, 0);
+
+  /* Row 13 on repeats the data set, a day further back each row. */
+  for (guint i = G_N_ELEMENTS (rows); i < DEMO_LONG_LIST_LENGTH; i++) {
+    const Row *row = &rows[i % G_N_ELEMENTS (rows)];
+    g_autoptr (GDateTime) date = g_date_time_add_days (start, -(int) (i - G_N_ELEMENTS (rows)));
+    g_autofree char *time = demo_data_format_date (date);
+    g_autoptr (DemoMessage) message = demo_message_new (_ (row->sender), _ (row->subject), _ (row->preview),
+                                                        time, row->unread);
+
+    g_list_store_append (store, message);
+  }
+
+  return g_steal_pointer (&store);
+}
+
 guint
 demo_data_n_waiting (void)
 {

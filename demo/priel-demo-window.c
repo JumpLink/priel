@@ -5,41 +5,51 @@
 
 #include "priel-demo-window.h"
 
+#include "data/demo-data.h"
+#include "demo-message-list.h"
 #include "priel-probe.h"
-#include "scenes/priel-demo-scene.h"
 
 #include <glib/gi18n.h>
 #include <math.h>
+#include <priel.h>
 
 typedef struct
 {
-  int         number;
-  const char *name;
-  const char *title;
-  gboolean    starts_section;
-} SceneInfo;
-
-/* The sidebar's order, with the concept's scene numbers (docs/design/demo.md). */
-static const SceneInfo scene_infos[] = {
-  { 2, "swipe-actions", N_ ("Swipe Actions"), FALSE },
-  { 3, "pull-to-refresh", N_ ("Pull to Refresh"), FALSE },
-  { 6, "context-menu", N_ ("Context Menu"), FALSE },
-  { 1, "long-list", N_ ("Long List"), TRUE },
-  { 4, "back-swipe", N_ ("Back Swipe"), FALSE },
-  { 5, "bottom-sheet", N_ ("Bottom Sheet"), FALSE },
-};
+  DemoMessage *message;
+  guint        position;
+} Deleted;
 
 struct _PrielDemoWindow
 {
   AdwApplicationWindow parent_instance;
 
-  AdwOverlaySplitView *split_view;
-  AdwViewStack        *stack;
+  AdwNavigationView *nav;
+  AdwBottomSheet    *sheet;
+  AdwToastOverlay   *toast_overlay;
+  AdwBin            *body;
+  AdwWindowTitle    *window_title;
+  GtkWidget         *refresh_button;
+  AdwPreferencesGroup *priel_group;
+  GtkWidget         *try_swipe;
+  GtkWidget         *try_pull;
+  GtkWidget         *try_press;
 
-  AdwToastOverlay *toast_overlay;
+  PrielDemoSwitches switches;
 
-  GSimpleAction *toggle_sidebar;
-  gboolean       show_sidebar_when_collapsed;
+  GListStore        *store;
+  GtkWidget         *list;
+  GtkScrolledWindow *scroller;
+  GtkWidget         *empty_page;
+  GtkWidget         *refresh_view;
+  guint              refresh_timeout;
+  guint              arrived;
+
+  GSimpleAction *refresh_action;
+  GSimpleAction *undo_action;
+  AdwToast      *undo_toast;
+  GArray        *deleted;
+
+  AdwWindowTitle *message_title;
 
   PrielProbe *probe;
   char       *recording_path;
@@ -48,94 +58,639 @@ struct _PrielDemoWindow
 
 G_DEFINE_FINAL_TYPE (PrielDemoWindow, priel_demo_window, ADW_TYPE_APPLICATION_WINDOW)
 
-static void
-update_collapsed (PrielDemoWindow *self)
+/* ---- presets and states ---- */
+
+static const struct
 {
-  gboolean    collapsed = adw_overlay_split_view_get_collapsed (self->split_view);
-  GActionMap *map = G_ACTION_MAP (self);
+  gboolean swipe, pull, context, long_list;
+} presets[] = {
+  { TRUE, TRUE, TRUE, FALSE },    /* 0 home */
+  { FALSE, FALSE, FALSE, TRUE },  /* 1 long-list */
+  { TRUE, FALSE, TRUE, FALSE },   /* 2 swipe-actions */
+  { FALSE, TRUE, FALSE, FALSE },  /* 3 pull-to-refresh */
+  { FALSE, FALSE, FALSE, FALSE }, /* 4 back-swipe */
+  { FALSE, FALSE, FALSE, FALSE }, /* 5 bottom-sheet */
+  { FALSE, FALSE, TRUE, FALSE },  /* 6 context-menu */
+};
 
-  /* A navigation sidebar is not a utility pane: the toggle exists only while
-   * the sidebar is an overlay. */
-  if (collapsed)
-    g_action_map_add_action (map, G_ACTION (self->toggle_sidebar));
-  else
-    g_action_map_remove_action (map, "toggle-sidebar");
+typedef enum {
+  NEEDS_NOTHING,
+  NEEDS_LONG_LIST,
+  NEEDS_PULL,
+  NEEDS_CONTEXT,
+} Needs;
 
-  for (guint i = 0; i < G_N_ELEMENTS (scene_infos); i++) {
-    GtkWidget *scene = adw_view_stack_get_child_by_name (self->stack, scene_infos[i].name);
+/* The states that the public API can reach. `end-below`, `end-armed`, `start-armed`, `pulling`,
+ * `armed` and `swiping-back` hold a widget at a distance, which only the private test seam does,
+ * and the demo links the public library only: docs/design/demo.md leaves that open. */
+static const struct
+{
+  const char *name;
+  Needs       needs;
+} states[] = {
+  { "rest", NEEDS_NOTHING },
+  { "scrolled", NEEDS_LONG_LIST },
+  { "deleted", NEEDS_NOTHING },
+  { "empty", NEEDS_NOTHING },
+  { "refreshing", NEEDS_PULL },
+  { "refreshed", NEEDS_PULL },
+  { "pushed", NEEDS_NOTHING },
+  { "open", NEEDS_NOTHING },
+  { "menu-open", NEEDS_CONTEXT },
+  { "preferences", NEEDS_NOTHING },
+};
 
-    priel_demo_scene_set_sidebar_button_visible (PRIEL_DEMO_SCENE (scene), collapsed);
+gboolean
+priel_demo_preset (int                n,
+                   PrielDemoSwitches *switches)
+{
+  if (n < 0 || n >= (int) G_N_ELEMENTS (presets))
+    return FALSE;
+
+  *switches = (PrielDemoSwitches){ presets[n].swipe, presets[n].pull, presets[n].context,
+                                   presets[n].long_list, FALSE };
+
+  return TRUE;
+}
+
+gboolean
+priel_demo_state_known (const char *state)
+{
+  for (guint i = 0; i < G_N_ELEMENTS (states); i++) {
+    if (g_strcmp0 (states[i].name, state) == 0)
+      return TRUE;
+  }
+
+  return FALSE;
+}
+
+gboolean
+priel_demo_state_possible (int         preset,
+                           const char *state)
+{
+  PrielDemoSwitches sw;
+
+  if (!priel_demo_preset (preset, &sw))
+    return FALSE;
+  if (!state)
+    return TRUE;
+
+  for (guint i = 0; i < G_N_ELEMENTS (states); i++) {
+    if (g_strcmp0 (states[i].name, state) != 0)
+      continue;
+    switch (states[i].needs) {
+    case NEEDS_LONG_LIST:
+      return sw.long_list;
+    case NEEDS_PULL:
+      return sw.pull;
+    case NEEDS_CONTEXT:
+      return sw.context;
+    default:
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+/* ---- scrolling ---- */
+
+typedef struct
+{
+  GtkAdjustment *adjustment;
+  GtkWidget     *list;
+  double         value;
+  int            row;
+  guint          frames;
+} Scroll;
+
+/* A list that was just built has no height yet, so the position is set once it has. */
+static gboolean
+scroll_tick (GtkWidget     *widget G_GNUC_UNUSED,
+             GdkFrameClock *clock G_GNUC_UNUSED,
+             gpointer       data)
+{
+  Scroll *scroll = data;
+  double  value = scroll->value;
+
+  if (scroll->row >= 0) {
+    GtkWidget *first = gtk_widget_get_first_child (scroll->list);
+    int        height = first ? gtk_widget_get_height (first) : 0;
+
+    if (height == 0)
+      return ++scroll->frames < 120 ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
+    value = scroll->row * height;
+  }
+
+  gtk_adjustment_set_value (scroll->adjustment, value);
+  if (gtk_adjustment_get_value (scroll->adjustment) + 1 >= value || ++scroll->frames >= 120)
+    return G_SOURCE_REMOVE;
+
+  return G_SOURCE_CONTINUE;
+}
+
+static void
+scroll_free (gpointer data)
+{
+  Scroll *scroll = data;
+
+  g_object_unref (scroll->adjustment);
+  g_free (scroll);
+}
+
+static void
+scroll_later (PrielDemoWindow *self,
+              double           value,
+              int              row)
+{
+  Scroll *scroll = g_new0 (Scroll, 1);
+
+  scroll->adjustment = g_object_ref (gtk_scrolled_window_get_vadjustment (self->scroller));
+  scroll->list = self->list;
+  scroll->value = value;
+  scroll->row = row;
+  gtk_widget_add_tick_callback (GTK_WIDGET (self->scroller), scroll_tick, scroll, scroll_free);
+}
+
+/* ---- the list ---- */
+
+static void
+set_body (PrielDemoWindow *self)
+{
+  gboolean   empty = g_list_model_get_n_items (G_LIST_MODEL (self->store)) == 0;
+  GtkWidget *want = empty ? self->empty_page : GTK_WIDGET (self->scroller);
+
+  if (self->refresh_view) {
+    if (priel_refresh_view_get_child (PRIEL_REFRESH_VIEW (self->refresh_view)) != want)
+      priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), want);
+  } else if (adw_bin_get_child (self->body) != want) {
+    adw_bin_set_child (self->body, want);
   }
 }
 
+static void
+restore_cb (PrielDemoWindow *self)
+{
+  g_autoptr (GListStore) fresh = demo_data_new_messages ();
+  guint n = g_list_model_get_n_items (G_LIST_MODEL (fresh));
+
+  for (guint i = 0; i < n; i++) {
+    g_autoptr (GObject) item = g_list_model_get_item (G_LIST_MODEL (fresh), i);
+
+    g_list_store_append (self->store, item);
+  }
+}
+
+static void
+store_changed_cb (PrielDemoWindow *self)
+{
+  set_body (self);
+}
+
+static void
+list_activate_cb (GtkListView     *list G_GNUC_UNUSED,
+                  guint            position,
+                  PrielDemoWindow *self);
+
+static void
+refresh_started_cb (PrielDemoWindow *self);
+static void
+refreshing_changed_cb (PrielDemoWindow *self);
+
+static void
+update_sheet (PrielDemoWindow *self)
+{
+  gtk_widget_set_visible (self->try_swipe, self->switches.swipe);
+  gtk_widget_set_visible (self->try_pull, self->switches.pull);
+  gtk_widget_set_visible (self->try_press, self->switches.context);
+  gtk_widget_set_visible (GTK_WIDGET (self->priel_group),
+                          self->switches.swipe || self->switches.pull || self->switches.context);
+  gtk_widget_set_visible (self->refresh_button, self->switches.pull);
+  g_simple_action_set_enabled (self->refresh_action, self->switches.pull);
+}
+
+/* Builds the list from the switches. The store, its messages and the scroll position stay. */
+static void
+rebuild (PrielDemoWindow *self)
+{
+  GtkAdjustment *adjustment = gtk_scrolled_window_get_vadjustment (self->scroller);
+  double         value = gtk_adjustment_get_value (adjustment);
+  GtkWidget     *clamp;
+
+  if (!self->switches.pull)
+    g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+
+  /* Take the scroller out of whatever holds it before anything new does. */
+  if (self->refresh_view)
+    priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), NULL);
+  adw_bin_set_child (self->body, NULL);
+  self->refresh_view = NULL;
+
+  self->list = demo_message_list_new (G_LIST_MODEL (self->store), self->switches.swipe,
+                                      self->switches.context, self->switches.mouse_drag);
+  g_signal_connect (self->list, "activate", G_CALLBACK (list_activate_cb), self);
+  clamp = adw_clamp_scrollable_new ();
+  adw_clamp_scrollable_set_child (ADW_CLAMP_SCROLLABLE (clamp), self->list);
+  gtk_scrolled_window_set_child (self->scroller, clamp);
+
+  if (self->switches.pull) {
+    self->refresh_view = priel_refresh_view_new ();
+    priel_refresh_view_set_allow_mouse_drag (PRIEL_REFRESH_VIEW (self->refresh_view),
+                                             self->switches.mouse_drag);
+    g_signal_connect_swapped (self->refresh_view, "refresh-requested",
+                              G_CALLBACK (refresh_started_cb), self);
+    g_signal_connect_swapped (self->refresh_view, "notify::refreshing",
+                              G_CALLBACK (refreshing_changed_cb), self);
+    adw_bin_set_child (self->body, self->refresh_view);
+  }
+
+  set_body (self);
+  update_sheet (self);
+  if (value > 0)
+    scroll_later (self, value, -1);
+}
+
+/* ---- refresh ---- */
+
+static void
+set_refreshing (PrielDemoWindow *self,
+                gboolean         refreshing)
+{
+  if (self->refresh_view)
+    priel_refresh_view_set_refreshing (PRIEL_REFRESH_VIEW (self->refresh_view), refreshing);
+}
+
 static gboolean
-show_sidebar_idle (gpointer data)
+refresh_done_cb (gpointer data)
 {
   PrielDemoWindow *self = data;
 
-  adw_overlay_split_view_set_show_sidebar (self->split_view, TRUE);
-  g_object_unref (self);
+  self->refresh_timeout = 0;
+
+  if (self->arrived < demo_data_n_waiting ()) {
+    g_autoptr (DemoMessage) message = demo_data_new_waiting (self->arrived++);
+    g_autofree char *text = g_strdup_printf (ngettext ("%d new message", "%d new messages", 1), 1);
+
+    g_list_store_insert (self->store, 0, message);
+    gtk_accessible_announce (GTK_ACCESSIBLE (self->list), text, GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM);
+  } else {
+    adw_toast_overlay_add_toast (self->toast_overlay, adw_toast_new (_ ("No new messages")));
+  }
+
+  set_refreshing (self, FALSE);
 
   return G_SOURCE_REMOVE;
 }
 
+/* The wait is a time the person waits for, so reduced motion does not shorten it. */
 static void
-collapsed_changed_cb (PrielDemoWindow *self)
+refresh_started_cb (PrielDemoWindow *self)
 {
-  update_collapsed (self);
+  if (self->refresh_timeout)
+    return;
+  self->refresh_timeout = g_timeout_add (1000, refresh_done_cb, self);
+}
 
-  if (self->show_sidebar_when_collapsed && adw_overlay_split_view_get_collapsed (self->split_view)) {
-    self->show_sidebar_when_collapsed = FALSE;
-    g_idle_add (show_sidebar_idle, g_object_ref (self));
+static void
+refreshing_changed_cb (PrielDemoWindow *self)
+{
+  if (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (self->refresh_view)))
+    refresh_started_cb (self);
+}
+
+static void
+refresh_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
+                     GVariant *parameter   G_GNUC_UNUSED,
+                     gpointer              data)
+{
+  PrielDemoWindow *self = data;
+
+  if (self->refresh_view &&
+      !priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (self->refresh_view)))
+    set_refreshing (self, TRUE);
+}
+
+/* ---- delete and undo ---- */
+
+static void
+deleted_clear (gpointer data)
+{
+  Deleted *deleted = data;
+
+  g_clear_object (&deleted->message);
+}
+
+static void
+toast_dismissed_cb (AdwToast        *toast G_GNUC_UNUSED,
+                    PrielDemoWindow *self)
+{
+  self->undo_toast = NULL;
+  g_array_set_size (self->deleted, 0);
+  g_simple_action_set_enabled (self->undo_action, FALSE);
+}
+
+static void
+update_undo_toast (PrielDemoWindow *self)
+{
+  guint            n = self->deleted->len;
+  g_autofree char *title = NULL;
+
+  if (n == 1) {
+    Deleted *deleted = &g_array_index (self->deleted, Deleted, 0);
+
+    title = g_markup_printf_escaped (_ ("‘%s’ deleted"), demo_message_get_subject (deleted->message));
+  } else {
+    title = g_strdup_printf (ngettext ("%d message deleted", "%d messages deleted", n), n);
+  }
+
+  if (!self->undo_toast) {
+    self->undo_toast = adw_toast_new (title);
+    adw_toast_set_use_markup (self->undo_toast, TRUE);
+    adw_toast_set_button_label (self->undo_toast, _ ("_Undo"));
+    adw_toast_set_action_name (self->undo_toast, "win.undo");
+    adw_toast_set_priority (self->undo_toast, ADW_TOAST_PRIORITY_HIGH);
+    g_signal_connect (self->undo_toast, "dismissed", G_CALLBACK (toast_dismissed_cb), self);
+    g_simple_action_set_enabled (self->undo_action, TRUE);
+    adw_toast_overlay_add_toast (self->toast_overlay, self->undo_toast);
+  } else {
+    adw_toast_set_title (self->undo_toast, title);
   }
 }
 
 static void
-sidebar_activated_cb (PrielDemoWindow *self)
+delete_at (PrielDemoWindow *self,
+           guint            position)
 {
-  if (adw_overlay_split_view_get_collapsed (self->split_view))
-    adw_overlay_split_view_set_show_sidebar (self->split_view, FALSE);
+  g_autoptr (DemoMessage) message = g_list_model_get_item (G_LIST_MODEL (self->store), position);
+  Deleted deleted;
+
+  if (!message)
+    return;
+
+  deleted.message = g_object_ref (message);
+  deleted.position = position;
+  g_array_append_val (self->deleted, deleted);
+  g_list_store_remove (self->store, position);
+  update_undo_toast (self);
+}
+
+static void
+delete_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
+                    GVariant      *parameter,
+                    gpointer       data)
+{
+  delete_at (data, g_variant_get_uint32 (parameter));
+}
+
+static void
+delete_focused_cb (GSimpleAction *action G_GNUC_UNUSED,
+                   GVariant *parameter   G_GNUC_UNUSED,
+                   gpointer              data)
+{
+  PrielDemoWindow *self = data;
+  DemoMessage     *message = demo_message_list_get_focused (self->list);
+  guint            position;
+
+  if (message && g_list_store_find (self->store, message, &position))
+    delete_at (self, position);
+}
+
+static void
+undo_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
+                  GVariant *parameter   G_GNUC_UNUSED,
+                  gpointer              data)
+{
+  PrielDemoWindow *self = data;
+  AdwToast        *toast = self->undo_toast;
+
+  if (!toast)
+    return;
+  for (guint i = self->deleted->len; i > 0; i--) {
+    Deleted *deleted = &g_array_index (self->deleted, Deleted, i - 1);
+
+    g_list_store_insert (self->store, MIN (deleted->position, g_list_model_get_n_items (G_LIST_MODEL (self->store))),
+                         deleted->message);
+  }
+  g_array_set_size (self->deleted, 0);
+  adw_toast_dismiss (toast);
+}
+
+static void
+toast_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
+                   GVariant      *parameter,
+                   gpointer       data)
+{
+  PrielDemoWindow *self = data;
+
+  adw_toast_overlay_add_toast (self->toast_overlay, adw_toast_new (g_variant_get_string (parameter, NULL)));
+}
+
+/* ---- the message page ---- */
+
+static void
+message_title_gone (gpointer data,
+                    GObject *where G_GNUC_UNUSED)
+{
+  PrielDemoWindow *self = data;
+
+  self->message_title = NULL;
 }
 
 static GtkWidget *
-visible_scene (PrielDemoWindow *self)
+new_message_page (PrielDemoWindow *self,
+                  DemoMessage     *message)
 {
-  return adw_view_stack_get_visible_child (self->stack);
+  GtkWidget *page, *toolbar, *header, *scrolled, *clamp, *box, *subject, *row, *avatar, *column, *sender,
+    *time, *body;
+  GtkWidget *title = GTK_WIDGET (adw_window_title_new (demo_message_get_sender (message), ""));
+
+  toolbar = adw_toolbar_view_new ();
+  gtk_widget_add_css_class (toolbar, "view");
+  header = adw_header_bar_new ();
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), title);
+  adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
+
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+  gtk_widget_set_margin_top (box, 24);
+  gtk_widget_set_margin_bottom (box, 24);
+  gtk_widget_set_margin_start (box, 12);
+  gtk_widget_set_margin_end (box, 12);
+
+  subject = gtk_label_new (demo_message_get_subject (message));
+  gtk_widget_add_css_class (subject, "title-2");
+  gtk_label_set_xalign (GTK_LABEL (subject), 0);
+  gtk_label_set_wrap (GTK_LABEL (subject), TRUE);
+
+  row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
+  avatar = adw_avatar_new (32, demo_message_get_sender (message), TRUE);
+  column = gtk_box_new (GTK_ORIENTATION_VERTICAL, 3);
+  gtk_widget_set_valign (column, GTK_ALIGN_CENTER);
+  sender = gtk_label_new (demo_message_get_sender (message));
+  gtk_widget_add_css_class (sender, "heading");
+  gtk_label_set_xalign (GTK_LABEL (sender), 0);
+  time = gtk_label_new (demo_message_get_time (message));
+  gtk_widget_add_css_class (time, "caption");
+  gtk_widget_add_css_class (time, "dimmed");
+  gtk_widget_add_css_class (time, "numeric");
+  gtk_label_set_xalign (GTK_LABEL (time), 0);
+  gtk_box_append (GTK_BOX (column), sender);
+  gtk_box_append (GTK_BOX (column), time);
+  gtk_box_append (GTK_BOX (row), avatar);
+  gtk_box_append (GTK_BOX (row), column);
+
+  body = gtk_label_new (demo_message_get_preview (message));
+  gtk_widget_add_css_class (body, "body");
+  gtk_label_set_xalign (GTK_LABEL (body), 0);
+  gtk_label_set_wrap (GTK_LABEL (body), TRUE);
+
+  gtk_box_append (GTK_BOX (box), subject);
+  gtk_box_append (GTK_BOX (box), row);
+  gtk_box_append (GTK_BOX (box), body);
+
+  clamp = adw_clamp_new ();
+  adw_clamp_set_child (ADW_CLAMP (clamp), box);
+  scrolled = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), clamp);
+  adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), scrolled);
+
+  page = GTK_WIDGET (adw_navigation_page_new (toolbar, demo_message_get_sender (message)));
+
+  self->message_title = ADW_WINDOW_TITLE (title);
+  g_object_weak_ref (G_OBJECT (title), message_title_gone, self);
+  if (priel_probe_is_recording (self->probe))
+    adw_window_title_set_subtitle (self->message_title, _ ("Recording"));
+
+  return page;
+}
+
+static void
+open_message (PrielDemoWindow *self,
+              guint            position)
+{
+  g_autoptr (DemoMessage) message = g_list_model_get_item (G_LIST_MODEL (self->store), position);
+
+  if (!message)
+    return;
+  demo_message_set_unread (message, FALSE);
+  adw_navigation_view_push (self->nav, ADW_NAVIGATION_PAGE (new_message_page (self, message)));
+}
+
+static void
+list_activate_cb (GtkListView     *list G_GNUC_UNUSED,
+                  guint            position,
+                  PrielDemoWindow *self)
+{
+  open_message (self, position);
+}
+
+/* ---- probe ---- */
+
+static void
+swipe_content_x (GtkWidget *widget,
+                 double    *best)
+{
+  if (PRIEL_IS_SWIPE_BIN (widget)) {
+    GtkWidget       *content = priel_swipe_bin_get_child (PRIEL_SWIPE_BIN (widget));
+    graphene_point_t origin;
+
+    if (content && gtk_widget_compute_point (content, widget, &GRAPHENE_POINT_INIT (0, 0), &origin) &&
+        fabs (origin.x) > fabs (*best))
+      *best = origin.x;
+    return;
+  }
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    swipe_content_x (child, best);
+}
+
+static GtkWidget *
+swipe_find_data (GtkWidget  *widget,
+                 const char *key)
+{
+  if (PRIEL_IS_SWIPE_BIN (widget))
+    return g_object_get_data (G_OBJECT (widget), key) ? widget : NULL;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = swipe_find_data (child, key);
+
+    if (found)
+      return found;
+  }
+  return NULL;
 }
 
 static double
+steal_double (GObject    *object,
+              const char *key)
+{
+  double *handed = object ? g_object_steal_data (object, key) : NULL;
+  double  value = handed ? *handed : NAN;
+
+  g_free (handed);
+
+  return value;
+}
+
+/* Where the content of the row that moves furthest sits, against the finger as a scroll value does,
+ * else the scroll offset. The pull moves the list down by the gap, a negative scroll offset. */
+static double
 probe_value_cb (gpointer data)
 {
-  GtkWidget *scene = visible_scene (data);
+  PrielDemoWindow *self = data;
+  double           value, x = 0;
 
-  return scene ? priel_demo_scene_get_scroll_value (PRIEL_DEMO_SCENE (scene)) : NAN;
+  if (self->switches.swipe) {
+    swipe_content_x (self->list, &x);
+    if (x != 0)
+      return -x;
+  }
+
+  value = gtk_adjustment_get_value (gtk_scrolled_window_get_vadjustment (self->scroller));
+  if (self->refresh_view) {
+    graphene_point_t origin;
+
+    if (gtk_widget_compute_point (GTK_WIDGET (self->scroller), self->refresh_view,
+                                  &GRAPHENE_POINT_INIT (0, 0), &origin))
+      value -= origin.y;
+  }
+
+  return value;
 }
 
 static double
 probe_release_cb (gpointer data)
 {
-  GtkWidget *scene = visible_scene (data);
+  PrielDemoWindow *self = data;
+  double           value = NAN;
 
-  return scene ? priel_demo_scene_take_release_velocity (PRIEL_DEMO_SCENE (scene)) : NAN;
+  if (self->refresh_view)
+    value = steal_double (G_OBJECT (self->refresh_view), "priel-release-velocity");
+  if (isnan (value) && self->switches.swipe) {
+    GtkWidget *bin = swipe_find_data (self->list, "priel-release-velocity");
+
+    value = steal_double (G_OBJECT (bin), "priel-release-velocity");
+  }
+
+  return value;
 }
 
 static double
 probe_claim_cb (gpointer data)
 {
-  GtkWidget *scene = visible_scene (data);
+  PrielDemoWindow *self = data;
+  GtkWidget       *bin = self->switches.swipe ? swipe_find_data (self->list, "priel-claim-jump") : NULL;
 
-  return scene ? priel_demo_scene_take_claim_jump (PRIEL_DEMO_SCENE (scene)) : NAN;
+  return steal_double (G_OBJECT (bin), "priel-claim-jump");
 }
 
 static void
 set_recording_subtitle (PrielDemoWindow *self,
                         gboolean         on)
 {
-  for (guint i = 0; i < G_N_ELEMENTS (scene_infos); i++) {
-    GtkWidget *scene = adw_view_stack_get_child_by_name (self->stack, scene_infos[i].name);
+  const char *text = on ? _ ("Recording") : "";
 
-    priel_demo_scene_set_subtitle (PRIEL_DEMO_SCENE (scene), on ? _ ("Recording") : "");
-  }
+  adw_window_title_set_subtitle (self->window_title, text);
+  if (self->message_title)
+    adw_window_title_set_subtitle (self->message_title, text);
 }
 
 gboolean
@@ -143,13 +698,8 @@ priel_demo_window_start_recording (PrielDemoWindow *self,
                                    const char      *path,
                                    GError         **error)
 {
-  GVariant *state = g_action_group_get_action_state (G_ACTION_GROUP (self), "probe");
-
-  if (!priel_probe_start (self->probe, path, error)) {
-    g_variant_unref (state);
+  if (!priel_probe_start (self->probe, path, error))
     return FALSE;
-  }
-  g_variant_unref (state);
   g_free (self->recording_path);
   self->recording_path = g_strdup (path);
   g_simple_action_set_state (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (self), "probe")),
@@ -256,11 +806,238 @@ priel_demo_window_replay (PrielDemoWindow *self,
   g_timeout_add (1000, replay_start_cb, self);
 }
 
+/* ---- preferences ---- */
+
+typedef struct
+{
+  PrielDemoWindow *window;
+  AdwSwitchRow    *swipe, *pull, *context, *long_list, *mouse_drag;
+  gboolean         loading;
+} Preferences;
+
+static void
+preferences_changed_cb (AdwSwitchRow *row G_GNUC_UNUSED,
+                        GParamSpec *pspec G_GNUC_UNUSED,
+                        Preferences       *prefs)
+{
+  PrielDemoSwitches sw;
+
+  if (prefs->loading)
+    return;
+  sw.swipe = adw_switch_row_get_active (prefs->swipe);
+  sw.pull = adw_switch_row_get_active (prefs->pull);
+  sw.context = adw_switch_row_get_active (prefs->context);
+  sw.long_list = adw_switch_row_get_active (prefs->long_list);
+  sw.mouse_drag = adw_switch_row_get_active (prefs->mouse_drag);
+  priel_demo_window_set_switches (prefs->window, &sw);
+}
+
+static void
+reduced_motion_cb (AdwSwitchRow *row,
+                   GParamSpec *pspec G_GNUC_UNUSED,
+                   gpointer data     G_GNUC_UNUSED)
+{
+  g_object_set (gtk_settings_get_default (), "gtk-interface-reduced-motion",
+                adw_switch_row_get_active (row) ? GTK_REDUCED_MOTION_REDUCE : GTK_REDUCED_MOTION_NO_PREFERENCE,
+                NULL);
+}
+
+static AdwSwitchRow *
+add_switch (AdwPreferencesGroup *group,
+            const char          *title,
+            const char          *subtitle,
+            gboolean             active)
+{
+  GtkWidget *row = adw_switch_row_new ();
+
+  adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row), title);
+  if (subtitle)
+    adw_action_row_set_subtitle (ADW_ACTION_ROW (row), subtitle);
+  adw_switch_row_set_active (ADW_SWITCH_ROW (row), active);
+  adw_preferences_group_add (group, row);
+
+  return ADW_SWITCH_ROW (row);
+}
+
+void
+priel_demo_window_show_preferences (PrielDemoWindow *self)
+{
+  Preferences        *prefs = g_new0 (Preferences, 1);
+  AdwDialog          *dialog = adw_preferences_dialog_new ();
+  GtkWidget          *page = adw_preferences_page_new ();
+  AdwPreferencesGroup *priel = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
+  AdwPreferencesGroup *conditions = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
+  AdwSwitchRow        *reduced;
+  GtkReducedMotion     motion;
+
+  g_object_get (gtk_settings_get_default (), "gtk-interface-reduced-motion", &motion, NULL);
+
+  adw_dialog_set_title (dialog, _ ("Preferences"));
+  adw_preferences_group_set_description (priel, _ ("Switched off, a widget is taken out of the list. With all three off, the list is GNOME’s widgets alone."));
+  adw_preferences_group_set_title (conditions, _ ("Conditions"));
+
+  prefs->window = self;
+  prefs->loading = TRUE;
+  prefs->swipe = add_switch (priel, _ ("Swipe Actions"), NULL, self->switches.swipe);
+  prefs->pull = add_switch (priel, _ ("Pull to Refresh"), NULL, self->switches.pull);
+  prefs->context = add_switch (priel, _ ("Context Menu"),
+                               _ ("Also the pointer and keyboard path to the swipe actions"),
+                               self->switches.context);
+  prefs->long_list = add_switch (conditions, _ ("Long List"), _ ("1,000 messages instead of twelve"),
+                                 self->switches.long_list);
+  prefs->mouse_drag = add_switch (conditions, _ ("Drag with Mouse"),
+                                  _ ("Lets a mouse do what a finger does on swipe actions and pull to refresh"),
+                                  self->switches.mouse_drag);
+  reduced = add_switch (conditions, _ ("Reduced Motion"), _ ("Follows the system until changed here"),
+                        motion == GTK_REDUCED_MOTION_REDUCE);
+  prefs->loading = FALSE;
+
+  g_signal_connect (prefs->swipe, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->pull, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->context, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->long_list, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->mouse_drag, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (reduced, "notify::active", G_CALLBACK (reduced_motion_cb), NULL);
+
+  adw_preferences_page_add (ADW_PREFERENCES_PAGE (page), priel);
+  adw_preferences_page_add (ADW_PREFERENCES_PAGE (page), conditions);
+  adw_preferences_dialog_add (ADW_PREFERENCES_DIALOG (dialog), ADW_PREFERENCES_PAGE (page));
+  g_object_set_data_full (G_OBJECT (dialog), "prefs", prefs, g_free);
+  adw_dialog_present (dialog, GTK_WIDGET (self));
+}
+
+/* ---- switches ---- */
+
+void
+priel_demo_window_get_switches (PrielDemoWindow   *self,
+                                PrielDemoSwitches *switches)
+{
+  *switches = self->switches;
+}
+
+void
+priel_demo_window_set_switches (PrielDemoWindow         *self,
+                                const PrielDemoSwitches *switches)
+{
+  gboolean reload = self->switches.long_list != switches->long_list;
+
+  if (!memcmp (&self->switches, switches, sizeof *switches))
+    return;
+
+  self->switches = *switches;
+
+  if (reload) {
+    g_signal_handlers_disconnect_by_func (self->store, store_changed_cb, self);
+    g_clear_object (&self->store);
+    self->store = switches->long_list ? demo_data_new_long_messages () : demo_data_new_messages ();
+    g_signal_connect_swapped (self->store, "items-changed", G_CALLBACK (store_changed_cb), self);
+    if (self->undo_toast)
+      adw_toast_dismiss (self->undo_toast);
+    g_array_set_size (self->deleted, 0);
+    self->arrived = 0;
+    gtk_adjustment_set_value (gtk_scrolled_window_get_vadjustment (self->scroller), 0);
+  }
+
+  rebuild (self);
+}
+
+/* ---- states ---- */
+
+static GtkWidget *
+find_context_bin (GtkWidget *widget)
+{
+  if (PRIEL_IS_CONTEXT_BIN (widget))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_context_bin (child);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
+static gboolean
+open_row_menu_cb (gpointer data)
+{
+  PrielDemoWindow *self = data;
+  GtkWidget       *row = gtk_widget_get_first_child (self->list);
+  GtkWidget       *bin;
+
+  for (int i = 0; row && i < 3; i++)
+    row = gtk_widget_get_next_sibling (row);
+  bin = row ? find_context_bin (row) : NULL;
+  if (bin)
+    priel_context_bin_popup (PRIEL_CONTEXT_BIN (bin));
+  g_object_unref (self);
+
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean
+preferences_idle_cb (gpointer data)
+{
+  PrielDemoWindow *self = data;
+
+  priel_demo_window_show_preferences (self);
+  g_object_unref (self);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+apply_state (PrielDemoWindow *self,
+             const char      *state)
+{
+  if (!state || g_strcmp0 (state, "rest") == 0)
+    return;
+
+  if (g_strcmp0 (state, "scrolled") == 0) {
+    scroll_later (self, 0, 499);
+  } else if (g_strcmp0 (state, "deleted") == 0) {
+    delete_at (self, 3);
+  } else if (g_strcmp0 (state, "empty") == 0) {
+    g_list_store_remove_all (self->store);
+  } else if (g_strcmp0 (state, "refreshing") == 0) {
+    set_refreshing (self, TRUE);
+    /* Held: the timer never runs out. */
+    g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+    g_signal_handlers_disconnect_by_func (self->refresh_view, refreshing_changed_cb, self);
+    g_signal_handlers_disconnect_by_func (self->refresh_view, refresh_started_cb, self);
+  } else if (g_strcmp0 (state, "refreshed") == 0) {
+    g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+    refresh_done_cb (self);
+  } else if (g_strcmp0 (state, "pushed") == 0) {
+    open_message (self, 3);
+  } else if (g_strcmp0 (state, "open") == 0) {
+    adw_bottom_sheet_set_open (self->sheet, TRUE);
+  } else if (g_strcmp0 (state, "menu-open") == 0) {
+    g_timeout_add (800, open_row_menu_cb, g_object_ref (self));
+  } else if (g_strcmp0 (state, "preferences") == 0) {
+    g_idle_add (preferences_idle_cb, g_object_ref (self));
+  }
+}
+
+/* ---- the window ---- */
+
 static void
 priel_demo_window_dispose (GObject *object)
 {
   PrielDemoWindow *self = PRIEL_DEMO_WINDOW (object);
 
+  g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+  if (self->message_title)
+    g_object_weak_unref (G_OBJECT (self->message_title), message_title_gone, self);
+  self->message_title = NULL;
+  if (self->store)
+    g_signal_handlers_disconnect_by_func (self->store, store_changed_cb, self);
+  if (self->undo_toast)
+    g_signal_handlers_disconnect_by_func (self->undo_toast, toast_dismissed_cb, self);
+  self->undo_toast = NULL;
+  g_clear_object (&self->store);
+  g_clear_object (&self->empty_page);
+  g_clear_object (&self->scroller);
+  g_clear_pointer (&self->deleted, g_array_unref);
   g_clear_pointer (&self->probe, priel_probe_free);
   g_clear_pointer (&self->recording_path, g_free);
 
@@ -277,50 +1054,68 @@ priel_demo_window_class_init (PrielDemoWindowClass *klass)
 
   gtk_widget_class_set_template_from_resource (widget_class,
                                                "/eu/jumplink/PrielDemo/priel-demo-window.ui");
-  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, split_view);
-  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, stack);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, nav);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, sheet);
   gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, toast_overlay);
-  gtk_widget_class_bind_template_callback (widget_class, sidebar_activated_cb);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, body);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, window_title);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, refresh_button);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, priel_group);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, try_swipe);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, try_pull);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, try_press);
 }
 
 static void
 priel_demo_window_init (PrielDemoWindow *self)
 {
-  g_autoptr (GSimpleAction) probe = g_simple_action_new_stateful ("probe", NULL,
-                                                                  g_variant_new_boolean (FALSE));
-  g_autoptr (GSimpleAction) show_recording = g_simple_action_new ("show-recording", NULL);
+  static const GActionEntry entries[] = {
+    { .name = "probe", .state = "false", .activate = probe_activate_cb },
+    { .name = "show-recording", .activate = show_recording_cb },
+    { .name = "refresh", .activate = refresh_activate_cb },
+    { .name = "delete", .parameter_type = "u", .activate = delete_activate_cb },
+    { .name = "delete-focused", .activate = delete_focused_cb },
+    { .name = "undo", .activate = undo_activate_cb },
+    { .name = "toast", .parameter_type = "s", .activate = toast_activate_cb },
+  };
+  g_autoptr (GSimpleAction) things = NULL;
+  g_autoptr (GtkWidget) button = NULL;
 
   gtk_widget_init_template (GTK_WIDGET (self));
 
-  for (guint i = 0; i < G_N_ELEMENTS (scene_infos); i++) {
-    const SceneInfo  *info = &scene_infos[i];
-    GtkWidget        *scene = priel_demo_scene_new (_ (info->title));
-    AdwViewStackPage *page = adw_view_stack_add_titled (self->stack, scene, info->name,
-                                                        _ (info->title));
+  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, FALSE, FALSE };
+  self->deleted = g_array_new (FALSE, TRUE, sizeof (Deleted));
+  g_array_set_clear_func (self->deleted, deleted_clear);
 
-    if (info->starts_section) {
-      adw_view_stack_page_set_starts_section (page, TRUE);
-      adw_view_stack_page_set_section_title (page, _ ("Platform"));
-    }
-    if (info->number == 2)
-      priel_demo_scene_add_swipe_actions (PRIEL_DEMO_SCENE (scene));
-    if (info->number == 3)
-      priel_demo_scene_add_refresh (PRIEL_DEMO_SCENE (scene));
-    if (info->number == 6)
-      priel_demo_scene_add_context_menu (PRIEL_DEMO_SCENE (scene));
-  }
+  g_action_map_add_action_entries (G_ACTION_MAP (self), entries, G_N_ELEMENTS (entries), self);
+  self->refresh_action = G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (self), "refresh"));
+  self->undo_action = G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (self), "undo"));
+  g_simple_action_set_enabled (self->undo_action, FALSE);
+
+  things = g_object_ref_sink (G_SIMPLE_ACTION (g_property_action_new ("things-to-try", self->sheet, "open")));
+  g_action_map_add_action (G_ACTION_MAP (self), G_ACTION (things));
+
+  self->store = demo_data_new_messages ();
+  g_signal_connect_swapped (self->store, "items-changed", G_CALLBACK (store_changed_cb), self);
+
+  self->scroller = g_object_ref_sink (GTK_SCROLLED_WINDOW (gtk_scrolled_window_new ()));
+  gtk_scrolled_window_set_policy (self->scroller, GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_widget_set_vexpand (GTK_WIDGET (self->scroller), TRUE);
+
+  button = g_object_ref_sink (gtk_button_new_with_label (_ ("Restore Messages")));
+  gtk_widget_add_css_class (button, "pill");
+  gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
+  g_signal_connect_swapped (button, "clicked", G_CALLBACK (restore_cb), self);
+  self->empty_page = g_object_ref_sink (adw_status_page_new ());
+  adw_status_page_set_icon_name (ADW_STATUS_PAGE (self->empty_page), "mail-read-symbolic");
+  adw_status_page_set_title (ADW_STATUS_PAGE (self->empty_page), _ ("No Messages"));
+  adw_status_page_set_child (ADW_STATUS_PAGE (self->empty_page), button);
 
   self->probe = priel_probe_new (GTK_WIDGET (self), probe_value_cb, self);
   priel_probe_set_release_func (self->probe, probe_release_cb, self);
   priel_probe_set_claim_func (self->probe, probe_claim_cb, self);
-  g_signal_connect (probe, "activate", G_CALLBACK (probe_activate_cb), self);
-  g_action_map_add_action (G_ACTION_MAP (self), G_ACTION (probe));
-  g_signal_connect (show_recording, "activate", G_CALLBACK (show_recording_cb), self);
-  g_action_map_add_action (G_ACTION_MAP (self), G_ACTION (show_recording));
 
-  self->toggle_sidebar = g_object_ref_sink (G_SIMPLE_ACTION (g_property_action_new ("toggle-sidebar", self->split_view, "show-sidebar")));
-  g_signal_connect_swapped (self->split_view, "notify::collapsed", G_CALLBACK (collapsed_changed_cb), self);
-  update_collapsed (self);
+  rebuild (self);
 }
 
 PrielDemoWindow *
@@ -328,21 +1123,12 @@ priel_demo_window_new (AdwApplication *app,
                        int             scene,
                        const char     *state)
 {
-  PrielDemoWindow *self = g_object_new (PRIEL_TYPE_DEMO_WINDOW, "application", app, NULL);
+  PrielDemoWindow  *self = g_object_new (PRIEL_TYPE_DEMO_WINDOW, "application", app, NULL);
+  PrielDemoSwitches sw;
 
-  for (guint i = 0; i < G_N_ELEMENTS (scene_infos); i++) {
-    if (scene_infos[i].number == scene)
-      adw_view_stack_set_visible_child_name (self->stack, scene_infos[i].name);
-  }
-
-  if (g_strcmp0 (state, "sidebar") == 0)
-    self->show_sidebar_when_collapsed = TRUE;
-
-  if (scene == 3 && (g_strcmp0 (state, "refreshing") == 0 || g_strcmp0 (state, "refreshed") == 0))
-    priel_demo_scene_set_refresh_state (PRIEL_DEMO_SCENE (adw_view_stack_get_child_by_name (self->stack, "pull-to-refresh")), state);
-
-  if (scene == 6 && g_strcmp0 (state, "menu-open") == 0)
-    priel_demo_scene_open_row_menu (PRIEL_DEMO_SCENE (adw_view_stack_get_child_by_name (self->stack, "context-menu")));
+  if (priel_demo_preset (scene, &sw))
+    priel_demo_window_set_switches (self, &sw);
+  apply_state (self, state);
 
   return self;
 }
