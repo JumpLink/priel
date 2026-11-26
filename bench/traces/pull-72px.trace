@@ -1,5 +1,6 @@
 # surface 360x740
 # intent pull down, released 72 px after the claim
+# axis vertical
 # expect-displacement 88
 # format t_ms x y [touch_id]
 0 180 200

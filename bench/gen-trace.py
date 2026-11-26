@@ -7,7 +7,7 @@
 #   bench/gen-trace.py DIR      write the whole corpus into DIR (bench/traces)
 #
 # Every trace is `t_ms x y [touch_id]` at 8 ms steps (a moving finger on a 120 Hz panel) with a
-# comment header: `surface`, `intent`, and for the boundary traces `expect-displacement` (px, along
+# comment header: `surface`, `intent`, an optional `axis vertical` (default: horizontal), and for the boundary traces `expect-displacement` (px, along
 # the drag axis) and `expect-velocity` (px/s at release, over the last 40 ms). The last sample of a
 # segment is placed exactly, so 71 px is 71 px and not 70.998.
 import os
@@ -35,8 +35,10 @@ def segment(t0, p0, p1, duration, tid=None, skip_first=False):
     return out, t0 + n * STEP
 
 
-def write(dirname, name, surface, intent, body, **expect):
+def write(dirname, name, surface, intent, body, axis=None, **expect):
     head = [f'# surface {surface}', f'# intent {intent}']
+    if axis:
+        head.append(f'# axis {axis}')
     head += [f'# expect-{k.replace("_", "-")} {fmt(v)}' for k, v in expect.items()]
     head.append('# format t_ms x y [touch_id]')
     with open(os.path.join(dirname, name + '.trace'), 'w', encoding='utf-8') as f:
@@ -97,12 +99,12 @@ def main():
     # finger travels 16 px more than the pull. Releases one pixel short of and at the arm distance.
     for px in (71, 72):
         body, _ = segment(0, (180, 200), (180, 200 + 16 + px), (16 + px) * 8)
-        write(d, f'pull-{px}px', S, f'pull down, released {px} px after the claim', body, displacement=16 + px)
+        write(d, f'pull-{px}px', S, f'pull down, released {px} px after the claim', body, axis='vertical', displacement=16 + px)
 
     # Released early: still moving, below the arm distance, so the handoff has a velocity to carry.
     body, _ = segment(0, (180, 200), (180, 266), 200)
     write(d, 'pull-release-early', S, 'pull down 50 px after the claim, lifted while moving', body,
-          displacement=66, velocity=66 / 0.2)
+          axis='vertical', displacement=66, velocity=66 / 0.2)
 
 
 main()

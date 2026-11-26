@@ -78,7 +78,7 @@ typedef struct
 {
   GArray  *samples; /* touch id 0 only */
   double   expect_displacement, expect_velocity;
-  gboolean has_displacement, has_velocity;
+  gboolean has_displacement, has_velocity, vertical;
 } Trace;
 
 static Trace *
@@ -96,7 +96,9 @@ load_trace (const char *path)
     char **f;
 
     g_strstrip (*l);
-    if (g_str_has_prefix (*l, "# expect-displacement ")) {
+    if (g_str_has_prefix (*l, "# axis vertical")) {
+      trace->vertical = TRUE;
+    } else if (g_str_has_prefix (*l, "# expect-displacement ")) {
       trace->expect_displacement = g_ascii_strtod (*l + 22, NULL);
       trace->has_displacement = TRUE;
     } else if (g_str_has_prefix (*l, "# expect-velocity ")) {
@@ -164,7 +166,7 @@ test_corpus (void)
       continue;
     path = g_build_filename (TRACE_DIR, name, NULL);
     trace = load_trace (path);
-    t = make_tracker (GTK_ORIENTATION_HORIZONTAL, &seen);
+    t = make_tracker (trace->vertical ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, &seen);
     play (t, trace, NULL);
     g_test_message ("%s: begins=%u ends=%u offset=%.2f velocity=%.1f", name, seen.begins, seen.ends,
                     seen.end_offset, seen.end_velocity);

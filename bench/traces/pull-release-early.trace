@@ -1,5 +1,6 @@
 # surface 360x740
 # intent pull down 50 px after the claim, lifted while moving
+# axis vertical
 # expect-displacement 66
 # expect-velocity 330
 # format t_ms x y [touch_id]

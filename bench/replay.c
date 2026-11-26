@@ -38,7 +38,7 @@ main (int    argc,
   FILE      *f;
   char       line[256];
   size_t     n = 0, i;
-  int        have_disp = 0, have_vel = 0, first_id = -1;
+  int        have_disp = 0, have_vel = 0, first_id = -1, vertical = 0;
   double     want_disp = 0, want_vel = 0, disp, vel = 0;
   double     intervals[MAX_SAMPLES];
   size_t     ni = 0, last = 0;
@@ -60,7 +60,9 @@ main (int    argc,
     int    k;
 
     if (line[0] == '#') {
-      if (sscanf (line, "# expect-displacement %lf", &want_disp) == 1)
+      if (strncmp (line, "# axis vertical", 15) == 0)
+        vertical = 1;
+      else if (sscanf (line, "# expect-displacement %lf", &want_disp) == 1)
         have_disp = 1;
       else if (sscanf (line, "# expect-velocity %lf", &want_vel) == 1)
         have_vel = 1;
@@ -99,12 +101,12 @@ main (int    argc,
       prev_t = samples[i].t;
       last = i;
     }
-    disp = samples[last].x - samples[first].x;
+    disp = vertical ? samples[last].y - samples[first].y : samples[last].x - samples[first].x;
     for (i = last; i-- > first;) {
       if (samples[i].id != first_id)
         continue;
       if (samples[last].t - samples[i].t >= VELOCITY_WINDOW_MS - 1e-9) {
-        vel = (samples[last].x - samples[i].x) / ((samples[last].t - samples[i].t) / 1000.0);
+        vel = (vertical ? samples[last].y - samples[i].y : samples[last].x - samples[i].x) / ((samples[last].t - samples[i].t) / 1000.0);
         break;
       }
     }
