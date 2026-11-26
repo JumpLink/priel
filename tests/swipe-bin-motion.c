@@ -142,6 +142,8 @@ test_m10_catch_keeps_position (void)
     int              before, after;
 
     priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_START, 120, FALSE, 0);
+    /* A held offset is drawn by the next frame; claim against the row the eye has seen. */
+    spin (100);
     priel_swipe_bin_release (f.bin, -100);
     g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), ==, PRIEL_SWIPE_PHASE_CANCEL);
     spin (delays[i]);
