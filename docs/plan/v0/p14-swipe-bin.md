@@ -1,6 +1,6 @@
 # P14 — `PrielSwipeBin`
 
-Status: open
+Status: done 2026-11-26
 Executor: `paid-sonnet` · Needs: P06, P09, P12, P13 · Unblocks: P15
 
 **Goal.** v0 block 3, the widget Curlew's conversation list will use.
