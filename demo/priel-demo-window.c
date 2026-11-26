@@ -8,6 +8,7 @@
 #include "data/demo-data.h"
 #include "demo-message-list.h"
 #include "priel-probe.h"
+#include "priel-demo-states.h"
 
 #include <glib/gi18n.h>
 #include <math.h>
@@ -78,11 +79,12 @@ typedef enum {
   NEEDS_LONG_LIST,
   NEEDS_PULL,
   NEEDS_CONTEXT,
+  NEEDS_SWIPE,
 } Needs;
 
-/* The states that the public API can reach. `end-below`, `end-armed`, `start-armed`, `pulling`,
- * `armed` and `swiping-back` hold a widget at a distance, which only the private test seam does,
- * and the demo links the public library only: docs/design/demo.md leaves that open. */
+/* The states of docs/design/demo.md. The ones that hold a widget at a distance are set by
+ * priel-demo-states.c through the library's private seam. `swiping-back` has no route: the
+ * navigation view is stock and has no hold. */
 static const struct
 {
   const char *name;
@@ -90,6 +92,11 @@ static const struct
 } states[] = {
   { "rest", NEEDS_NOTHING },
   { "scrolled", NEEDS_LONG_LIST },
+  { "end-below", NEEDS_SWIPE },
+  { "end-armed", NEEDS_SWIPE },
+  { "start-armed", NEEDS_SWIPE },
+  { "pulling", NEEDS_PULL },
+  { "armed", NEEDS_PULL },
   { "deleted", NEEDS_NOTHING },
   { "empty", NEEDS_NOTHING },
   { "refreshing", NEEDS_PULL },
@@ -145,6 +152,8 @@ priel_demo_state_possible (int         preset,
       return sw.pull;
     case NEEDS_CONTEXT:
       return sw.context;
+    case NEEDS_SWIPE:
+      return sw.swipe;
     default:
       return TRUE;
     }
@@ -992,7 +1001,9 @@ apply_state (PrielDemoWindow *self,
   if (!state || g_strcmp0 (state, "rest") == 0)
     return;
 
-  if (g_strcmp0 (state, "scrolled") == 0) {
+  if (priel_demo_states_apply (GTK_WIDGET (self), state)) {
+    /* held at a distance by the private seam */
+  } else if (g_strcmp0 (state, "scrolled") == 0) {
     scroll_later (self, 0, 499);
   } else if (g_strcmp0 (state, "deleted") == 0) {
     delete_at (self, 3);

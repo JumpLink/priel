@@ -9,19 +9,24 @@ demo_c_args = [ '-DGETTEXT_PACKAGE="priel"' ]
 demo_inc = include_directories('.', 'data')
 
 # The data set and the message row, the demo's one list.
+# The states of docs/design/demo.md hold a widget at a distance, which only the private seam does.
+# So the demo links the internal static library instead of the shared one, never both, and the
+# installed library gains no symbol.
+demo_priel_dep = libpriel_internal_dep
+
 demo_common = static_library('demo-common',
   'demo-message.c',
   'demo-message-list.c',
   'data/demo-data.c',
   c_args: demo_c_args,
-  dependencies: [ gtk_dep, adw_dep, libpriel_dep ],
-  include_directories: demo_inc,
+  dependencies: [ gtk_dep, adw_dep, demo_priel_dep ],
+  include_directories: [ demo_inc, priel_inc, ebb_inc ],
 )
 
 demo_common_dep = declare_dependency(
   link_with: demo_common,
-  dependencies: [ gtk_dep, adw_dep, libpriel_dep ],
-  include_directories: demo_inc,
+  dependencies: [ gtk_dep, adw_dep, demo_priel_dep ],
+  include_directories: [ demo_inc, priel_inc, ebb_inc ],
 )
 
 desktop_file = i18n.merge_file(
@@ -57,21 +62,21 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
-demo_window_sources = files('priel-demo-window.c', 'priel-probe.c')
+demo_window_sources = files('priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
 
 executable('priel-demo',
   'main.c',
   demo_window_sources,
   demo_resources,
   c_args: demo_c_args,
-  dependencies: [ demo_common_dep, libpriel_dep, m_dep ],
-  include_directories: demo_inc,
+  dependencies: [ demo_common_dep, m_dep ],
+  include_directories: [ demo_inc, priel_inc, ebb_inc ],
   install: true,
 )
 
 # The presets and the touches of the demo window (docs/plan/v0/p22-gallery.md): the tests build
 # the demo's window from its own sources, against the internal library as every test does.
-demo_test_deps = [ demo_common_dep, libpriel_internal_dep, m_dep ]
+demo_test_deps = [ demo_common_dep, m_dep ]
 demo_test_inc = [ demo_inc, priel_inc, ebb_inc, include_directories('../tests') ]
 test('demo presets',
   executable('test-demo-presets',

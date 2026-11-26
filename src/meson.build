@@ -75,8 +75,8 @@ libpriel_dep = declare_dependency(
 )
 
 # The same sources as a static library, so tests can reach *-private.h and
-# symbols the shared library keeps hidden.
-if get_option('tests')
+# symbols the shared library keeps hidden. The demo links it for its states.
+if get_option('tests') or get_option('examples')
   libpriel_internal = static_library(
     'priel-' + apiversion + '-internal',
     priel_sources,
