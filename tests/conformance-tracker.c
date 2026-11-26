@@ -18,6 +18,7 @@
 #include "ebb-decision.h"
 #include "ebb-swipe-tracker-private.h"
 #include "priel-adwaita-preset.h"
+#include "priel-test-log.h"
 
 #define MAX_UPDATES 1024
 
@@ -364,6 +365,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   /* Every trace reports, not only the first that disagrees; the test still fails. */
   g_test_set_nonfatal_assertions ();
   adw_init ();

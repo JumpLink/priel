@@ -13,6 +13,7 @@
 
 #include "priel-announce-private.h"
 #include "priel-swipe-bin-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -275,6 +276,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/a11y-swipe-bin/role", test_role);
   g_test_add_func ("/a11y-swipe-bin/menu", test_menu);

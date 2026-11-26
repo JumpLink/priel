@@ -11,6 +11,7 @@
 #include <priel.h>
 
 #include "priel-refresh-view-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -215,6 +216,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/refresh-view/pull-72-refreshes-once", test_pull_72_refreshes_once);
   g_test_add_func ("/refresh-view/pull-71-does-not", test_pull_71_does_not);

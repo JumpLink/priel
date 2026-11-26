@@ -11,6 +11,7 @@
 #include <priel.h>
 
 #include "priel-context-bin-private.h"
+#include "priel-test-log.h"
 
 #define BTN_RIGHT "273"
 #define KEY_MENU "0xff67"
@@ -602,22 +603,13 @@ test_model_changes (void)
   scene_free (s);
 }
 
-static gboolean
-on_fatal_log (const char         *domain,
-              GLogLevelFlags      level,
-              const char *message G_GNUC_UNUSED,
-              gpointer data       G_GNUC_UNUSED)
-{
-  return !(g_strcmp0 (domain, "Gdk") == 0 && (level & G_LOG_LEVEL_WARNING));
-}
-
 int
 main (int   argc,
       char *argv[])
 {
   g_setenv ("GTK_A11Y", "test", TRUE);
   g_test_init (&argc, &argv, NULL);
-  g_test_log_set_fatal_handler (on_fatal_log, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/context-bin/inputs", test_inputs);
   g_test_add_func ("/context-bin/scroll-opens-nothing", test_scroll);

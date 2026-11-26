@@ -13,6 +13,7 @@
 
 #include "ebb-haptics.h"
 #include "priel-refresh-view-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -434,6 +435,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/refresh-view-motion/vectors", test_vectors);
   g_test_add_func ("/refresh-view-motion/m1-m4-pull-follows", test_m1_m2_m3_m4_pull_follows);

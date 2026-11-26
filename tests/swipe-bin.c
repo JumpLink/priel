@@ -12,6 +12,7 @@
 #include <priel.h>
 
 #include "priel-swipe-bin-private.h"
+#include "priel-test-log.h"
 
 #define ROWS 30
 /* The traces claim at 16 px (gtk-dnd-drag-threshold) and the offset counts from the claim. */
@@ -287,6 +288,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/swipe-bin/slow-drag-past-arm-commits", test_slow_drag_past_arm_commits);
   g_test_add_func ("/swipe-bin/flick-commits-before-arm", test_flick_commits_before_arm);

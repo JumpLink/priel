@@ -16,6 +16,7 @@
 
 #include <adwaita.h>
 #include <glib/gstdio.h>
+#include "priel-test-log.h"
 
 #define BTN_RIGHT "273"
 #define KEY_MENU "0xff67"
@@ -730,17 +731,6 @@ show (gboolean reduced)
   return 0;
 }
 
-/* The headless compositor now and then presents a frame twice; GDK warns, and a warning is fatal
- * under GTest. It says nothing about the widget. */
-static gboolean
-on_fatal_log (const char         *domain,
-              GLogLevelFlags      level,
-              const char *message G_GNUC_UNUSED,
-              gpointer data       G_GNUC_UNUSED)
-{
-  return !(g_strcmp0 (domain, "Gdk") == 0 && (level & G_LOG_LEVEL_WARNING));
-}
-
 int
 main (int   argc,
       char *argv[])
@@ -753,9 +743,9 @@ main (int   argc,
   /* dev/headless-run turns accessibility off; requirement 11 reads it through the test backend. */
   g_setenv ("GTK_A11Y", "test", TRUE);
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   /* A gap fails with exit status 1 and its message, not with a core dump. */
   g_test_set_nonfatal_assertions ();
-  g_test_log_set_fatal_handler (on_fatal_log, NULL);
   adw_init ();
   g_test_add_func ("/popover-bin/01-inputs/secondary-click", test_secondary_click);
   g_test_add_func ("/popover-bin/01-inputs/long-press", test_long_press);

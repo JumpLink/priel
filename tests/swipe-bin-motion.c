@@ -13,6 +13,7 @@
 
 #include "ebb-haptics.h"
 #include "priel-swipe-bin-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -343,6 +344,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/swipe-bin-motion/m1-m3-follows", test_m1_m2_m3_follows);
   g_test_add_func ("/swipe-bin-motion/m4-cancel", test_m4_cancel);

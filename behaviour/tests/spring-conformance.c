@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "ebb-spring.h"
+#include "../../tests/priel-test-log.h"
 
 static void
 noop (G_GNUC_UNUSED double   value,
@@ -89,6 +90,7 @@ main (int   argc,
       char *argv[])
 {
   gtk_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/ebb/spring/conformance-adw", test_conformance);
   return g_test_run ();

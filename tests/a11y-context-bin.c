@@ -11,6 +11,7 @@
 #include <priel.h>
 
 #include "priel-context-bin-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -150,6 +151,7 @@ main (int   argc,
 {
   g_setenv ("GTK_A11Y", "test", TRUE);
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/a11y-context-bin/role", test_role);
   g_test_add_func ("/a11y-context-bin/row-has-popup", test_row_has_popup);

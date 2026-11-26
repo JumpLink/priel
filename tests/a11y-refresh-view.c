@@ -13,6 +13,7 @@
 
 #include "priel-announce-private.h"
 #include "priel-refresh-view-private.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -274,6 +275,7 @@ main (int   argc,
 {
   g_setenv ("GTK_A11Y", "test", TRUE);
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/a11y/refresh-view/busy-both-ways", test_busy_both_ways);
   g_test_add_func ("/a11y/refresh-view/pull-announces", test_pull_announces);
