@@ -1,6 +1,7 @@
 # P26 — Priel inside Curlew's builds
 
-Status: open — **two decisions from Pascal first**
+Status: open — both decisions taken in
+[0004](../../decisions/0004-curlew-distribution.md): Priel goes public, v0 is Linux only
 Executor: `paid-sonnet` · Needs: P16, P23, P31 (and P33 if P31 said go) · Unblocks: P27
 
 **Goal.** Curlew can import `gi://Priel?version=0` on every platform it ships for, before a line
@@ -12,7 +13,8 @@ under their own `AGENTS.md` and gates. Read Curlew's `AGENTS.md` first.
 **Pascal, 2026-11-24, on point 2:** v0 is Linux only. Curlew uses Priel only in its Linux build and
 is tested only there; Windows and macOS keep their current path until the verdict (P29). If the
 verdict is positive, Priel moves to those platforms through gjsify. "v0 done" means done on
-Linux. Point 1 (private vs public) is still open.
+Linux. **Pascal, 2026-11-26, on point 1:** Priel becomes public; the name check is done and
+recorded in 0004.
 
 1. **Priel is private, Curlew is public.** A public Flatpak manifest cannot fetch a private
    module. Either Priel becomes public before this phase (then run the name collision check the
