@@ -47,7 +47,7 @@ AdwApplicationWindow
 | List width | `AdwClampScrollable` at its defaults (600sp, tightening from 400sp) | The HIG asks for clamped content. Unclamped, a row in the default window is 1000 px wide: sender and time sit 900 px apart, and the swipe threshold of 35 % is a drag of 350 px. *Measured* list width: 360 px at compact, 592 px at medium, 600 px at wide. At 200 % text 360, 800 and 968 px |
 | Toasts | one `AdwToastOverlay` on the root page, its `margin-bottom` bound to `AdwBottomSheet:bottom-bar-height` | libadwaita's demo binds the same property (`adw-demo-page-bottom-sheets.ui:20`). *Measured:* a toast ends 24 px above the bar |
 | Page transition | `AdwNavigationView`'s own | No motion of our own in the shell |
-| Start | the list at rest with all three widgets, the twelve messages | What a person gets is what the first screenshot shows |
+| Start | the list at rest with all three widgets and 1,000 messages, rows 1 to 12 the data set | What a person gets is what the first screenshot shows |
 
 **Why the list can sit in a navigation view.** The first version avoided every navigation ancestor.
 Its shell was an overlay split view, because a collapsed `AdwNavigationSplitView` would have made
@@ -227,7 +227,7 @@ Accessible name of a row: `GtkListItem:accessible-label` is "%s, %s" with sender
 unread row also gets `accessible-description` "Unread", German "Ungelesen", because bold type alone
 is state that can only be seen.
 
-Nothing is saved. Every start begins with the twelve messages and every switch in Preferences at
+Nothing is saved. Every start begins with the 1,000 messages and every switch in Preferences at
 its default.
 
 ## Content
@@ -277,6 +277,9 @@ The avatar takes its colour and initials from the sender, so the German list has
 That is `AdwAvatar`'s behaviour and stays.
 
 ### The long list
+
+Pascal, 2026-11-26: the app starts with every feature on, so Long List is on by default and preset 0
+holds the thousand rows. Drag with Mouse and Reduced Motion stay at Adwaita's defaults.
 
 With Long List on, the list has 1,000 rows. Rows 1 to 12 are the data set. Row 13 and every later
 row repeats the data set in order, as read, with a date that goes back one day per row from 10 Nov
@@ -523,7 +526,7 @@ page, two groups, six `AdwSwitchRow`. Only settings that change what the list do
 | Priel | Swipe Actions | Wischaktionen | | | on |
 | | Pull to Refresh | Zum Aktualisieren ziehen | | | on |
 | | Context Menu | Kontextmenü | Also the pointer and keyboard path to the swipe actions | Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur | on |
-| Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | off |
+| Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | on |
 | | Drag with Mouse | Mit der Maus ziehen | Lets a mouse do what a finger does on swipe actions and pull to refresh | Lässt eine Maus bei Wischaktionen und beim Ziehen zum Aktualisieren tun, was ein Finger tut | off |
 | | Reduced Motion | Reduzierte Bewegung | Follows the system until changed here | Folgt dem System, bis es hier geändert wird | the system's |
 
@@ -572,7 +575,7 @@ Preferences, and the dialog shows a preset's switches as they are.
 
 | `--scene` | Name in `dev/screenshot.sh` | Swipe Actions | Pull to Refresh | Context Menu | Long List | Is |
 |---|---|---|---|---|---|---|
-| 0, the default | `home` | on | on | on | off | the app as it starts |
+| 0, the default | `home` | on | on | on | on | the app as it starts, every feature on |
 | 1 | `long-list` | off | off | off | on | stock: the former scene 1 |
 | 2 | `swipe-actions` | on | off | on | off | the former scene 2, which had the menu too |
 | 3 | `pull-to-refresh` | off | on | off | off | the former scene 3 |
