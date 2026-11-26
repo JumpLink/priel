@@ -179,6 +179,23 @@ test_menu (void)
 }
 
 static void
+test_menu_action_names (void)
+{
+  Fixture     f;
+  GMenuModel *m;
+
+  fixture_init (&f);
+  m = priel_swipe_bin_get_menu_model (f.bin);
+  for (int i = 0; i < 2; i++) {
+    g_autofree char *action = NULL;
+
+    g_assert_true (g_menu_model_get_item_attribute (m, i, G_MENU_ATTRIBUTE_ACTION, "s", &action));
+    g_assert_cmpstr (action, ==, i == 0 ? "test.start" : "test.end");
+  }
+  fixture_done (&f);
+}
+
+static void
 test_widget_actions (void)
 {
   Fixture f;
@@ -266,8 +283,77 @@ test_icon_large_text (void)
   g_assert_cmpfloat_with_epsilon (r.size.width, 16, 0.5);
   g_assert_cmpfloat_with_epsilon (r.size.height, 16, 0.5);
   g_assert_cmpfloat_with_epsilon (r.origin.y + r.size.height / 2, gtk_widget_get_height (GTK_WIDGET (f.bin)) / 2.0, 1.0);
+  g_assert_cmpfloat (r.origin.y, >=, 0);
+  g_assert_cmpfloat (r.origin.y + r.size.height, <=, gtk_widget_get_height (GTK_WIDGET (f.bin)));
   priel_swipe_bin_cancel (f.bin);
   settle (&f);
+  fixture_done (&f);
+}
+
+static void
+test_rtl (void)
+{
+  Fixture         f;
+  graphene_rect_t r;
+  GtkWidget      *image;
+  int             width;
+
+  gtk_widget_set_default_direction (GTK_TEXT_DIR_RTL);
+  fixture_init (&f);
+  width = gtk_widget_get_width (GTK_WIDGET (f.bin));
+  priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_START, 100, FALSE, 0);
+  spin (100);
+  image = priel_swipe_bin_get_strip_image (f.bin);
+  g_assert_true (gtk_widget_compute_bounds (image, GTK_WIDGET (f.bin), &r));
+  /* the start side is the right edge, the icon 14 px in from it */
+  g_assert_cmpfloat_with_epsilon (r.origin.x + r.size.width, width - 14, 1.0);
+  priel_swipe_bin_cancel (f.bin);
+  settle (&f);
+
+  priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_END, 100, FALSE, 0);
+  spin (100);
+  image = priel_swipe_bin_get_strip_image (f.bin);
+  g_assert_true (gtk_widget_compute_bounds (image, GTK_WIDGET (f.bin), &r));
+  g_assert_cmpfloat_with_epsilon (r.origin.x, 14, 1.0);
+  priel_swipe_bin_cancel (f.bin);
+  settle (&f);
+  g_assert_cmpint (gtk_accessible_get_accessible_role (GTK_ACCESSIBLE (f.bin)), ==, GTK_ACCESSIBLE_ROLE_GROUP);
+  fixture_done (&f);
+  gtk_widget_set_default_direction (GTK_TEXT_DIR_LTR);
+}
+
+static void
+test_animations_off (void)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", FALSE, NULL);
+  priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_END, 250, FALSE, 0);
+  priel_swipe_bin_release (f.bin, 800);
+  g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), ==, PRIEL_SWIPE_PHASE_REST);
+  g_assert_cmpuint (announced.count, ==, 1);
+  g_assert_cmpstr (announced.message, ==, "Delete");
+  g_assert_cmpuint (f.ended, ==, 1);
+  fixture_done (&f);
+}
+
+static void
+test_reduced_motion (void)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  g_object_set (gtk_settings_get_default (), "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_REDUCE, NULL);
+  priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_END, 250, FALSE, 0);
+  priel_swipe_bin_release (f.bin, 800);
+  /* the spring that continues the finger stays, the announcement waits for it */
+  g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), !=, PRIEL_SWIPE_PHASE_REST);
+  g_assert_cmpuint (announced.count, ==, 0);
+  settle (&f);
+  g_assert_cmpuint (announced.count, ==, 1);
+  g_assert_cmpstr (announced.message, ==, "Delete");
+  g_object_set (gtk_settings_get_default (), "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_NO_PREFERENCE, NULL);
   fixture_done (&f);
 }
 
@@ -280,10 +366,14 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/a11y-swipe-bin/role", test_role);
   g_test_add_func ("/a11y-swipe-bin/menu", test_menu);
+  g_test_add_func ("/a11y-swipe-bin/menu-action-names", test_menu_action_names);
   g_test_add_func ("/a11y-swipe-bin/widget-actions", test_widget_actions);
   g_test_add_func ("/a11y-swipe-bin/announce-commit-back", test_announce_commit_back);
   g_test_add_func ("/a11y-swipe-bin/announce-dismiss", test_announce_dismiss);
   g_test_add_func ("/a11y-swipe-bin/silent-cancel-and-activation", test_silent_cancel_and_activation);
   g_test_add_func ("/a11y-swipe-bin/icon-large-text", test_icon_large_text);
+  g_test_add_func ("/a11y-swipe-bin/rtl", test_rtl);
+  g_test_add_func ("/a11y-swipe-bin/animations-off", test_animations_off);
+  g_test_add_func ("/a11y-swipe-bin/reduced-motion", test_reduced_motion);
   return g_test_run ();
 }
