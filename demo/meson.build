@@ -57,15 +57,50 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
+demo_window_sources = files('priel-demo-window.c', 'priel-probe.c')
+
 executable('priel-demo',
   'main.c',
-  'priel-demo-window.c',
-  'priel-probe.c',
+  demo_window_sources,
   demo_resources,
   c_args: demo_c_args,
   dependencies: [ demo_common_dep, libpriel_dep, m_dep ],
   include_directories: demo_inc,
   install: true,
 )
+
+# The presets and the touches of the demo window (docs/plan/v0/p22-gallery.md): the tests build
+# the demo's window from its own sources, against the internal library as every test does.
+demo_test_deps = [ demo_common_dep, libpriel_internal_dep, m_dep ]
+demo_test_inc = [ demo_inc, priel_inc, ebb_inc, include_directories('../tests') ]
+test('demo presets',
+  executable('test-demo-presets',
+    '../tests/demo-presets.c',
+    demo_window_sources,
+    demo_resources,
+    c_args: demo_c_args,
+    dependencies: demo_test_deps,
+    include_directories: demo_test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+inject = find_program('../bench/inject', required: false)
+if inject.found() and find_program('python3').found()
+  test('demo touches',
+    executable('test-demo-touches',
+      '../tests/demo-touches.c',
+      demo_window_sources,
+      demo_resources,
+      c_args: demo_c_args + [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+      dependencies: demo_test_deps,
+      include_directories: demo_test_inc,
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
 
 subdir('prototypes')
