@@ -51,6 +51,21 @@ def load(path):
 
 def metrics(rows):
     m = {'frames': [float(len(rows))]}
+    # A touch moves on one axis: the one it travelled further on. The scroll scenes move on y, a
+    # swipe on x; the widget's value moves against the finger in both.
+    start = None
+    for i, r in enumerate(rows):
+        if r['event'] == 'begin':
+            start = i
+        if start is not None and r['event'] in ('end', 'cancel'):
+            seg = [q for q in rows[start:i + 1] if q['x'] is not None and q['y'] is not None]
+            dx = abs(seg[-1]['x'] - seg[0]['x']) if seg else 0
+            dy = abs(seg[-1]['y'] - seg[0]['y']) if seg else 0
+            for q in rows[start:i + 1]:
+                q['p'] = q['x'] if dx > dy else q['y']
+            start = None
+    for r in rows:
+        r.setdefault('p', r['y'])
     m['frame_interval'] = [b['t'] - a['t'] for a, b in zip(rows, rows[1:])]
     m['touch_to_present'] = [r['present'] - r['event_ms'] for r in rows
                              if r['present'] and r['event_ms'] is not None]
@@ -72,7 +87,7 @@ def metrics(rows):
                 start = next((x for x in reversed(touch) if end['t'] - x['t'] >= 100), touch[0])
                 fdt = end['t'] - start['t']
                 if fdt > 0:
-                    fv = (end['y'] - start['y']) / fdt * 1000.0
+                    fv = (end['p'] - start['p']) / fdt * 1000.0
                     if abs(fv) > 1e-6:
                         handoff.append(abs(r['handed'] / fv))
             elif last_move and i + 1 < len(rows):
@@ -80,15 +95,15 @@ def metrics(rows):
                 dt = a['t'] - b['t']
                 fdt = last_move[1]['t'] - last_move[0]['t']
                 if dt > 0 and fdt > 0 and a['value'] is not None and b['value'] is not None:
-                    fv = (last_move[1]['y'] - last_move[0]['y']) / fdt
+                    fv = (last_move[1]['p'] - last_move[0]['p']) / fdt
                     cv = (a['value'] - b['value']) / dt
                     if abs(fv) > 1e-6:
                         handoff.append(abs(cv / fv))
             last_move = None
             continue
-        if down and r['y'] is not None and prev and prev['y'] is not None \
+        if down and r['p'] is not None and prev and prev['p'] is not None \
                 and r['value'] is not None and prev['value'] is not None:
-            track.append(abs((r['value'] - prev['value']) + (r['y'] - prev['y'])))
+            track.append(abs((r['value'] - prev['value']) + (r['p'] - prev['p'])))
             last_move = (prev, r)
             touch.append(r)
         if down:
