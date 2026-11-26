@@ -178,3 +178,21 @@ foreach state : [ 'rest', 'uncovering', 'uncovering-boxed', 'pulling', 'armed', 
     )
   endforeach
 endforeach
+
+# PrielRefreshView on injected touch (plan P21): the arm distance, one pixel short, the list.
+if inject.found() and find_program('python3').found()
+  test('refresh view display',
+    executable('test-refresh-view',
+      'refresh-view.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
