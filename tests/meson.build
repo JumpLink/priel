@@ -100,6 +100,55 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# What a stock GtkPopoverBin does for a context menu on a row (plan P17,
+# docs/design/context-bin.md). One meson test per measurement; the ones marked as gaps are what
+# GTK does not do, and turn red the day it does.
+if inject.found() and find_program('python3').found()
+  popover_bin_audit = executable('popover-bin-audit',
+    'popover-bin-audit.c',
+    dependencies: test_deps,
+    c_args: [
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+    ],
+  )
+  popover_bin_met = [
+    '01-inputs/secondary-click',
+    '01-inputs/long-press',
+    '01-inputs/keyboard-focus-inside',
+    '02-movement-cancels',
+    '03-release/tap-activates',
+    '03-release/long-press-does-not',
+    '04-menu/at-press-point',
+    '04-menu/configured',
+    '05-keyboard-anchor/configured',
+    '05-keyboard-anchor/configured-rtl',
+    '10-back/alt-left-pops',
+    '10-back/back-key-pops',
+  ]
+  popover_bin_gaps = [
+    '01-inputs/keyboard-on-row',
+    '04-menu/no-arrow',
+    '04-menu/start-aligned',
+    '05-keyboard-anchor/stock',
+    '06-open-class-on-row',
+    '07-row-edge',
+    '08-setup-menu',
+    '09-haptic',
+    '10-back/alt-left-closes-menu',
+    '10-back/back-key-closes-menu',
+    '11-has-popup',
+  ]
+  foreach path : popover_bin_met + popover_bin_gaps
+    test('popover-bin audit: ' + path, popover_bin_audit,
+      args: [ '-p', '/popover-bin/' + path ],
+      suite: 'display',
+      timeout: 120,
+      is_parallel: false,
+      should_fail: popover_bin_gaps.contains(path),
+    )
+  endforeach
+endif
+
 # The demo's message row against a stock .rich-list: zero differing pixels (docs/design/demo.md).
 if get_option('examples')
   message_list_dir = meson.current_source_dir() / 'reftests' / 'message-list'
