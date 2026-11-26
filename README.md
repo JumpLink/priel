@@ -38,4 +38,4 @@ issue or a discussion and tell us where we are wrong.
 ## Status
 
 Early development. The v0 plan lives in [docs/plan/v0/](docs/plan/v0/README.md). The API is not
-stable yet.
+stable yet. Research notes with evidence live in [docs/research/](docs/research/README.md).
