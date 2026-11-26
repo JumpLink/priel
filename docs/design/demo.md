@@ -527,7 +527,7 @@ page, two groups, six `AdwSwitchRow`. Only settings that change what the list do
 | | Pull to Refresh | Zum Aktualisieren ziehen | | | on |
 | | Context Menu | Kontextmenü | Also the pointer and keyboard path to the swipe actions | Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur | on |
 | Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | on |
-| | Drag with Mouse | Mit der Maus ziehen | Lets a mouse do what a finger does on swipe actions and pull to refresh | Lässt eine Maus bei Wischaktionen und beim Ziehen zum Aktualisieren tun, was ein Finger tut | off |
+| | Drag with Mouse | Mit der Maus ziehen | Swipe rows and pull to refresh with the mouse. Scrolling the list stays touch and touchpad, as in GTK | Zeilen wischen und zum Aktualisieren ziehen mit der Maus. Die Liste scrollt weiter mit Touch und Touchpad, wie in GTK | off |
 | | Reduced Motion | Reduzierte Bewegung | Follows the system until changed here | Folgt dem System, bis es hier geändert wird | the system's |
 
 The Priel group has a description: "Switched off, a widget is taken out of the list. With all
