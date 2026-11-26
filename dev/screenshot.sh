@@ -2,12 +2,12 @@
 # SPDX-FileCopyrightText: 2026 Pascal Garber
 # SPDX-License-Identifier: MIT
 #
-# screenshot.sh <scene|all> <out> [demo switches...]
+# screenshot.sh <scene|all|list> <out> [demo switches...]
 #
 # One demo window with its shadow on a transparent ground, via headless-run --window-shot on a
 # monitor of 2560x1720 at scale 2 (docs/design/demo.md, Screenshots). The script owns its monitor,
 # so it works from inside another headless-run session too. <scene> is a name or number from the
-# list below; `all` writes <out>/<name>.png. PRIEL_BUILD picks the build directory (default build).
+# list below; `all` writes <out>/<name>.png, `list` the five metainfo shots into <out>. PRIEL_BUILD picks the build directory (default build).
 # Extra switches (--state, --size, --text-scale, ...) go to priel-demo. LANG decides the language.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -17,8 +17,9 @@ WHAT=$1 OUT=$2; shift 2
 
 scene_number() {
   case "$1" in
-    scene-[1-6]) echo "${1#scene-}" ;;
-    home|swipe-actions|2) echo 2 ;;
+    scene-[0-6]) echo "${1#scene-}" ;;
+    home|0) echo 0 ;;
+    swipe-actions|2) echo 2 ;;
     pull-to-refresh|3) echo 3 ;;
     context-menu|6) echo 6 ;;
     long-list|1) echo 1 ;;
@@ -35,9 +36,19 @@ shot() { # shot <scene> <out.png> [switches...]
     "$BUILD/demo/priel-demo" --scene="$n" "$@"
 }
 
-if [ "$WHAT" = all ]; then
+if [ "$WHAT" = list ]; then
+  # The metainfo set of docs/design/demo.md, Screenshots: preset 0, default settings.
   mkdir -p "$OUT"
-  for s in long-list swipe-actions pull-to-refresh back-swipe bottom-sheet context-menu; do
+  export LANGUAGE=en
+  shot home "$OUT/1-swipe-actions.png" --state=end-armed --size=1000x700 "$@"
+  LANGUAGE=de shot home "$OUT/1-swipe-actions.de.png" --state=end-armed --size=1000x700 "$@"
+  shot home "$OUT/2-undo.png" --state=deleted --size=360x700 "$@"
+  shot home "$OUT/3-pull-to-refresh.png" --state=refreshing --size=360x700 "$@"
+  PRIEL_VARIANT=dark shot home "$OUT/4-context-menu.png" --state=menu-open --size=360x700 "$@"
+  shot home "$OUT/5-preferences.png" --state=preferences --size=800x600 "$@"
+elif [ "$WHAT" = all ]; then
+  mkdir -p "$OUT"
+  for s in home long-list swipe-actions pull-to-refresh back-swipe bottom-sheet context-menu; do
     shot "$s" "$OUT/$s.png" "$@"
   done
 else
