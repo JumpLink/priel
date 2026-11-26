@@ -50,7 +50,8 @@ way.
 
 - [x] Name collision check (above)
 - [ ] `README.md` ready for strangers: what Priel is, how to build and try the demo, licences
-- [ ] Logo, derived from the demo icon
+- [x] Logo: the demo icon itself, shown at the top of `README.md`. One drawing, not a second
+      file that could drift. GitHub's social preview needs a PNG upload by hand (optional)
 - [x] History sweep, 2026-11-26, all 151 commits on every branch: no credentials, keys or
       tokens, no private addresses or hostnames, no third-party data. Older commits mention the
       private werkstatt hub and once link to it; the link is dead for outsiders, nothing

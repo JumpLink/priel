@@ -135,7 +135,7 @@ Work outside the phases, done on the way:
   [demo.md](../../design/demo.md)). With *Drag with Mouse* on, a vertical press-drag scrolls the
   list instead of opening a row. Stock `GtkListView` opens the row; that is an upstream candidate.
 - **Going public**, decision [0004](../../decisions/0004-curlew-distribution.md): the name check,
-  the README and the history sweep are done. Open: the logo from the demo icon, the history
+  the README and the history sweep are done. Open: the history
   rewrite to the public commit email, and Pascal's go for the flip.
 
 **After v0:** carrying `@gjsify/adwaita-extended` into Priel is

@@ -1,3 +1,5 @@
+<img src="demo/icons/hicolor/scalable/apps/eu.jumplink.PrielDemo.svg" width="128" height="128" alt="">
+
 # Priel
 
 Touch-first widgets that carry Adwaita's ideas further, on GTK 4 and libadwaita.
@@ -59,7 +61,9 @@ runs, as on Phosh. Without it Priel stays silent and logs nothing.
 ## The name
 
 A *Priel* is a tidal channel in the Wadden Sea, the path the water takes when the tide goes out.
-The behaviour layer inside it is called *Ebb*.
+The behaviour layer inside it is called *Ebb*. The logo is the demo's app icon: a piece of
+mudflat with one Priel winding through it, drawn to the GNOME app icon guidelines in the GNOME
+palette.
 
 ## Contributing
 
