@@ -243,6 +243,24 @@ foreach state : [ 'rest', 'peek-start', 'peek-end', 'below-start', 'below-end', 
   endforeach
 endforeach
 
+# PrielSwipeBin on injected touch (plan P14): the arm distance, one pixel short, the list.
+if inject.found() and find_program('python3').found()
+  test('swipe bin display',
+    executable('test-swipe-bin',
+      'swipe-bin.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
+
 # PrielSwipeBin's motion table M1 to M16 through the test seam (plan P14).
 test('swipe bin motion',
   executable('test-swipe-bin-motion',

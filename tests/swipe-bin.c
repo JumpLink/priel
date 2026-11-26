@@ -1,0 +1,299 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* PrielSwipeBin in a list, fed by touch injected through the private compositor (bench/inject):
+ * the traces of docs/design/swipe-bin.md "The gesture". A slow drag past the arm distance
+ * commits, one pixel short cancels, a vertical drag scrolls the list, a drag towards a side
+ * without an action moves nothing. */
+
+#include <adwaita.h>
+#include <priel.h>
+
+#include "priel-swipe-bin-private.h"
+
+#define ROWS 30
+/* The traces claim at 16 px (gtk-dnd-drag-threshold) and the offset counts from the claim. */
+#define CLAIM 16
+#define ARM_360 126
+
+typedef struct
+{
+  GtkWidget     *window;
+  GtkWidget     *list;
+  GtkWidget     *scrolled;
+  GtkAdjustment *vadj;
+  PrielSwipeBin *bins[ROWS];
+  guint          started;
+  guint          ended;
+} Fixture;
+
+static void
+spin (guint ms)
+{
+  gint64 end = g_get_monotonic_time () + ms * 1000;
+
+  while (g_get_monotonic_time () < end)
+    g_main_context_iteration (NULL, FALSE), g_usleep (1000);
+}
+
+static void
+on_start (GSimpleAction *a G_GNUC_UNUSED, GVariant *p G_GNUC_UNUSED, gpointer data)
+{
+  ((Fixture *) data)->started++;
+}
+
+static void
+on_end (GSimpleAction *a G_GNUC_UNUSED, GVariant *p G_GNUC_UNUSED, gpointer data)
+{
+  ((Fixture *) data)->ended++;
+}
+
+static void
+fixture_init (Fixture *f,
+              gboolean has_start)
+{
+  GSimpleActionGroup *group = g_simple_action_group_new ();
+  GSimpleAction      *sa = g_simple_action_new ("start", NULL);
+  GSimpleAction      *ea = g_simple_action_new ("end", NULL);
+
+  memset (f, 0, sizeof *f);
+  g_object_set (gtk_settings_get_default (), "gtk-dnd-drag-threshold", CLAIM, "gtk-enable-animations", TRUE, NULL);
+  g_signal_connect (sa, "activate", G_CALLBACK (on_start), f);
+  g_signal_connect (ea, "activate", G_CALLBACK (on_end), f);
+  g_action_map_add_action (G_ACTION_MAP (group), G_ACTION (sa));
+  g_action_map_add_action (G_ACTION_MAP (group), G_ACTION (ea));
+  g_object_unref (sa);
+  g_object_unref (ea);
+
+  f->list = gtk_list_box_new ();
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (f->list), GTK_SELECTION_NONE);
+  gtk_widget_add_css_class (f->list, "flush-rows");
+  for (int i = 0; i < ROWS; i++) {
+    GtkWidget        *content = gtk_label_new ("Row");
+    PrielSwipeAction *start = g_object_new (PRIEL_TYPE_SWIPE_ACTION, "title", "Mark as Read",
+                                            "icon-name", "mail-read-symbolic", "action-name", "test.start", NULL);
+    PrielSwipeAction *end = g_object_new (PRIEL_TYPE_SWIPE_ACTION, "title", "Delete", "icon-name", "user-trash-symbolic",
+                                          "action-name", "test.end", "role", PRIEL_SWIPE_ROLE_DESTRUCTIVE,
+                                          "dismisses", TRUE, NULL);
+
+    gtk_widget_set_size_request (content, -1, 75);
+    f->bins[i] = PRIEL_SWIPE_BIN (g_object_new (PRIEL_TYPE_SWIPE_BIN, "child", content,
+                                                "start-action", has_start ? start : NULL,
+                                                "end-action", end, NULL));
+    gtk_list_box_append (GTK_LIST_BOX (f->list), GTK_WIDGET (f->bins[i]));
+    g_object_unref (start);
+    g_object_unref (end);
+  }
+  f->scrolled = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (f->scrolled), f->list);
+  gtk_widget_set_vexpand (f->scrolled, TRUE);
+  /* The fullscreen surface of the headless run is wider than the traces' 360 px, and the arm
+   * distance is 35 % of the bin's width. */
+  gtk_widget_set_halign (f->scrolled, GTK_ALIGN_START);
+  gtk_widget_set_size_request (f->scrolled, 360, -1);
+  f->vadj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (f->scrolled));
+
+  f->window = gtk_window_new ();
+  gtk_widget_insert_action_group (f->window, "test", G_ACTION_GROUP (group));
+  g_object_unref (group);
+  gtk_window_set_child (GTK_WINDOW (f->window), f->scrolled);
+  gtk_window_fullscreen (GTK_WINDOW (f->window));
+  gtk_window_present (GTK_WINDOW (f->window));
+  for (int i = 0; i < 200 && !(gtk_widget_get_mapped (f->list) && gtk_widget_get_width (f->list) > 0); i++)
+    spin (10);
+  spin (300);
+}
+
+static void
+fixture_done (Fixture *f)
+{
+  gtk_window_destroy (GTK_WINDOW (f->window));
+}
+
+static void
+on_injected (GObject *source      G_GNUC_UNUSED,
+             GAsyncResult *result G_GNUC_UNUSED,
+             gpointer             done)
+{
+  *(gboolean *) done = TRUE;
+}
+
+static void
+inject_path (const char *path)
+{
+  GError      *error = NULL;
+  GSubprocess *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM, path, NULL);
+  gboolean     done = FALSE;
+
+  g_assert_no_error (error);
+  g_subprocess_wait_async (proc, NULL, on_injected, &done);
+  while (!done)
+    g_main_context_iteration (NULL, TRUE);
+  g_assert_true (g_subprocess_get_successful (proc));
+  spin (1500);
+  g_object_unref (proc);
+}
+
+static void
+inject (const char *name)
+{
+  char *trace = g_strdup_printf ("%s.trace", name);
+  char *path = g_build_filename (TRACE_DIR, trace, NULL);
+
+  inject_path (path);
+  g_free (path);
+  g_free (trace);
+}
+
+/* A drag to the right at 100 px/s that stops and rests: the release is slower than a flick, so
+ * only the distance decides. */
+static void
+inject_slow (int displacement)
+{
+  GString *s = g_string_new ("# surface 360x740\n# format t_ms x y [touch_id]\n");
+  char    *path = g_build_filename (g_get_tmp_dir (), "priel-swipe-bin-slow.trace", NULL);
+  int      t = 0;
+
+  for (int d = 0; d <= displacement; d++, t += 10)
+    g_string_append_printf (s, "%d %d 400\n", t, 40 + d);
+  for (int i = 0; i < 10; i++, t += 10)
+    g_string_append_printf (s, "%d %d 400\n", t, 40 + displacement);
+  g_assert_true (g_file_set_contents (path, s->str, -1, NULL));
+  inject_path (path);
+  g_free (path);
+  g_string_free (s, TRUE);
+}
+
+static void
+settle (Fixture *f)
+{
+  for (int i = 0; i < 300; i++) {
+    gboolean busy = FALSE;
+
+    for (int r = 0; r < ROWS; r++)
+      busy |= priel_swipe_bin_get_phase (f->bins[r]) != PRIEL_SWIPE_PHASE_REST;
+    if (!busy)
+      break;
+    spin (10);
+  }
+  spin (100);
+}
+
+static void
+assert_all_at_rest (Fixture *f)
+{
+  for (int r = 0; r < ROWS; r++) {
+    g_assert_cmpint (priel_swipe_bin_get_phase (f->bins[r]), ==, PRIEL_SWIPE_PHASE_REST);
+    g_assert_cmpint (priel_swipe_bin_get_offset (f->bins[r]), ==, 0);
+  }
+}
+
+static void
+test_slow_drag_past_arm_commits (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject ("slow-drag");
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  g_assert_cmpuint (f.ended, ==, 0);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+static void
+test_flick_commits_before_arm (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject ("flick");
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  fixture_done (&f);
+}
+
+static void
+test_arm_distance_commits (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject_slow (CLAIM + ARM_360);
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  fixture_done (&f);
+}
+
+static void
+test_one_pixel_short_cancels (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject_slow (CLAIM + ARM_360 - 1);
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 0);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+static void
+test_reversal_ends_where_the_finger_ends (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject ("reversal");
+  settle (&f);
+  /* 50 px at the lift, below the arm distance, slower than a flick: a cancel. */
+  g_assert_cmpuint (f.started, ==, 0);
+  g_assert_cmpuint (f.ended, ==, 0);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+static void
+test_vertical_drag_scrolls (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  inject ("vertical-scroll");
+  g_assert_cmpuint (f.started + f.ended, ==, 0);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 50);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+static void
+test_side_without_action_moves_nothing (void)
+{
+  Fixture f;
+
+  fixture_init (&f, FALSE);
+  inject ("slow-drag");
+  settle (&f);
+  g_assert_cmpuint (f.started + f.ended, ==, 0);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+int
+main (int   argc,
+      char *argv[])
+{
+  g_test_init (&argc, &argv, NULL);
+  adw_init ();
+  g_test_add_func ("/swipe-bin/slow-drag-past-arm-commits", test_slow_drag_past_arm_commits);
+  g_test_add_func ("/swipe-bin/flick-commits-before-arm", test_flick_commits_before_arm);
+  g_test_add_func ("/swipe-bin/arm-distance-commits", test_arm_distance_commits);
+  g_test_add_func ("/swipe-bin/one-pixel-short-cancels", test_one_pixel_short_cancels);
+  g_test_add_func ("/swipe-bin/reversal-ends-where-the-finger-ends", test_reversal_ends_where_the_finger_ends);
+  g_test_add_func ("/swipe-bin/vertical-drag-scrolls", test_vertical_drag_scrolls);
+  g_test_add_func ("/swipe-bin/side-without-action-moves-nothing", test_side_without_action_moves_nothing);
+  return g_test_run ();
+}
