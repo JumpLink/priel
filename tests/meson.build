@@ -157,3 +157,24 @@ if get_option('examples')
     suite: 'visual',
   )
 endif
+
+# PrielRefreshView in every state against its stock-widget reference (plan P21,
+# docs/design/refresh-view.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh.
+refresh_view_reftest = executable('refresh-view-reftest',
+  'refresh-view-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+refresh_view_dir = meson.current_source_dir() / 'reftests' / 'refresh-view'
+foreach state : [ 'rest', 'uncovering', 'uncovering-boxed', 'pulling', 'armed', 'refreshing',
+                  'refreshing-toolbar', 'refreshing-boxed', 'refreshing-sidebar', 'refreshing-floating' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest refresh-view: ' + state + ' ' + dir, refresh_view_reftest,
+      args: [ refresh_view_dir / state + '.ui', meson.current_build_dir() / 'refresh-view-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach

@@ -26,6 +26,17 @@ priel_test_render_ui (const char *ui_path,
                       int         height,
                       GError    **error)
 {
+  return priel_test_render_ui_prepared (ui_path, width, height, NULL, NULL, error);
+}
+
+GdkTexture *
+priel_test_render_ui_prepared (const char          *ui_path,
+                               int                  width,
+                               int                  height,
+                               PrielTestPrepareFunc prepare,
+                               gpointer             user_data,
+                               GError             **error)
+{
   g_autoptr (GtkBuilder) builder = NULL;
   g_autoptr (GtkCssProvider) provider = NULL;
   g_autofree char *css_path = NULL;
@@ -71,6 +82,9 @@ priel_test_render_ui (const char *ui_path,
                                                 GTK_STYLE_PROVIDER (provider),
                                                 GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
   }
+
+  if (prepare)
+    prepare (builder, user_data);
 
   window = gtk_window_new ();
   gtk_window_set_decorated (GTK_WINDOW (window), FALSE);

@@ -14,3 +14,15 @@ GdkTexture *priel_test_render_ui (const char *ui_path,
                                   int         width,
                                   int         height,
                                   GError    **error);
+
+/* The same, but PREPARE runs on the built tree before the window is shown: a test puts a widget
+ * into the state its reference shows. */
+typedef void (*PrielTestPrepareFunc) (GtkBuilder *builder,
+                                      gpointer    user_data);
+
+GdkTexture *priel_test_render_ui_prepared (const char          *ui_path,
+                                           int                  width,
+                                           int                  height,
+                                           PrielTestPrepareFunc prepare,
+                                           gpointer             user_data,
+                                           GError             **error);

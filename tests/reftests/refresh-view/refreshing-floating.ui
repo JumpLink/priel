@@ -1,0 +1,599 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- refreshing-floating: the widget; the seam of tests/refresh-view-reftest.c puts it in the state of its reference -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style>
+      <class name="view" />
+    </style>
+    <child>
+      <object class="PrielRefreshView" id="view">
+        <property name="vexpand">true</property>
+        <property name="child">
+          <object class="GtkScrolledWindow">
+            <property name="hscrollbar-policy">never</property>
+            <property name="vscrollbar-policy">external</property>
+            <property name="vadjustment">
+              <object class="GtkAdjustment">
+                <property name="upper">4096</property>
+                <property name="page-size">294</property>
+                <property name="value">100</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkListBox">
+                <property name="can-focus">false</property>
+                <property name="selection-mode">none</property>
+                <style>
+                  <class name="rich-list" />
+                </style>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Harbour Office</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Harbour Office</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                    <style>
+                                      <class name="heading" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">09:41</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Berth 12 is free again</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="heading" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">The dredger left this morning, so you can bring the boat back after high water.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Wiebke Tamsen</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Wiebke Tamsen</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                    <style>
+                                      <class name="heading" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">09:12</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Mudflat walk on Saturday</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="heading" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Low water is at 14:20, so we set off from the old jetty at noon. Bring boots.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Island Ferry</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Island Ferry</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                    <style>
+                                      <class name="heading" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">08:30</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Timetable change from Monday</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="heading" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">The 07:15 crossing leaves ten minutes earlier until the end of the month.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Okke Brodersen</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Okke Brodersen</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Yesterday</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Your bike is ready</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">New chain and both brake cables. Pick it up whenever the shop is open.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Bird Station</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Bird Station</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                    <style>
+                                      <class name="heading" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Yesterday</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Ringing count for October</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="heading" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">We ringed 212 waders last month, more than in any October so far.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Maren Ipsen</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Maren Ipsen</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Tuesday</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Recipe for the tea bread</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Here it is at last. Soak the fruit overnight, the rest takes ten minutes.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Island Library</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Island Library</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Monday</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">A book is waiting for you</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">‘The Weather at Sea’ is at the desk until Friday.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkListBoxRow">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwAvatar">
+                            <property name="size">32</property>
+                            <property name="text">Fenja Lorenzen</property>
+                            <property name="show-initials">true</property>
+                            <property name="valign">center</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">3</property>
+                            <property name="hexpand">true</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Fenja Lorenzen</property>
+                                    <property name="xalign">0</property>
+                                    <property name="ellipsize">end</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Sunday</property>
+                                    <property name="xalign">1</property>
+                                    <property name="ellipsize">end</property>
+                                    <style>
+                                      <class name="caption" />
+                                      <class name="dimmed" />
+                                      <class name="numeric" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Choir practice moved</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">The hall is being painted, so we sing in the boathouse this week.</property>
+                                <property name="xalign">0</property>
+                                <property name="ellipsize">end</property>
+                                <style>
+                                  <class name="caption" />
+                                  <class name="dimmed" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>
