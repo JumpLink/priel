@@ -36,9 +36,9 @@ void        priel_probe_set_release_func (PrielProbe           *self,
                                           PrielProbeReleaseFunc func,
                                           gpointer              user_data);
 
-void        priel_probe_set_claim_func (PrielProbe         *self,
-                                        PrielProbeClaimFunc func,
-                                        gpointer            user_data);
+void priel_probe_set_claim_func (PrielProbe         *self,
+                                 PrielProbeClaimFunc func,
+                                 gpointer            user_data);
 
 gboolean priel_probe_start (PrielProbe *self,
                             const char *path,
