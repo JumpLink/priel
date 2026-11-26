@@ -221,6 +221,28 @@ test('a11y refresh view',
   is_parallel: false,
 )
 
+# PrielSwipeBin in every state against its stock-widget reference (plan P14,
+# docs/design/swipe-bin.md "Every state"): exact, in LTR and RTL.
+swipe_bin_reftest = executable('swipe-bin-reftest',
+  'swipe-bin-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+swipe_bin_dir = meson.current_source_dir() / 'reftests' / 'swipe-bin'
+foreach state : [ 'rest', 'peek-start', 'peek-end', 'below-start', 'below-end', 'armed-start', 'armed-end',
+                  'exiting-start', 'exiting-end', 'collapsing', 'boxed-rest', 'boxed-below-start',
+                  'boxed-below-end', 'boxed-exiting-end', 'boxed-only-exiting-end', 'plain-below-end',
+                  'separate-exiting-end', 'roles' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest swipe-bin: ' + state + ' ' + dir, swipe_bin_reftest,
+      args: [ swipe_bin_dir / state + '.ui', meson.current_build_dir() / 'swipe-bin-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
