@@ -26,6 +26,8 @@ typedef struct
   /* The arm distance is MAX (arm_px, arm_fraction × extent). */
   double arm_px;
   double arm_fraction;
+  /* Resistance beyond a range: the rubber band's d is this × the range (libadwaita: 0.1). */
+  double overshoot_multiplier;
 
   /* Speed at or above which the direction of the velocity decides, px/s, per device class. */
   double flick_velocity[EBB_N_DEVICES];
