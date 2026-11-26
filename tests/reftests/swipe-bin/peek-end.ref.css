@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/swipe-bin.md, "CSS nodes and stylesheet". Here .bin stands for swipe-bin, and
+ * .content is the content node and the child's box in one widget. */
+list.flush-rows > row { padding: 0; }
+list.flush-rows > row > .bin { border-radius: inherit; }
+list.flush-rows > row > .bin > .content { padding: 2px; }
+list.flush-rows.rich-list > row { min-height: 0; }
+list.flush-rows.rich-list > row > .bin > .content { padding: 8px 12px; min-height: 32px; border-spacing: 12px; }
+
+.bin > .action { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
+.bin > .action.destructive { background-color: var(--destructive-bg-color); color: var(--destructive-fg-color); }
+.bin > .action.success { background-color: var(--success-bg-color); color: var(--success-fg-color); }
+.bin > .action.warning { background-color: var(--warning-bg-color); color: var(--warning-fg-color); }
+
+.bin > .action > image { margin: 0 14px; opacity: var(--dim-opacity); }
+list.flush-rows.rich-list > row > .bin > .action > image { margin: 0 12px; }
+
+@media (prefers-contrast: more) {
+  .bin > .action > image { opacity: var(--disabled-opacity); }
+}
+
+.bin.armed > .action > image { opacity: 1; }
+
+/* The seam's offset, which the widget applies as a transform. */
+.bin > .content.shifted:dir(ltr) { margin-left: -20px; margin-right: 20px; }
+.bin > .content.shifted:dir(rtl) { margin-left: 20px; margin-right: -20px; }
