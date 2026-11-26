@@ -127,7 +127,7 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
                          gpointer data      G_GNUC_UNUSED)
 {
   if (options.scene < 1 || options.scene > 6 ||
-      (options.state && !g_strv_contains ((const char *const[]){ "rest", "sidebar", NULL }, options.state))) {
+      (options.state && !g_strv_contains ((const char *const[]){ "rest", "sidebar", "refreshing", "refreshed", NULL }, options.state))) {
     g_printerr ("priel-demo: unknown scene or state\n");
     return 1;
   }

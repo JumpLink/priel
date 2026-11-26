@@ -4,12 +4,12 @@
 <interface>
   <template class="PrielDemoScene" parent="AdwBin">
     <property name="child">
-      <object class="AdwToolbarView">
+      <object class="AdwToolbarView" id="toolbar">
         <style>
           <class name="view"/>
         </style>
         <child type="top">
-          <object class="AdwHeaderBar">
+          <object class="AdwHeaderBar" id="header">
             <property name="title-widget">
               <object class="AdwWindowTitle" id="window_title"/>
             </property>

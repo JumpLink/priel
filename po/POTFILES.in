@@ -7,5 +7,6 @@ demo/eu.jumplink.PrielDemo.metainfo.xml.in
 demo/main.c
 demo/priel-demo-window.c
 demo/priel-demo-window.ui
+demo/scenes/priel-demo-scene.c
 demo/scenes/priel-demo-scene.ui
 src/priel-refresh-view.c

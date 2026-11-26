@@ -60,6 +60,19 @@ static const Row rows[] = {
     NULL },
 };
 
+/* The three that wait for scene 3, in the order they arrive. */
+static const Row waiting[] = {
+  { TRUE, N_ ("Island Ferry"), N_ ("16:30 crossing cancelled"),
+    N_ ("Strong wind from the north-west. The next ferry leaves at 18:00."),
+    NC_ ("message time", "Now") },
+  { TRUE, N_ ("Wiebke Tamsen"), N_ ("Re: Mudflat walk on Saturday"),
+    N_ ("One more thing. The creek by the jetty is deeper than it looks, so we cross further south."),
+    NC_ ("message time", "Now") },
+  { TRUE, N_ ("Harbour Office"), N_ ("Storm warning for tonight"),
+    N_ ("Please check your lines before dark. The office is open until 18:00."),
+    NC_ ("message time", "Now") },
+};
+
 char *
 demo_data_format_date (GDateTime *date)
 {
@@ -97,4 +110,22 @@ demo_data_new_messages (void)
   }
 
   return g_steal_pointer (&store);
+}
+
+guint
+demo_data_n_waiting (void)
+{
+  return G_N_ELEMENTS (waiting);
+}
+
+DemoMessage *
+demo_data_new_waiting (guint index)
+{
+  const Row *row;
+
+  g_return_val_if_fail (index < G_N_ELEMENTS (waiting), NULL);
+
+  row = &waiting[index];
+  return demo_message_new (_ (row->sender), _ (row->subject), _ (row->preview),
+                           g_dpgettext2 (GETTEXT_PACKAGE, "message time", row->time), TRUE);
 }

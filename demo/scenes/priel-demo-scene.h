@@ -25,4 +25,13 @@ void priel_demo_scene_set_subtitle (PrielDemoScene *self,
 /* The scroll offset of the list, or NAN. The probe records it per frame. */
 double priel_demo_scene_get_scroll_value (PrielDemoScene *self);
 
+/* Scene 3: wraps the list in a PrielRefreshView and adds the refresh action
+ * (scene.refresh, Ctrl+R and F5) and its button. */
+void priel_demo_scene_add_refresh (PrielDemoScene *self);
+
+/* The state of `--state=`: "refreshing" holds the spinner for as long as the
+ * window is open, "refreshed" runs one refresh and stops. */
+void priel_demo_scene_set_refresh_state (PrielDemoScene *self,
+                                         const char     *state);
+
 G_END_DECLS

@@ -451,3 +451,51 @@ msgstr "In _Dateien anzeigen"
 #: src/priel-refresh-view.c
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
+
+#: demo/data/demo-data.c
+msgid "16:30 crossing cancelled"
+msgstr "Fähre um 16:30 fällt aus"
+
+#: demo/data/demo-data.c
+msgid "Strong wind from the north-west. The next ferry leaves at 18:00."
+msgstr "Starker Wind aus Nordwest. Die nächste Fähre legt um 18:00 ab."
+
+#: demo/data/demo-data.c
+msgid "Re: Mudflat walk on Saturday"
+msgstr "Re: Wattwanderung am Samstag"
+
+#: demo/data/demo-data.c
+msgid ""
+"One more thing. The creek by the jetty is deeper than it looks, so we cross "
+"further south."
+msgstr ""
+"Noch etwas. Der Priel an der Brücke ist tiefer, als er aussieht, wir queren "
+"also weiter südlich."
+
+#: demo/data/demo-data.c
+msgid "Storm warning for tonight"
+msgstr "Sturmwarnung für heute Nacht"
+
+#: demo/data/demo-data.c
+msgid "Please check your lines before dark. The office is open until 18:00."
+msgstr ""
+"Bitte prüft vor Einbruch der Dunkelheit eure Leinen. Das Büro ist bis 18:00 "
+"besetzt."
+
+#: demo/data/demo-data.c
+msgctxt "message time"
+msgid "Now"
+msgstr "Jetzt"
+
+#. Shown as a toast when a refresh finds nothing.
+#: demo/scenes/priel-demo-scene.c
+msgid "No new messages"
+msgstr "Keine neuen Nachrichten"
+
+#. Announced to screen readers after a refresh; %d is the number of new messages.
+#: demo/scenes/priel-demo-scene.c
+#, c-format
+msgid "%d new message"
+msgid_plural "%d new messages"
+msgstr[0] "%d neue Nachricht"
+msgstr[1] "%d neue Nachrichten"

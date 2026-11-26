@@ -286,6 +286,8 @@ priel_demo_window_init (PrielDemoWindow *self)
       adw_view_stack_page_set_starts_section (page, TRUE);
       adw_view_stack_page_set_section_title (page, _ ("Platform"));
     }
+    if (info->number == 3)
+      priel_demo_scene_add_refresh (PRIEL_DEMO_SCENE (scene));
   }
 
   self->probe = priel_probe_new (GTK_WIDGET (self), probe_value_cb, self);
@@ -313,6 +315,9 @@ priel_demo_window_new (AdwApplication *app,
 
   if (g_strcmp0 (state, "sidebar") == 0)
     self->show_sidebar_when_collapsed = TRUE;
+
+  if (scene == 3 && (g_strcmp0 (state, "refreshing") == 0 || g_strcmp0 (state, "refreshed") == 0))
+    priel_demo_scene_set_refresh_state (PRIEL_DEMO_SCENE (adw_view_stack_get_child_by_name (self->stack, "pull-to-refresh")), state);
 
   return self;
 }
