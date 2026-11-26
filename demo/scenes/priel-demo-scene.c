@@ -24,6 +24,7 @@ struct _PrielDemoScene
 
   GListStore    *store;
   GtkWidget     *list;
+  GtkWidget     *empty_page;
   GtkWidget     *refresh_view;
   guint          refresh_timeout;
   guint          arrived;
@@ -57,6 +58,11 @@ priel_demo_scene_dispose (GObject *object)
   PrielDemoScene *self = PRIEL_DEMO_SCENE (object);
 
   g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+  if (self->empty_page) {
+    g_signal_handlers_disconnect_by_data (self->store, self);
+    g_clear_object (&self->empty_page);
+    g_object_unref (self->list);
+  }
   g_clear_object (&self->store);
 
   G_OBJECT_CLASS (priel_demo_scene_parent_class)->dispose (object);
@@ -70,6 +76,50 @@ priel_demo_scene_init (PrielDemoScene *self)
   self->store = demo_data_new_messages ();
   self->list = demo_message_list_new (G_LIST_MODEL (self->store), FALSE);
   gtk_scrolled_window_set_child (self->scroller, self->list);
+}
+
+static void
+restore_cb (PrielDemoScene *self)
+{
+  g_autoptr (GListStore) fresh = demo_data_new_messages ();
+  guint n = g_list_model_get_n_items (G_LIST_MODEL (fresh));
+
+  for (guint i = 0; i < n; i++) {
+    g_autoptr (GObject) item = g_list_model_get_item (G_LIST_MODEL (fresh), i);
+
+    g_list_store_append (self->store, item);
+  }
+}
+
+static void
+store_changed_cb (PrielDemoScene *self)
+{
+  gboolean   empty = g_list_model_get_n_items (G_LIST_MODEL (self->store)) == 0;
+  GtkWidget *want = empty ? self->empty_page : self->list;
+
+  if (gtk_scrolled_window_get_child (self->scroller) != want)
+    gtk_scrolled_window_set_child (self->scroller, want);
+}
+
+/* Scene 2: the rows of the list sit in swipe bins. */
+void
+priel_demo_scene_add_swipe_actions (PrielDemoScene *self)
+{
+  GtkWidget *button = gtk_button_new_with_label (_ ("Restore Messages"));
+
+  g_return_if_fail (PRIEL_IS_DEMO_SCENE (self));
+
+  self->list = demo_message_list_new_with_swipe (G_LIST_MODEL (self->store));
+  g_object_ref_sink (self->list);
+  gtk_widget_add_css_class (button, "pill");
+  gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
+  g_signal_connect_swapped (button, "clicked", G_CALLBACK (restore_cb), self);
+  self->empty_page = g_object_ref_sink (adw_status_page_new ());
+  adw_status_page_set_icon_name (ADW_STATUS_PAGE (self->empty_page), "mail-read-symbolic");
+  adw_status_page_set_title (ADW_STATUS_PAGE (self->empty_page), _ ("No Messages"));
+  adw_status_page_set_child (ADW_STATUS_PAGE (self->empty_page), button);
+  gtk_scrolled_window_set_child (self->scroller, self->list);
+  g_signal_connect_swapped (self->store, "items-changed", G_CALLBACK (store_changed_cb), self);
 }
 
 /* Scene 6: the rows of the list sit in context bins. */
@@ -149,12 +199,52 @@ priel_demo_scene_set_subtitle (PrielDemoScene *self,
   adw_window_title_set_subtitle (self->window_title, subtitle);
 }
 
+/* Scene 2: where the content of the row that moves furthest sits, against the finger as a scroll
+ * value does. Public API only: the content's origin in the bin. */
+static void
+swipe_content_x (GtkWidget *widget,
+                 double    *best)
+{
+  if (PRIEL_IS_SWIPE_BIN (widget)) {
+    GtkWidget       *content = priel_swipe_bin_get_child (PRIEL_SWIPE_BIN (widget));
+    graphene_point_t origin;
+
+    if (content && gtk_widget_compute_point (content, widget, &GRAPHENE_POINT_INIT (0, 0), &origin) &&
+        fabs (origin.x) > fabs (*best))
+      *best = origin.x;
+    return;
+  }
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
+    swipe_content_x (child, best);
+}
+
+static GtkWidget *
+swipe_find_handed (GtkWidget *widget)
+{
+  if (PRIEL_IS_SWIPE_BIN (widget))
+    return g_object_get_data (G_OBJECT (widget), "priel-release-velocity") ? widget : NULL;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = swipe_find_handed (child);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
 double
 priel_demo_scene_get_scroll_value (PrielDemoScene *self)
 {
   double value;
 
   g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
+
+  if (self->empty_page) {
+    double x = 0;
+
+    swipe_content_x (self->list, &x);
+    return -x;
+  }
 
   value = gtk_adjustment_get_value (gtk_scrolled_window_get_vadjustment (self->scroller));
 
@@ -178,6 +268,15 @@ priel_demo_scene_take_release_velocity (PrielDemoScene *self)
 
   g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
 
+  if (self->empty_page) {
+    GtkWidget *bin = swipe_find_handed (self->list);
+
+    handed = bin ? g_object_steal_data (G_OBJECT (bin), "priel-release-velocity") : NULL;
+    if (handed)
+      value = *handed;
+    g_free (handed);
+    return value;
+  }
   if (!self->refresh_view)
     return NAN;
   handed = g_object_steal_data (G_OBJECT (self->refresh_view), "priel-release-velocity");

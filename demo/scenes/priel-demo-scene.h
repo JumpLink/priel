@@ -34,6 +34,10 @@ void priel_demo_scene_add_refresh (PrielDemoScene *self);
 void priel_demo_scene_set_refresh_state (PrielDemoScene *self,
                                          const char     *state);
 
+/* Scene 2: puts every row's content in a PrielSwipeBin, and shows a status page when the
+ * last message is gone. */
+void priel_demo_scene_add_swipe_actions (PrielDemoScene *self);
+
 /* Scene 6: puts every row's content in a PrielContextBin with the row menu. */
 void priel_demo_scene_add_context_menu (PrielDemoScene *self);
 

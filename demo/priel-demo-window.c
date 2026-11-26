@@ -294,6 +294,8 @@ priel_demo_window_init (PrielDemoWindow *self)
       adw_view_stack_page_set_starts_section (page, TRUE);
       adw_view_stack_page_set_section_title (page, _ ("Platform"));
     }
+    if (info->number == 2)
+      priel_demo_scene_add_swipe_actions (PRIEL_DEMO_SCENE (scene));
     if (info->number == 3)
       priel_demo_scene_add_refresh (PRIEL_DEMO_SCENE (scene));
     if (info->number == 6)

@@ -4,7 +4,7 @@
  */
 
 .message-list > row { padding: 0; }
-.message-list > row .message { padding: 8px 12px; border-spacing: 12px; }
+.message-list > row > .message { padding: 8px 12px; border-spacing: 12px; }
 
 /* Scene 6: the context bin is the row's child, so the message's padding is matched there. */
 .message-list.flush-rows > row > context-bin > popoverbin > .message { padding: 8px 12px; border-spacing: 12px; }

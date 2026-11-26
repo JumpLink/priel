@@ -535,3 +535,13 @@ msgstr "„%s“ gelöscht"
 #: demo/demo-message-list.c
 msgid "_Undo"
 msgstr "_Rückgängig"
+
+#. The title of the placeholder page after the last message is gone.
+#: demo/scenes/priel-demo-scene.c
+msgid "No Messages"
+msgstr "Keine Nachrichten"
+
+#. The button of the placeholder page that loads the messages again.
+#: demo/scenes/priel-demo-scene.c
+msgid "Restore Messages"
+msgstr "Nachrichten wiederherstellen"

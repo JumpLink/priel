@@ -76,6 +76,8 @@ message_widget (GtkListItem *item)
 {
   GtkWidget *child = gtk_list_item_get_child (item);
 
+  if (PRIEL_IS_SWIPE_BIN (child))
+    return priel_swipe_bin_get_child (PRIEL_SWIPE_BIN (child));
   return PRIEL_IS_CONTEXT_BIN (child) ? priel_context_bin_get_child (PRIEL_CONTEXT_BIN (child)) : child;
 }
 
@@ -100,6 +102,16 @@ update_unread (DemoMessage      *message,
   }
 
   gtk_list_item_set_accessible_description (item, unread ? _ ("Unread") : "");
+
+  /* Scene 2: the start action says what it will do. */
+  if (PRIEL_IS_SWIPE_BIN (gtk_list_item_get_child (item))) {
+    PrielSwipeAction *start = priel_swipe_bin_get_start_action (PRIEL_SWIPE_BIN (gtk_list_item_get_child (item)));
+
+    if (start) {
+      priel_swipe_action_set_title (start, unread ? _ ("Mark as _Read") : _ ("Mark as _Unread"));
+      priel_swipe_action_set_icon_name (start, unread ? "mail-read-symbolic" : "mail-unread-symbolic");
+    }
+  }
 }
 
 static void
@@ -333,6 +345,61 @@ demo_message_list_new_with_menu (GListModel *model)
 
   list = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (g_object_ref (model))),
                             factory);
+  gtk_widget_add_css_class (list, "rich-list");
+  gtk_widget_add_css_class (list, "flush-rows");
+
+  return list;
+}
+
+/* ---- scene 2: every row's content in a swipe bin ---- */
+
+static void
+swipe_setup_cb (GtkSignalListItemFactory *factory,
+                GtkListItem              *item,
+                gpointer                  activatable)
+{
+  static const GActionEntry entries[] = {
+    { .name = "toggle-read", .activate = toggle_read_cb },
+    { .name = "delete", .activate = delete_cb },
+  };
+  GtkWidget *message, *bin;
+  g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
+  g_autoptr (PrielSwipeAction) start = g_object_new (PRIEL_TYPE_SWIPE_ACTION,
+                                                     "title", _ ("Mark as _Read"),
+                                                     "icon-name", "mail-read-symbolic",
+                                                     "action-name", "msg.toggle-read", NULL);
+  g_autoptr (PrielSwipeAction) end = g_object_new (PRIEL_TYPE_SWIPE_ACTION,
+                                                   "title", _ ("_Delete"),
+                                                   "icon-name", "user-trash-symbolic",
+                                                   "action-name", "msg.delete",
+                                                   "role", PRIEL_SWIPE_ROLE_DESTRUCTIVE,
+                                                   "dismisses", TRUE, NULL);
+
+  setup_cb (factory, item, activatable);
+  message = g_object_ref (gtk_list_item_get_child (item));
+  gtk_list_item_set_child (item, NULL);
+
+  bin = g_object_new (PRIEL_TYPE_SWIPE_BIN, "start-action", start, "end-action", end, NULL);
+  priel_swipe_bin_set_child (PRIEL_SWIPE_BIN (bin), message);
+  g_object_unref (message);
+  g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), bin);
+  gtk_widget_insert_action_group (bin, "msg", G_ACTION_GROUP (group));
+  gtk_list_item_set_child (item, bin);
+}
+
+GtkWidget *
+demo_message_list_new_with_swipe (GListModel *model)
+{
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GtkWidget          *list;
+
+  g_signal_connect (factory, "setup", G_CALLBACK (swipe_setup_cb), GINT_TO_POINTER (FALSE));
+  g_signal_connect (factory, "bind", G_CALLBACK (bind_cb), NULL);
+  g_signal_connect (factory, "unbind", G_CALLBACK (unbind_cb), NULL);
+
+  list = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (g_object_ref (model))),
+                            factory);
+  gtk_widget_add_css_class (list, "message-list");
   gtk_widget_add_css_class (list, "rich-list");
   gtk_widget_add_css_class (list, "flush-rows");
 
