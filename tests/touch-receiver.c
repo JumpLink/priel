@@ -142,10 +142,17 @@ announce_ready (gpointer user_data)
 }
 
 static void
-on_map (GtkWidget *widget,
-        gpointer   user_data)
+on_active (GObject    *object,
+           GParamSpec *pspec,
+           gpointer    user_data)
 {
-  /* Give the compositor a moment to focus and configure the surface. */
+  static gboolean announced = FALSE;
+
+  /* A fixed delay after map raced the compositor's focus and configure: on a slow run the first
+   * touches hit a surface that was not there yet. Active means the compositor has focused it. */
+  if (announced || !gtk_window_is_active (GTK_WINDOW (object)))
+    return;
+  announced = TRUE;
   g_timeout_add (400, announce_ready, NULL);
 }
 
@@ -170,7 +177,7 @@ main (int argc, char **argv)
   gtk_event_controller_set_propagation_phase (legacy, GTK_PHASE_CAPTURE);
   g_signal_connect (legacy, "event", G_CALLBACK (on_event), NULL);
   gtk_widget_add_controller (window, legacy);
-  g_signal_connect (window, "map", G_CALLBACK (on_map), NULL);
+  g_signal_connect (window, "notify::is-active", G_CALLBACK (on_active), NULL);
 
   gtk_window_present (GTK_WINDOW (window));
   g_main_loop_run (loop);
