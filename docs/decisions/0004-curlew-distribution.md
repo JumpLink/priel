@@ -55,8 +55,15 @@ way.
       tokens, no private addresses or hostnames, no third-party data. Older commits mention the
       private werkstatt hub and once link to it; the link is dead for outsiders, nothing
       private leaks through it
-- [ ] Pascal decides on the commit email: every commit carries an `artandcode.studio` address,
-      which becomes public with the history
+- [x] Commit email (Pascal, 2026-11-26): `pascal@jumplink.eu`. Art+Code Studio is the label
+      for shared client work, never for the apps. New commits use it from now on (repository
+      config).
+- [ ] Rewrite the history to `pascal@jumplink.eu` with `git filter-repo --mailmap`, as the last
+      step before the flip: all `wip/*` branches merged or deleted, no agent working, then one
+      force push of `main`. No file in the tree cites a commit hash (checked 2026-11-26), and
+      filter-repo rewrites the hashes in commit messages. werkstatt's older submodule pointers
+      then name commits that no longer exist on GitHub; a local `git bundle` of the old history
+      keeps them reachable, and werkstatt's pointer moves to the new `main` in the same step
 - [ ] Pascal confirms the moment
 
 ## Consequences
