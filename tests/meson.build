@@ -273,6 +273,18 @@ test('swipe bin motion',
   is_parallel: false,
 )
 
+# PrielSwipeBin and assistive technology: role, menu, actions, announcements, the icon at large text.
+test('a11y swipe bin',
+  executable('test-a11y-swipe-bin',
+    'a11y-swipe-bin.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
