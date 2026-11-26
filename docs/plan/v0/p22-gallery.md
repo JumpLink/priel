@@ -1,28 +1,45 @@
-# P22 — The six scenes and the screenshots
+# P22 — The list, its presets and the screenshots
 
 Status: open
-Executor: `paid-sonnet` · Needs: P14, P18, P21 (or a no-go from P19) · Unblocks: P23
+Executor: `paid-sonnet` · Needs: P14, P18, P21 · Unblocks: P23
 
-**Goal.** The demo is complete as `docs/design/demo.md` describes it, and its screenshots are
-taken by one command.
+**Goal.** The demo is complete as `docs/design/demo.md` describes it in its revision of
+2026-11-26: one list with all three widgets on every row, Things to Try, Preferences, and the
+presets behind `--scene`. Its screenshots are taken by one command.
 
-**Read first:** `docs/design/demo.md` — scenes, content, sizes, the screenshot list and the
-captions. Nothing here is yours to choose.
+**Read first:** `docs/design/demo.md` — structure, strings, presets and states, sizes, the
+screenshot list and the captions. Nothing here is yours to choose. A gap there means stop and
+report.
 
 ## Files
 
-`demo/scenes/*.c` and `*.ui` (the fictional data set in `demo/data/` already landed with P11),
-`demo/eu.jumplink.PrielDemo.metainfo.xml.in` (screenshots and captions), `po/` (new strings,
-German complete), `dev/screenshot.sh` (the list from `demo.md`), `docs/screenshots/`.
+`demo/priel-demo-window.c` and its `.ui` (navigation view, bottom sheet, header bars),
+`demo/demo-message-list.c` (one builder that takes the switches), the message page and the
+preferences dialog under `demo/`, `demo/main.c` (`--scene` 0 to 6 and the states), `demo/scenes/`
+(removed), `demo/eu.jumplink.PrielDemo.metainfo.xml.in` (description, screenshots, captions),
+`po/` (new strings, German complete, the strings `demo.md` lists as gone removed),
+`dev/screenshot.sh` (`scene-0`, `home` as preset 0, `home.png` in `all`, the list from `demo.md`),
+`tests/` (the two tests below), `docs/screenshots/`, `docs/results/`.
 
 ## Content
 
-- Scene 1 a 1,000-row `GtkListView`, scene 4 `AdwNavigationView` push and swipe back, scene 5
-  `AdwBottomSheet`: **stock widgets only** — they measure the platform. Scenes 2, 3 and 6 use
-  Priel. After a no-go in P19, scene 3 says in one sentence why it is empty and still exists,
-  so the platform numbers keep their slot.
+- One list on the root page of an `AdwNavigationView`, nested row, `PrielContextBin`,
+  `PrielSwipeBin`, content, inside a `PrielRefreshView`. Tapping a row pushes its message.
+- A widget switched off in Preferences is not built. Presets 1, 4 and 5 hold **stock widgets
+  only**, since they measure the platform: the 1,000-row `GtkListView`, the `AdwNavigationView`
+  push and swipe back, the `AdwBottomSheet`. Presets 2, 3 and 6 hold the widgets the former
+  scenes held, and preset 0 holds all three.
+- Every call of `--scene` and `--state` in the phase files P11 to P21, in `dev/device.md` and in
+  `dev/screenshot.sh` works unchanged.
+- Each state works in every preset that has what it needs. In any other preset the demo ends with
+  `priel-demo: unknown scene or state` and a failing exit status.
+- A touch that a widget claims never activates the row. A failure of that test is a defect of the
+  widget: report it and fix it in `src/`, never in the demo.
 - Every gesture in the demo has its keyboard and menu path.
-- Each scene takes `--state=` for every state the reviews and the screenshots need.
+- Nothing is saved. The demo gets no settings schema.
+- The platform baseline of preset 1 is taken once more and logged in `docs/results/` beside the
+  old one. The tree above the list has changed, and the numbers must say whether that costs
+  anything.
 
 ## Gate
 
@@ -35,8 +52,25 @@ appstreamcli validate --no-net build/demo/eu.jumplink.PrielDemo.metainfo.xml
 ./dev/variants.sh all -- ./dev/screenshot.sh all build/review/gallery/%s/
 GTK_DEBUG=invert-text-dir ./dev/screenshot.sh all build/review/gallery/rtl/
 ./dev/screenshot.sh all build/review/gallery/large-text/ --text-scale=2
-! grep -rnE 'priel_|Priel' demo/scenes/scene-1* demo/scenes/scene-4* demo/scenes/scene-5*   # stock scenes stay stock
+./dev/headless-run -- meson test -C build 'demo presets' 'demo touches' --print-errorlogs
+for n in 0 1 2 3 4 5 6; do ./dev/headless-run -- build/demo/priel-demo --scene=$n --quit-after=1 || exit 1; done   # exit 0, stderr empty
+! ./dev/headless-run -- build/demo/priel-demo --scene=1 --state=end-armed --quit-after=1   # a preset without the widget refuses its state
+! ./dev/headless-run -- build/demo/priel-demo --scene=7 --quit-after=1
+! grep -rnE 'gschema|g_settings_new' demo/                 # nothing is saved
+! grep -nE '^msgid "(Toggle Sidebar|Scenes|Back Swipe|Bottom Sheet|Tides Today)"' po/de.po
 ```
 
-`screenshot.sh` runs under `dev/headless-run`; no shot comes from the real desktop. The German
-screenshot named in `demo.md` shows German strings. No text is clipped at 200 %.
+`demo presets` replaces the old last line, a grep over `demo/scenes/scene-1*`, `scene-4*` and
+`scene-5*`. Those files never existed, because the scenes were one generic class, so the line
+passed without checking anything. The test builds the window for each preset 0 to 6 and walks the
+widget tree at rest, with a message pushed and with Things to Try open. In presets 1, 4 and 5 it
+finds no `PrielSwipeBin`, no `PrielContextBin` and no `PrielRefreshView`. In presets 0, 2, 3 and 6
+it finds the widgets of the preset table in `demo.md` and no other. It then flips each switch of
+Preferences and walks again. Stock presets stay stock, and now a test says so.
+
+`demo touches` runs in preset 0. It injects a tap, a horizontal flick, a pull past 72 px and a
+long press on a row. The tap pushes the message page and the other three push nothing.
+
+`screenshot.sh` runs under `dev/headless-run`; no shot comes from the real desktop. `all` writes
+`home.png` and the six files it wrote before. The German screenshot named in `demo.md` shows
+German strings. No text is clipped at 200 %.

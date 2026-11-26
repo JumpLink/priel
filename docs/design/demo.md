@@ -1,88 +1,121 @@
 # Priel Demo, specified
 
-The spec for `eu.jumplink.PrielDemo`. P11 builds the shell from it and P22 the six scenes and the
-screenshots. Neither chooses a layout, a margin, a sample text or a caption. A gap here means stop
-and report.
+The spec for `eu.jumplink.PrielDemo`. P11 built the shell from its first version, and P22 builds
+the app described here and the screenshots. Neither chooses a layout, a margin, a sample text or a
+caption. A gap here means stop and report.
 
 Written 2026-11-24 by `paid-opus` with Fable (plan phase P10). Values come from
 [adwaita-vocabulary.md](adwaita-vocabulary.md). Every layout below ran as a throwaway mock under
 `headless-run` at the three sizes, in German and at 200 % text, before it was written down. Numbers
 marked *measured* come from those runs.
 
-What this file does not decide is the look and motion of the three Priel widgets. Those belong to
-`swipe-bin.md` (P13), the context menu spec (P17) and `refresh-view.md` (P20). This file decides
-what surrounds them.
+Revised 2026-11-26 by Fable, after Pascal used the demo on the OnePlus 6T (360 px wide). The first
+version had six scenes behind a sidebar, one behaviour per scene. Pascal asked for one list with
+every behaviour active at once, an introduction inside the app, and a settings dialog. The reason
+this file gives for it: in an app the same row is tapped, swiped, pressed and scrolled by the same
+finger, and six separate scenes never showed whether the widgets get along. What the revision
+changed is listed under [Decisions for sign-off](#decisions-for-sign-off), items 12 to 23.
 
-## Shell
+What this file does not decide is the look and motion of the three Priel widgets. Those belong to
+[swipe-bin.md](swipe-bin.md), [context-bin.md](context-bin.md) and
+[refresh-view.md](refresh-view.md). This file decides what surrounds them.
+
+## Structure
+
+One window, one list of messages, and one page behind each message.
+
+```
+AdwApplicationWindow
+└ AdwNavigationView
+  ├ AdwNavigationPage "Priel Demo", the root
+  │ └ AdwBottomSheet                       bottom bar and sheet: Things to Try
+  │   └ content: AdwToolbarView.view, top bar AdwHeaderBar
+  │     └ AdwToastOverlay                  margin-bottom bound to bottom-bar-height
+  │       └ PrielRefreshView
+  │         └ GtkScrolledWindow, no horizontal scrolling
+  │           └ AdwClampScrollable
+  │             └ GtkListView.message-list
+  │               └ row → PrielContextBin → PrielSwipeBin → content
+  └ AdwNavigationPage, pushed: one message
+```
 
 | Decision | Value | Reason |
 |---|---|---|
-| Container | `AdwOverlaySplitView`, sidebar at the start | See the next paragraph |
-| Sidebar content | `AdwViewSwitcherSidebar` (libadwaita 1.9) on an `AdwViewStack` with one page per scene | libadwaita's own switcher for more views than a view switcher holds. It has sections and needs no code to stay in sync with the stack |
-| Sidebar width | `min-sidebar-width` 220, the rest at defaults (max 280, fraction 0.25) | 220 is libadwaita's demo (`adw-demo-window.ui:46`). *Measured* 250 px at 1000, 220 px at 800 |
-| Gestures | `enable-show-gesture` FALSE at every size. `enable-hide-gesture` FALSE, set TRUE by the breakpoint | Files does the same on the desktop (`nautilus-window.ui`). The show gesture stays off on the phone too, see below |
-| Collapsed sidebar | overlay, 280 px wide. The breakpoint also sets `sidebar-width-unit` to `px` | Files sets the same unit on collapse. With `sp` the 220 minimum becomes 440 px at 200 % text and the window can no longer be 360 px wide. *Measured:* window 440 px with `sp` and 360 px with `px`, overlay 280 px at 100 % and at 200 % |
-| Picking a scene while collapsed | `AdwViewSwitcherSidebar::activated` sets `show-sidebar` FALSE | The widget's documentation names this use |
-| Stack transition | none (`AdwViewStack` default) | No motion of our own in the shell |
-| Toasts | one `AdwToastOverlay` around the split view | libadwaita's demo (`adw-demo-window.ui`) |
-| Start | scene 2, Swipe Actions | First item in the sidebar and the first screenshot |
+| Container | `AdwNavigationView`, the list on its root page | A list that opens a message is where these gestures meet in an app. See the next paragraph |
+| Row nesting | row, context bin, swipe bin, content | The second form in [context-bin.md](context-bin.md) and decision 19 of [swipe-bin.md](swipe-bin.md): the menu belongs to the whole row and points at a widget that does not slide |
+| Refresh view | around the scrolled window | Its `child` is "usually a `GtkScrolledWindow` or something that holds one" (`refresh-view.md`, API) |
+| List width | `AdwClampScrollable` at its defaults (600sp, tightening from 400sp) | The HIG asks for clamped content. Unclamped, a row in the default window is 1000 px wide: sender and time sit 900 px apart, and the swipe threshold of 35 % is a drag of 350 px. *Measured* list width: 360 px at compact, 592 px at medium, 600 px at wide. At 200 % text 360, 800 and 968 px |
+| Toasts | one `AdwToastOverlay` on the root page, its `margin-bottom` bound to `AdwBottomSheet:bottom-bar-height` | libadwaita's demo binds the same property (`adw-demo-page-bottom-sheets.ui:20`). *Measured:* a toast ends 24 px above the bar |
+| Page transition | `AdwNavigationView`'s own | No motion of our own in the shell |
+| Start | the list at rest with all three widgets, the twelve messages | What a person gets is what the first screenshot shows |
 
-**Why not the navigation split view that libadwaita's demo uses.** Collapsed, an
-`AdwNavigationSplitView` turns every scene into a pushed page. A pushed page pops on a one-finger
-swipe towards the end of the row, which is the same movement as the start action of a swipe row.
-Under arbitration rule 1 (P07) scene 2 would then lose its start action on the phone, the one
-place where the demo is measured. With the overlay split view no scene has a navigation ancestor,
-so every scene is a root page at every size. Scene 2 shows both actions on the 6T under each rule.
+**Why the list can sit in a navigation view.** The first version avoided every navigation ancestor.
+Its shell was an overlay split view, because a collapsed `AdwNavigationSplitView` would have made
+each scene a pushed page, and a pushed page pops on the same movement that opens a row's start
+side. That argument was about pushed pages. Here the list is the root page, and a root page keeps
+both sides under each arbitration rule of P07:
 
-- Rule 1, navigation outranks row actions. There is no page to pop, so the row keeps both sides.
-- Rule 2, row inside and navigation from the edge. The only edge gesture in the shell would be the
-  sidebar's show gesture, a 32 px strip (`ADW_SWIPE_BORDER`). It is off. With the sidebar closed the
-  split view then reports a single snap point, and `AdwSwipeTracker` denies a sequence whose first
-  and last snap point are the same (`adw_overlay_split_view_get_snap_points`,
-  `adw-swipe-tracker.c`). The strip belongs to nobody and the row keeps both sides.
-- Rule 3, first mover. The row is the only tracker on that axis.
+- Rule 1, navigation outranks row actions. The check runs per touch and asks whether the page has
+  `can-pop` and a previous page (decision 0001). The root has no previous page.
+- Rule 2, row inside and navigation from the edge. On the root page the navigation view reports a
+  single snap point (`adw_navigation_view_get_snap_points`, `adw-navigation-view.c:2240`: no
+  previous and no next page), and `AdwSwipeTracker` denies a sequence whose first and last snap
+  point are the same (`adw-swipe-tracker.c:720`). The edge belongs to nobody.
+- Rule 3, first mover. The row's is the only horizontal tracker that can begin.
 
-The demo has no swipe row on a pushed page on purpose. The conflict is studied in the P07
+The pushed page has no swipe row, on purpose, as before. That conflict is studied in the P07
 prototype and shows up in a real app in Curlew.
 
-### Sidebar
+**Why not a split view with the message beside the list.** At the default size nothing would be
+pushed, so the push and the back swipe, which the demo measures, would exist only below a
+breakpoint. The list would also need a selection, which changes the row.
 
-`AdwToolbarView` with one top bar: `AdwHeaderBar`, title `AdwWindowTitle` "Priel Demo", at the end
-a `GtkMenuButton` (`open-menu-symbolic`, `primary` TRUE, tooltip "Main Menu").
+### Who takes which touch
 
-Items have a title and no icon. The stock icon theme has no symbol for a swipe, a pull or a long
-press, and six invented symbols would be six pieces of look outside the vocabulary.
-`AdwViewStackPage:icon-name` is optional.
+All of this is on one row now, which is the point of the revision. Each widget's spec owns its
+thresholds. This table only says who ends up with the touch.
 
-| Order | Scene | Title | German | Section |
-|---|---|---|---|---|
-| 1 | 2 | Swipe Actions | Wischaktionen | first section, no title |
-| 2 | 3 | Pull to Refresh | Aktualisieren | |
-| 3 | 6 | Context Menu | Kontextmenü | |
-| 4 | 1 | Long List | Lange Liste | "Platform", German "Plattform" (`starts-section`, `section-title`) |
-| 5 | 4 | Back Swipe | Zurückwischen | |
-| 6 | 5 | Bottom Sheet | Unteres Blatt | |
+| Touch | Taken by | Result |
+|---|---|---|
+| Tap on a row | the list view | the row is activated and its message is pushed |
+| Horizontal drag on a row | `PrielSwipeBin` | the start or the end action |
+| Vertical drag | the scrolled window | the list scrolls |
+| Downward drag with the list at its top | `PrielRefreshView` | a refresh |
+| Press and hold on a row | `PrielContextBin` | the row's menu, at the press point |
+| Drag or tap on the bottom bar | `AdwBottomSheet` | Things to Try opens |
+| Horizontal drag on a message page | `AdwNavigationView` | back to the list |
 
-Priel's own scenes come first because they are the product. The second section says in one word
-that the other three are the platform's widgets. Scene numbers stay the concept's (§3.3), because
-`--scene=<n>` and the result log use them.
+A touch that a widget claims never activates the row: not a swipe, not a pull, not a long press.
+The specs imply it and none of them tests it together with the other two. P22 tests it, and a
+failure there is a defect of the widget, reported and fixed in `src/`, never worked around in the
+demo.
 
-The German title of scene 3 is the short form. "Zum Aktualisieren ziehen" *measured* 179 px
-against the 180 px a 220 px sidebar leaves, and it is cut off at 200 % text.
+The bottom sheet does not compete with the list. Its tracker accepts a drag only where the bar or
+the sheet is (`adw_bottom_sheet_get_swipe_area`), so a pull or a scroll that starts on a row never
+reaches it.
 
-### Scene header
+### Header bars
 
-Each scene is an `AdwToolbarView` with the style class `.view` and one top bar in the default
-flat style: `AdwHeaderBar` with an `AdwWindowTitle` whose title is the scene's title. The list and
-its header bar share the view colour, as in Files.
+The root page: `AdwHeaderBar` in the default flat style on an `AdwToolbarView` with the style class
+`.view`, so the list and its header bar share the view colour, as in Files.
 
-At the start of the header bar sits a `GtkToggleButton`, `sidebar-show-symbolic`, tooltip "Toggle
-Sidebar" (libadwaita's string, German "Seitenleiste umschalten"), action `win.toggle-sidebar`,
-which is a property action on `show-sidebar`. The button is visible only while the split view is
-collapsed, and the action is enabled only then. A navigation sidebar is not a utility pane, so at
-desktop sizes it stays.
+| Place | Widget | Reason |
+|---|---|---|
+| Title | `AdwWindowTitle` "Priel Demo" | The app's name, as on any root page |
+| Start | `GtkButton`, `view-refresh-symbolic`, tooltip "Refresh", German "Aktualisieren", action `win.refresh` | The gesture is never the only way. At the start, so the end holds the primary menu alone, where the HIG puts it |
+| End | `GtkMenuButton`, `open-menu-symbolic`, `primary` TRUE, tooltip "Main Menu" | HIG, primary menus |
 
-*Measured:* header bar 46 px, the list starts at y = 46.
+The Refresh button is visible, and its action enabled, only while Pull to Refresh is on in
+[Preferences](#preferences). Without the refresh view nothing can show that a refresh is running,
+and a second progress indicator for that case would be look this spec does not own.
+
+The message page: `AdwHeaderBar` with the automatic back button and the sender as the page title.
+It has no menu button. A primary menu belongs to the root view.
+
+*Measured:* the header bar is 46 px tall and the list starts at x = 0, y = 46 at compact, where it
+started in the first version. The traces in `bench/traces/` keep hitting the rows they were
+recorded on: their touches stay between y = 200 and y = 600 on a surface of 360 × 740, and the
+bottom bar starts at y = 694.
 
 ### Primary menu
 
@@ -91,31 +124,35 @@ desktop sizes it stays.
 | 1 | _Record Measurements | _Messung aufzeichnen | `win.probe`, a check item |
 | 1 | _Inspector | I_nspektor | `app.inspector` |
 | 1 | A_daptive Preview | A_daptive Vorschau | `window.adaptive-preview` |
+| 2 | _Preferences | _Einstellungen | `app.preferences` |
 | 2 | _Keyboard Shortcuts | _Tastenkürzel | `app.shortcuts` |
 | 2 | _About Priel Demo | _Info zu Priel Demo | `app.about` |
 
 Inspector, Adaptive Preview and the second section are libadwaita's demo menu, built the way that
 demo builds them: `app.inspector` calls `gtk_window_set_interactive_debugging`, and
 `window.adaptive-preview` is a widget action on the window class that flips
-`AdwApplicationWindow:adaptive-preview`. There are no preferences because the demo has no setting.
+`AdwApplicationWindow:adaptive-preview`. Preferences, Keyboard Shortcuts and About are the HIG's
+standard last section, in its order.
 
 ### Keyboard
 
 | Keys | Does | Source |
 |---|---|---|
-| F9 | toggles the sidebar while collapsed | HIG standard shortcuts, Side Pane |
+| F1 | opens and closes Things to Try | HIG standard shortcuts, Help |
 | F10 | opens the primary menu | HIG, Menu. GTK does it for a `primary` menu button |
+| Ctrl+, | Preferences | HIG |
 | Ctrl+? | shortcuts dialog (`AdwShortcutsDialog`) | HIG |
 | Ctrl+W, Ctrl+Q | close the window, quit | HIG |
-| Menu key, Shift+F10 | the focused row's context menu, scenes 2 and 6 | GTK's menu shortcut |
-| Delete | deletes the focused row, scenes 2 and 6 | Files |
+| Enter | opens the focused message | `GtkListView`, `list.activate-item` |
+| Alt+Left | back from a message | built into `AdwNavigationView` |
+| Escape | back from a message, or closes Things to Try | built into `AdwNavigationView` (`pop-on-escape`) and `AdwBottomSheet` |
+| Menu key, Shift+F10 | the focused row's context menu, while Context Menu is on | GTK's menu shortcut |
+| Delete | deletes the focused row | Files |
 | Ctrl+Z | Undo while the toast shows | HIG, Undo |
-| Ctrl+R, F5 | refresh, scene 3 | HIG, Reload. The concept asks for both |
-| Alt+Left | back, scene 4 | built into `AdwNavigationView` |
-| Escape | closes the sheet, scene 5 | built into `AdwBottomSheet` |
+| Ctrl+R, F5 | refresh, while Pull to Refresh is on | HIG, Reload. The concept asks for both |
 
-The shortcuts dialog lists exactly these rows in three sections: General, Messages, Scenes.
-German: Allgemein, Nachrichten, Szenen.
+The shortcuts dialog lists exactly these rows in two sections: General (F1 to Ctrl+Q) and Messages
+(the rest). German: Allgemein, Nachrichten.
 
 ### About
 
@@ -128,11 +165,11 @@ the metainfo, licence MIT, website and issue tracker from the metainfo URLs.
 |---|---|---|
 | Class | `AdwApplicationWindow`, title "Priel Demo" | libadwaita's demo |
 | Default size | 1000 × 700 | Flathub's ceiling, so the default window is the first screenshot |
-| Minimum size | 360 × 294 (`width-request`, `height-request`) | HIG, Scaling and Adaptiveness. Files uses the same pair |
-| Breakpoint | one, `max-width: 580sp`, setting `collapsed`, `enable-hide-gesture` and `sidebar-width-unit` | 220 px of sidebar plus 360 px, the narrowest width the scenes are laid out for |
-| Wide | 1000 × 700 | sidebar 250 px, content 750 px |
-| Medium | 800 × 600 | sidebar at its 220 px minimum, content 580 px. Fits GNOME's smallest desktop of 1024 × 600 |
-| Compact | 360 × 700 | collapsed. The width of the 6T and of the HIG's phone |
+| Minimum size | 360 × 294 (`width-request`, `height-request`) | HIG, Scaling and Adaptiveness. Files uses the same pair. *Measured:* the layout's own minimum width stays 360 px in both languages and at 200 % text |
+| Breakpoint | none | Nothing collapses. The clamp narrows the list, the navigation view is the same at every width, and the sheet is full width by default. The first version's `580sp` was its sidebar plus 360 px |
+| Wide | 1000 × 700 | the list 600 px wide, centred |
+| Medium | 800 × 600 | the list 592 px wide. Fits GNOME's smallest desktop of 1024 × 600 |
+| Compact | 360 × 700 | the list fills the width and has 608 px between header bar and bottom bar, eight rows. The width of the 6T and of the HIG's phone |
 
 The plan's `--size 360x740` runs are the compact layout with the window filling the monitor. For a
 screenshot with its shadow the monitor has to be larger than the window. *Measured:* `window-matte`
@@ -141,25 +178,26 @@ refuses a window that fills the monitor.
 The spec adds one command-line switch to P11's list: `--size=<width>x<height>` sets the default
 size. Without it no script can produce the three sizes.
 
-## What every scene shares
+## The list
 
 ### The message row
 
-All six scenes show the same list of the same rows. Scenes 1, 4 and 5 build it from stock widgets
-only, and it is pixel for pixel the row of the other three.
+The row is the same with any combination of widgets around it. With all three switched off it is
+built from stock widgets only, and it is pixel for pixel the row of the full list.
 
 ```
-GtkListView.message-list, model GtkNoSelection
+GtkListView.message-list, model GtkNoSelection, single-click-activate
 └ row
-  └ [scene 2: PrielSwipeBin, scene 6: the context menu holder, otherwise nothing]
-    └ GtkBox.message, horizontal
-      ├ AdwAvatar, size 32, text = sender, show-initials, valign center
-      └ GtkBox, vertical, spacing 3, hexpand, valign center
-        ├ GtkBox, horizontal, spacing 6
-        │ ├ GtkLabel sender, xalign 0, hexpand, ellipsize end
-        │ └ GtkLabel time, xalign 1, classes .caption .dimmed .numeric
-        ├ GtkLabel subject, xalign 0, ellipsize end
-        └ GtkLabel preview, xalign 0, ellipsize end, one line, classes .caption .dimmed
+  └ [PrielContextBin, if Context Menu is on]
+    └ [PrielSwipeBin, if Swipe Actions is on]
+      └ GtkBox.message, horizontal
+        ├ AdwAvatar, size 32, text = sender, show-initials, valign center
+        └ GtkBox, vertical, spacing 3, hexpand, valign center
+          ├ GtkBox, horizontal, spacing 6
+          │ ├ GtkLabel sender, xalign 0, hexpand, ellipsize end
+          │ └ GtkLabel time, xalign 1, classes .caption .dimmed .numeric
+          ├ GtkLabel subject, xalign 0, ellipsize end
+          └ GtkLabel preview, xalign 0, ellipsize end, one line, classes .caption .dimmed
 ```
 
 An unread message puts `.heading` on the sender and the subject. Nothing else marks it.
@@ -179,26 +217,18 @@ against a stock `.rich-list` list at 800 × 600. P11 keeps that comparison as a 
 *Measured:* a row is 75 px tall at 100 % text and 128 px at 200 %. Nothing sets a height. At 200 %
 and 360 px the sender is cut off before the time is, and no text is clipped.
 
-Rows cannot be activated except in scene 4 (`GtkListItem:activatable`). They keep keyboard focus
-everywhere.
+Rows can be activated (`GtkListItem:activatable`), and the list view has `single-click-activate`
+TRUE. A row that navigates opens on one click or one tap, as an activatable row in a boxed list
+does. Without the property a `GtkListView` row is activated by a double click only
+(`gtklistfactorywidget.c:423`), and a tap does nothing. The property also selects on hover, which
+means nothing with `GtkNoSelection`.
 
 Accessible name of a row: `GtkListItem:accessible-label` is "%s, %s" with sender and subject. An
 unread row also gets `accessible-description` "Unread", German "Ungelesen", because bold type alone
 is state that can only be seen.
 
-### Shared states
-
-Every scene takes `--state=rest` (the default) and `--state=sidebar`, which shows the overlay
-sidebar and only means something while collapsed. `home` in `dev/screenshot.sh` is scene 2 at
-`rest`.
-
-A state that names a row means the row of the data set with that number, counted from 1.
-
-From P11 on, a scene whose phase has not come yet shows the list at rest without its gesture. No
-placeholder text exists, so nothing has to be translated and removed again.
-
-Each scene has its own copy of the data set. Nothing is saved, and every start begins with the
-twelve messages.
+Nothing is saved. Every start begins with the twelve messages and every switch in Preferences at
+its default.
 
 ## Content
 
@@ -246,23 +276,24 @@ German:
 The avatar takes its colour and initials from the sender, so the German list has other colours.
 That is `AdwAvatar`'s behaviour and stays.
 
-## Scene 1: Long List
+### The long list
 
-German "Lange Liste". Stock widgets only.
+With Long List on, the list has 1,000 rows. Rows 1 to 12 are the data set. Row 13 and every later
+row repeats the data set in order, as read, with a date that goes back one day per row from 10 Nov
+2026. Row 326 is 1 Jan 2026 and row 1,000 is 27 Feb 2024, so from row 327 on the year shows. A
+screenshot taken anywhere in the list tells where it is.
 
-1,000 rows in a `GtkListView`. Rows 1 to 12 are the data set. Row 13 and every later row repeats
-the data set in order, as read, with a date that goes back one day per row from 10 Nov 2026. Row
-326 is 1 Jan 2026 and row 1,000 is 27 Feb 2024, so from row 327 on the year shows. A screenshot
-taken anywhere in the list tells where it is.
+Switching Long List on or off loads the list again as shipped, the twelve or the thousand.
+Deletions and received messages are dropped, and a toast that still shows is dismissed.
 
-Measures the platform: touch to present, frame pacing during a fling and its settle, and the
-position jump when a finger catches the list in flight.
+With the three widgets off it measures the platform: touch to present, frame pacing during a fling
+and its settle, and the position jump when a finger catches the list in flight.
 
-States: `rest`, `scrolled` (row 500 at the top of the view).
+## What the list does
 
-## Scene 2: Swipe Actions
+### Swipe a row
 
-German "Wischaktionen". Each row's content sits in a `PrielSwipeBin`.
+Each row's content sits in a `PrielSwipeBin`.
 
 | Side | Action | Role | Dismisses | Icon | Menu item | German |
 |---|---|---|---|---|---|---|
@@ -283,9 +314,12 @@ Reasons:
 
 The start action shows the icon and title of what it will do, so an unread row offers Mark as Read.
 
-The row's context menu holds the same actions with one more item, see scene 6. Every action a
-swipe can trigger is in that menu, and Delete is also on the Delete key. How the swipe bin and the
-menu holder nest is for P13 and P17 to say.
+The row's context menu holds the same actions with one more item, see
+[Press and hold a row](#press-and-hold-a-row). Every action a swipe can trigger is in that menu,
+and Delete is also on the Delete key.
+
+Delete, its toast and Undo belong to the list, not to a widget. They work from the Delete key with
+every widget switched off.
 
 **Undo.** Deleting shows an `AdwToast` with high priority and the default timeout.
 
@@ -304,24 +338,16 @@ child a `GtkButton.pill` "Restore Messages" that loads the data set again. Germa
 Nachrichten", "Nachrichten wiederherstellen". The HIG asks for a heading and allows one control on
 a placeholder page.
 
+The status page takes the scrolled window's place inside the refresh view, and the bottom bar
+stays. A refresh then brings a waiting message and the list is back. `AdwStatusPage` has a scrolled
+window of its own, so the refresh view's eligibility rule applies as written. If the view cannot
+hold it, that is a gap in `refresh-view.md` to report, not something to solve here.
+
 Measures: tracking error, handoff continuity, decision agreement, frame pacing, touch to present.
 
-States:
+### Pull the list down
 
-| State | Shows |
-|---|---|
-| `rest` | the list |
-| `end-below` | row 4 held 48 px towards the start, below any threshold |
-| `end-armed` | row 4 held at half its width towards the start, armed, Delete under it |
-| `start-armed` | row 2 held at half its width towards the end, armed, Mark as Read under it |
-| `deleted` | row 4 gone, the toast showing |
-| `empty` | the status page |
-
-Half the width is past the threshold of max(72 px, 35 %) at every size the demo has.
-
-## Scene 3: Pull to Refresh
-
-German "Aktualisieren". The list sits in a `PrielRefreshView`.
+The list sits in a `PrielRefreshView`.
 
 A refresh takes 1 s and then puts one new, unread message at the top, with "Now" in the time
 column (German "Jetzt"). One second is long enough to see the spinner hold and short enough for
@@ -349,35 +375,35 @@ A new row alone is silent to a screen reader. A refresh that adds messages annou
 message", plural "%d new messages", German "%d neue Nachricht", "%d neue Nachrichten", through
 `ngettext`, at medium priority on the list. The toast is announced by its overlay.
 
-The same action, `scene.refresh`, is on Ctrl+R, on F5 and on a button at the end of the header
-bar: `view-refresh-symbolic`, tooltip "Refresh", German "Aktualisieren". The gesture is never the
-only way. The button is in the scene's header bar because the action belongs to this view and the
-primary menu belongs to the app.
+The same action, `win.refresh`, is on Ctrl+R, on F5 and on the Refresh button of the header bar.
 
 Measures: tracking error under the rubber band, handoff continuity, decision agreement above and
 below the threshold.
 
-States:
+P19 ended with a go (`docs/decisions/0002-refresh-feasibility.md`) and P21 shipped the widget. The
+first version's fallback for a no-go, a banner in place of the gesture and one screenshot less, is
+removed.
 
-| State | Shows |
-|---|---|
-| `rest` | the twelve messages |
-| `pulling` | the list held 48 px down, not armed |
-| `armed` | a pull of 96 px, the list 79 px down, armed |
-| `refreshing` | the holding gap with the spinner, held for as long as the window is open |
-| `refreshed` | the first waiting message at the top |
+### Press and hold a row
 
-**After a no-go in P19** the scene keeps its list, the button and both keys, so the platform
-numbers keep their slot. An `AdwBanner` at the top says "Pull to refresh is not part of this
-version", German "Ziehen zum Aktualisieren ist in dieser Version nicht enthalten". A banner is the
-HIG's pattern for a state that lasts.
+Each row sits in a `PrielContextBin`. One menu model:
 
-## Scene 4: Back Swipe
+| Section | Item | German | Does |
+|---|---|---|---|
+| 1 | Mark as _Read, or Mark as _Unread | Als _gelesen markieren, Als _ungelesen markieren | flips the row's weight |
+| 1 | _Copy Subject | Betreff _kopieren | copies the subject and shows a toast, "Subject copied", German "Betreff kopiert" |
+| 2 | _Delete | _Löschen | deletes the row, with the Undo toast |
 
-German "Zurückwischen". Stock widgets only.
+The HIG puts a group of one at the bottom of a menu, and Delete is the item to keep apart. Copy
+Subject is the third action that has no room on a row with two sides, which is why a context menu
+exists beside swipe actions.
 
-An `AdwNavigationView` in the content pane. Its root page is the list of twelve, with rows that
-can be activated. Activating one pushes a page whose title is the sender.
+Measures: the time from the press to the presented menu, and that movement past the drag threshold
+never opens it.
+
+### Open a message
+
+Stock widgets only. Activating a row pushes a page whose title is the sender.
 
 ```
 AdwToolbarView.view, top bar AdwHeaderBar (the back button is automatic)
@@ -396,62 +422,219 @@ AdwToolbarView.view, top bar AdwHeaderBar (the back button is automatic)
 The margins are the preferences page's (`_preferences.scss:1`). The body is the preview text, not
 cut off, so the data set needs no second text per message.
 
+Opening an unread message marks it as read. There is no toast and no Undo, because Mark as Unread
+is in the row's menu and on its start side. A list where a message stays bold after it was read looks broken, and
+people would take that for a defect of the widgets.
+
 Measures the platform: frame pacing of the push, tracking while the finger drags the page back,
 and the reversal in the middle of a swipe.
 
-States: `rest`, `pushed` (row 4's page), `swiping-back` (that page held at half the width).
+## Things to Try
 
-## Scene 5: Bottom Sheet
+The introduction. It is the bottom bar of the root page's `AdwBottomSheet` and the sheet that the
+bar opens. It is also the former scene 5: the platform's bottom sheet, now with a job.
 
-German "Unteres Blatt". Stock widgets only.
+### Why a bottom bar
 
-An `AdwBottomSheet` at its defaults (modal, full width, drag handle). Its content is the list of
-twelve, with the scrolled window's bottom margin bound to `bottom-bar-height`, as libadwaita's
-demo binds it.
+Four forms ran as mocks at 360 px, in both languages, at 100 % and 200 % text.
+
+| Form | *Measured* at 360 px | Verdict |
+|---|---|---|
+| `AdwBanner` above the list, one sentence and a button | 103 px tall in both languages, 186 px at 200 %. The list keeps 551 of 700 px | Costs a row and a half. A banner is the HIG's pattern for a state that lasts, and an invitation is not a state |
+| `AdwToast` at the start | With a "Things to Try" button every title is ellipsized, even the 21 characters of the summary. Every German variant is ellipsized | Cannot be read at the width it is for, leaves after its timeout and cannot be called back |
+| Subtitle in the header bar | Fits at 100 % (125 px, German 150 px), ellipsized at 200 % | The slot is the "Recording" marker's. A subtitle is no control: it says something and offers nothing |
+| Bottom bar of an `AdwBottomSheet` | 46 px, 48 px at 200 %. The label is 92 px, German 129 px, at 200 % 183 and 257 px. Never ellipsized | Chosen |
+
+An `AdwStatusPage` was ruled out by Pascal before the mocks. It would stand where the list is.
+
+Reasons for the bar:
+
+- It is always there and costs 46 px, less than one row of 75 px. Nothing is saved between starts,
+  so a hint that can be dismissed would be back at every start, and one that remembers would need
+  a settings schema for a single flag.
+- It is one of the things to try. The first version's sheet held a tide table that existed only to
+  be dragged. This one is opened because somebody wants to read it, which is how a sheet is used.
+- libadwaita makes the bar a button (`adw-bottom-sheet.c:1203`). A tap, a click, Enter and Space
+  open the sheet, and so does dragging the bar up. No code of ours.
+- It does not take touches from the list, see [Who takes which touch](#who-takes-which-touch).
+
+There is no entry in the primary menu. The bar is on the same page as the menu button and always
+visible, so the entry would be a second way to something already on screen. F1 is the keyboard
+path.
+
+### Layout
+
+An `AdwBottomSheet` at its defaults (modal, full width, drag handle).
 
 | Part | Content | German |
 |---|---|---|
-| Bottom bar | `GtkCenterBox.toolbar`, `height-request` 46, a centred label "High water at 11:52", ellipsize end | Hochwasser um 11:52 |
-| Sheet | `AdwToolbarView`, `AdwHeaderBar` with title "Tides Today" | Gezeiten heute |
-| Sheet content | `AdwClamp` around a `GtkListBox.boxed-list`, selection none, margins 6 top, 12 elsewhere | |
-| Three `AdwActionRow` | Low Water 05:41, High Water 11:52, Low Water 18:04. The time is a suffix label with `.numeric` | Niedrigwasser, Hochwasser |
+| Bottom bar | `GtkCenterBox.toolbar`, `height-request` 46, a centred label "Things to Try", ellipsize end | Zum Ausprobieren |
+| Sheet | `AdwToolbarView`, top bar `AdwHeaderBar` with an `AdwWindowTitle` "Things to Try" as its title widget | Zum Ausprobieren |
+| Sheet content | `AdwPreferencesPage` with two `AdwPreferencesGroup`, each row an `AdwActionRow` with title and subtitle, not activatable, no suffix | |
 
-The bar's height is libadwaita's demo's. The sheet is short on purpose: three rows are enough to
-drag and flick, and the list stays visible behind it at every size.
+The bar's height is libadwaita's demo's. The title is a title widget because a header bar inside a
+bottom sheet with a drag handle hides its default title (`update_title`, `adw-header-bar.c:482`).
+`AdwPreferencesPage` is libadwaita's scrolling, clamped page of titled boxed lists. Building the
+same from a clamp and list boxes would copy its margins by hand.
+
+| Group | Title | Subtitle |
+|---|---|---|
+| Priel | | description: Gestures for a touchscreen. With a pointer or the keyboard, the row’s menu and the Refresh button do the same. |
+| | Swipe a Row | Marks it as read one way and deletes it the other |
+| | Pull the List Down | Checks for new messages |
+| | Press and Hold a Row | Opens its menu |
+| Platform | | description: Unchanged GNOME widgets, for comparison. |
+| | Open a Message | Tap a row, then swipe the page back |
+| | Drag This Sheet | Pull it down or flick it away |
+
+| Group | Title | Subtitle |
+|---|---|---|
+| Priel | | Beschreibung: Gesten für den Touchscreen. Mit Zeiger oder Tastatur geht dasselbe über das Menü der Zeile und den Knopf „Aktualisieren“. |
+| | Eine Zeile wischen | In die eine Richtung als gelesen markieren, in die andere löschen |
+| | Die Liste nach unten ziehen | Sieht nach neuen Nachrichten |
+| | Eine Zeile gedrückt halten | Öffnet ihr Menü |
+| Plattform | | Beschreibung: Unveränderte GNOME-Widgets, zum Vergleich. |
+| | Eine Nachricht öffnen | Eine Zeile antippen, dann die Seite zurückwischen |
+| | Dieses Blatt ziehen | Nach unten ziehen oder wegschnippen |
+
+- "One way" and "the other" name no side, so the text is right in a right-to-left layout too.
+- The group description is the accessibility sentence: every gesture has a pointer and a keyboard
+  path, and the sheet says where.
+- A row is visible only while its widget is on in Preferences, and the Priel group only while it
+  has a row. The sheet never asks for a gesture that does nothing. With all three off it is the
+  two platform rows, a short sheet as the first version had.
+- "Platform" and "Plattform" are the first version's sidebar section title, kept.
+
+*Measured:* the sheet is 546 px tall at compact, German 559 px, and 526 px at medium and wide. The
+list stays visible above it at every size. At 200 % text the sheet takes the window's height less
+30 px and its page scrolls (natural height 1069 px, German 1198 px). No label is ellipsized at any
+size.
 
 Measures the platform: frame pacing while the sheet follows the finger, and the handoff when it is
 flicked closed.
 
-States: `rest`, `open`.
+## Preferences
 
-## Scene 6: Context Menu
+An `AdwPreferencesDialog` from the primary menu, title "Preferences", German "Einstellungen". One
+page, two groups, five `AdwSwitchRow`. Only settings that change what the list does.
 
-German "Kontextmenü". Each row's content sits in the context menu holder that P17 decides on.
+| Group | Row | German | Subtitle | German | Default |
+|---|---|---|---|---|---|
+| Priel | Swipe Actions | Wischaktionen | | | on |
+| | Pull to Refresh | Zum Aktualisieren ziehen | | | on |
+| | Context Menu | Kontextmenü | Also the pointer and keyboard path to the swipe actions | Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur | on |
+| Conditions | Long List | Lange Liste | 1,000 messages instead of twelve | 1.000 Nachrichten statt zwölf | off |
+| | Reduced Motion | Reduzierte Bewegung | Follows the system until changed here | Folgt dem System, bis es hier geändert wird | the system's |
 
-The menu, one model for scenes 2 and 6:
+The Priel group has a description: "Switched off, a widget is taken out of the list. With all
+three off, the list is GNOME’s widgets alone." German: "Abgeschaltet wird ein Widget aus der Liste
+genommen. Ohne alle drei besteht die Liste nur aus GNOME-Widgets." The second group is
+"Bedingungen" in German.
 
-| Section | Item | German | Does |
-|---|---|---|---|
-| 1 | Mark as _Read, or Mark as _Unread | Als _gelesen markieren, Als _ungelesen markieren | flips the row's weight |
-| 1 | _Copy Subject | Betreff _kopieren | copies the subject and shows a toast, "Subject copied", German "Betreff kopiert" |
-| 2 | _Delete | _Löschen | as in scene 2, with the same toast |
+| Decision | Reason |
+|---|---|
+| Off means the widget is not built, not that it is disabled | A disabled bin still has its controllers in the path of every touch. Only a tree without the widget is a baseline that measures the platform. `PrielSwipeAction:enabled` and `PrielRefreshView:enabled` are not used for this |
+| A switch applies at once. The list keeps its messages and its scroll position | The dialog covers the list, and the result is there when it closes |
+| With Pull to Refresh off the Refresh button and Ctrl+R go too | See [Header bars](#header-bars) |
+| With Context Menu off and Swipe Actions on, marking as read has no pointer or keyboard path | A condition for a comparison, not a state the demo ships in. The subtitle says it |
+| Reduced Motion sets `GtkSettings:gtk-interface-reduced-motion` for the process, as `--reduced-motion` does | The three widgets and libadwaita read the same property ([adwaita-vocabulary.md](adwaita-vocabulary.md)). Nobody has to leave the demo and find the system setting during a review |
+| Nothing is saved | A screenshot or a measurement must not depend on who used the demo last. The demo has no settings schema and gets none |
+| Order: the three widgets in the order of the app's summary, then the conditions | Swipe, pull and press |
 
-The HIG puts a group of one at the bottom of a menu, and Delete is the item to keep apart. Copy
-Subject is the third action that has no room on a row with two sides, which is why a context menu
-exists beside swipe actions.
+*Measured:* at compact the page's natural height is 496 px in both languages and the dialog shows
+it without scrolling. At medium and wide the dialog floats at 640 × 509 px. At 200 % text and
+compact the page is 859 px tall, German 968 px, and scrolls. No label is ellipsized.
 
-Measures: the time from the press to the presented menu, and that movement past the drag threshold
-never opens it.
+### What is not a setting
 
-States: `rest`, `menu-open` (row 4's menu, opened as by a long press at the middle of the row).
+The brief asked for the provisional decisions as switchable alternatives where that is cheap. It is
+not cheap for either, and each has a stand-in.
+
+| Alternative | Why there is no switch | Stand-in |
+|---|---|---|
+| A shorter wait before the Undo toast (swipe-bin decision 11) | The wait is the widget's exit and collapse. No property sets it, and the demo links the public library only: `libpriel_internal` exists for tests. A timing property added for a review would be public API to keep or to break | Reduced Motion. Under it the collapse jumps and the exit stays (decision 14), which is the alternative the note on decision 11 names: "the collapse is what to shorten, and the exit stays" |
+| The menu at the row's corner for a finger (context-bin decision 3) | `priel_context_bin_popup ()` opens at the corner, but only when called. To use it for a finger the demo would have to recognise the long press itself, which is the widget's job | The Menu key and Shift+F10 open the same menu at the bottom start corner of the same row |
+| Animations off | For tests. `--no-animations` stays | |
+| One switch per side of the swipe | Two more rows for a comparison nobody makes | |
+| Mouse drag | swipe-bin decision 15 | |
+| Dark, high contrast, text size, right to left | The system's, the Inspector's and Adaptive Preview's | |
+
+## Presets and states
+
+`--scene=<n>` and `--state=<name>` stay, with the same numbers and names. `dev/screenshot.sh`, the
+bench replay, the phase files P11 to P21 and `dev/device.md` call them, and every one of those
+calls keeps working unchanged.
+
+A scene is now a preset: four of the five switches of Preferences, set before the window shows.
+Reduced Motion has its own switch, `--reduced-motion`. Anything a preset does, a person can do in
+Preferences, and the dialog shows a preset's switches as they are.
+
+| `--scene` | Name in `dev/screenshot.sh` | Swipe Actions | Pull to Refresh | Context Menu | Long List | Is |
+|---|---|---|---|---|---|---|
+| 0, the default | `home` | on | on | on | off | the app as it starts |
+| 1 | `long-list` | off | off | off | on | stock: the former scene 1 |
+| 2 | `swipe-actions` | on | off | on | off | the former scene 2, which had the menu too |
+| 3 | `pull-to-refresh` | off | on | off | off | the former scene 3 |
+| 4 | `back-swipe` | off | off | off | off | stock: the former scene 4 |
+| 5 | `bottom-sheet` | off | off | off | off | stock: the former scene 5 |
+| 6 | `context-menu` | off | off | on | off | the former scene 6 |
+
+- Presets 2, 3 and 6 hold one widget each, as the scenes did. The numbers in `docs/results/` stay
+  comparable, and a difference between a preset and 0 is what the other widgets cost.
+- Presets 1, 4 and 5 hold no Priel widget. They are the stock-only platform measurement. 4 and 5
+  set the same switches and differ in nothing but the number, which the phase files and the
+  result log use.
+- The stock presets now have a navigation view and a bottom sheet above the list, both stock. The
+  platform numbers taken before came from a tree without them, so P22 takes the baseline of
+  preset 1 once more and logs it beside the old one.
+- `home` moves from scene 2 at `rest` to preset 0 at `rest`. P11's gate takes its German shot
+  through `home` and keeps working.
+- The switch keeps its name. A new name would touch five phase files, a script and the result log
+  and change nothing a person sees. Its help text becomes "Start with preset <n> (0 to 6)", German
+  "Mit Voreinstellung <n> starten (0 bis 6)", and the one for `--state` "Show state <name>",
+  German "Zustand <name> zeigen".
+
+States are no longer per scene. A state works in every preset that has what it needs. Asked for in
+a preset that does not, the demo ends as it does today, with `priel-demo: unknown scene or state`
+and a failing exit status.
+
+| State | Needs | Shows |
+|---|---|---|
+| `rest` | | the list. The default |
+| `scrolled` | Long List | row 500 at the top of the view |
+| `end-below` | Swipe Actions | row 4 held 48 px towards the start, below any threshold |
+| `end-armed` | Swipe Actions | row 4 held at half its width towards the start, armed, Delete under it |
+| `start-armed` | Swipe Actions | row 2 held at half its width towards the end, armed, Mark as Read under it |
+| `deleted` | | row 4 gone, the toast showing |
+| `empty` | | the status page |
+| `pulling` | Pull to Refresh | the list held 48 px down, not armed |
+| `armed` | Pull to Refresh | a pull of 96 px, the list 79 px down, armed |
+| `refreshing` | Pull to Refresh | the holding gap with the spinner, held for as long as the window is open |
+| `refreshed` | Pull to Refresh | the first waiting message at the top |
+| `pushed` | | row 4's message page |
+| `swiping-back` | | that page held at half the width |
+| `open` | | Things to Try, open |
+| `menu-open` | Context Menu | row 4's menu, opened as by a long press at the middle of the row |
+| `preferences` | | the Preferences dialog. New |
+
+A state that names a row means the row of the data set with that number, counted from 1. Half the
+width is past the threshold of max(72 px, 35 %) at every size the demo has.
+
+`sidebar` is gone with the sidebar. No script and no phase file used it.
+
+`dev/screenshot.sh` keeps every name it has, takes `scene-0` to `scene-6`, and `all` writes
+`home.png` besides the six it wrote before.
 
 ## Probe and debug affordances
 
 - The probe has one switch: "Record Measurements" in the primary menu. `--probe=<csv>` turns it on
   from the command line. There is no button for it in any header bar.
-- While it records, every scene's `AdwWindowTitle` shows the subtitle "Recording", German
+- While it records, the `AdwWindowTitle` of both pages shows the subtitle "Recording", German
   "Aufzeichnung läuft". A frame from a camera run can be told from a normal one, and a screenshot
-  taken by mistake during a run is caught on sight.
+  taken by mistake during a run is caught on sight. *Measured:* at 360 px and 200 % text the German
+  subtitle is ellipsized. It is a marker for a camera and stays.
+- The probe reads the scroll position, the release velocity and the claim jump from the list. Its
+  columns and their meaning do not change.
 - Started from the menu, a recording goes to `recordings/probe-<YYYYMMDD-HHMMSS>.csv` under the
   user data directory. Switching it off shows a toast, "Recording saved" with the button "Show in
   _Files", German "Aufzeichnung gespeichert" and "In _Dateien anzeigen". The button calls
@@ -464,16 +647,16 @@ States: `rest`, `menu-open` (row 4's menu, opened as by a long press at the midd
 
 Five screenshots, six files. Each comes from `dev/screenshot.sh` under `dev/headless-run --scale 2
 --window-shot` on a monitor of 2560 × 1720, with default settings, the window with its shadow and
-rounded corners on a transparent ground.
+rounded corners on a transparent ground. All of them are preset 0, the app as it starts.
 
-| File in `docs/screenshots/` | Scene, state | Size | Scheme | Language |
+| File in `docs/screenshots/` | State | Size | Scheme | Language |
 |---|---|---|---|---|
-| `1-swipe-actions.png` | 2, `end-armed` | wide | light | English |
-| `1-swipe-actions.de.png` | 2, `end-armed` | wide | light | German, an `xml:lang="de"` image of the first screenshot |
-| `2-undo.png` | 2, `deleted` | compact | light | English |
-| `3-pull-to-refresh.png` | 3, `refreshing` | compact | light | English |
-| `4-context-menu.png` | 6, `menu-open` | compact | dark | English |
-| `5-bottom-sheet.png` | 5, `open` | medium | light | English |
+| `1-swipe-actions.png` | `end-armed` | wide | light | English |
+| `1-swipe-actions.de.png` | `end-armed` | wide | light | German, an `xml:lang="de"` image of the first screenshot |
+| `2-undo.png` | `deleted` | compact | light | English |
+| `3-pull-to-refresh.png` | `refreshing` | compact | light | English |
+| `4-context-menu.png` | `menu-open` | compact | dark | English |
+| `5-preferences.png` | `preferences` | medium | light | English |
 
 | # | Caption | German |
 |---|---|---|
@@ -481,12 +664,13 @@ rounded corners on a transparent ground.
 | 2 | Every deletion can be undone | Jedes Löschen lässt sich rückgängig machen |
 | 3 | Pull the list down to check for new messages | Die Liste nach unten ziehen, um nach neuen Nachrichten zu sehen |
 | 4 | Press and hold a row to open its menu | Eine Zeile gedrückt halten, um ihr Menü zu öffnen |
-| 5 | Three scenes use unchanged GNOME widgets for comparison | Drei Szenen nutzen unveränderte GNOME-Widgets zum Vergleich |
+| 5 | Switch a widget off to compare with unchanged GNOME widgets | Ein Widget abschalten, um mit unveränderten GNOME-Widgets zu vergleichen |
 
-The first shot is the default window with the sidebar and a row in mid-swipe, which is the library
-in one picture. Three shots are compact because a phone is what Priel is for. One is dark to show
-that dark works, and it is not the first. After a no-go in P19 the third is dropped and not
-replaced.
+The first shot is the default window with a row in mid-swipe, which is the library in one picture.
+Three shots are compact because a phone is what Priel is for. One is dark to show that dark works,
+and it is not the first. The fifth replaces the bottom sheet of the first version: the dialog says
+in one picture what the old caption said about three scenes. Things to Try needs no shot of its
+own, since its bar is at the bottom of the other four.
 
 ## App identity
 
@@ -504,20 +688,21 @@ replaced.
 
 Description:
 
-> Priel Demo shows the widgets of the Priel library in one window. Rows act when you swipe them,
-> a list checks for news when you pull it down, and a menu opens when you press and hold. Each of
-> them works with a finger, a pointer and the keyboard.
+> Priel Demo shows the widgets of the Priel library in one list of messages. Rows act when you
+> swipe them, the list checks for news when you pull it down, and a menu opens when you press and
+> hold. Each of them works with a finger, a pointer and the keyboard.
 >
-> Three more scenes use unchanged GNOME widgets, so both can be compared on the same device. The
-> demo can also record how long every frame took, which is how the project measures itself.
+> Each widget can be switched off, which leaves unchanged GNOME widgets, so both can be compared
+> on the same device. The demo can also record how long every frame took, which is how the project
+> measures itself.
 
-> Priel Demo zeigt die Widgets der Priel-Bibliothek in einem Fenster. Zeilen reagieren, wenn man
-> sie wischt, eine Liste sieht nach Neuem, wenn man sie nach unten zieht, und ein Menü öffnet
-> sich, wenn man gedrückt hält. Alles funktioniert mit Finger, Zeiger und Tastatur.
+> Priel Demo zeigt die Widgets der Priel-Bibliothek in einer Liste von Nachrichten. Zeilen
+> reagieren, wenn man sie wischt, die Liste sieht nach Neuem, wenn man sie nach unten zieht, und
+> ein Menü öffnet sich, wenn man gedrückt hält. Alles funktioniert mit Finger, Zeiger und Tastatur.
 >
-> Drei weitere Szenen nutzen unveränderte GNOME-Widgets, damit sich beides auf demselben Gerät
-> vergleichen lässt. Die Demo kann außerdem aufzeichnen, wie lange jedes Bild gebraucht hat. So
-> misst sich das Projekt selbst.
+> Jedes Widget lässt sich abschalten. Dann bleiben unveränderte GNOME-Widgets, und beides lässt
+> sich auf demselben Gerät vergleichen. Die Demo kann außerdem aufzeichnen, wie lange jedes Bild
+> gebraucht hat. So misst sich das Projekt selbst.
 
 ## Icon concept
 
@@ -621,36 +806,99 @@ symbolic is as specified, with a tile radius of 2 px.
 
 ## Follow-ups for other phases
 
-These are outside this file and are in the P10 report:
+From P10, all three done in P11:
 
-- P11 needs the data set and the row from its first commit, since every scene shows the list at
-  rest. The plan lists `demo/data/` under P22.
+- P11 needs the data set and the row from its first commit. The plan listed `demo/data/` under P22.
 - P11's switch list gains `--size=<width>x<height>`.
 - A compact shot with a shadow needs a monitor larger than the window. P11's gate takes its German
   shot on a 360 × 740 monitor, where the window fills the width.
+
+From the revision of 2026-11-26:
+
+- `p22-gallery.md` is updated with this file. Its old last gate line grepped
+  `demo/scenes/scene-1*`, files that never existed, since the scenes were one generic class. It
+  passed without checking anything. The new gate checks the widget tree.
+- `p23-gallery-review.md` asks how the refresh gap looks "in a sidebar" (lines 25 to 26). The demo
+  has no sidebar, and the first version's sidebar never held a refresh view. The question needs
+  another place to look, or goes, before P23 runs.
+- P24, P25 and P29 speak of "the six scenes", and the plan's index calls P22 "Six scenes,
+  screenshots". For a measurement the six scenes are presets 1 to 6. The wording is updated when
+  those phases are prepared, and the index with them.
+- `demo/scenes/` goes. These strings leave `po/`: the tide table's ("High water at 11:52", "Tides
+  Today", "Low Water", "High Water"), the scene titles "Back Swipe" and "Bottom Sheet", the
+  shortcuts section "Scenes" and "Toggle Sidebar". The other four scene titles are rows in
+  Preferences now.
+- `p10-demo-spec.md` is done. Its gate counts six `## Scene ` headings in this file, and the count
+  is 0 now. That line records a gate that passed on 2026-11-25, and no script runs it again. It
+  stays as written, and Pascal decides whether a closed phase's gate is rewritten.
+- *Measured* while mocking: the Undo toast, "‘Your bike is ready’ deleted" with its button, is
+  ellipsized at 360 px. It is libadwaita's wording and libadwaita's toast, and it was so in the
+  first version. Left as it is, and named here so the device review does not find it as news.
+- The detail page shows no swipe row, so rule 1's closed start side is still not visible in the
+  demo. P16 reviews it in the P07 prototype, as planned.
 
 ## Decisions for sign-off
 
 Pascal approves or changes these, then adds a line of the form `Signed off: <date>` at the end of
 this file.
 
+Items 1 to 11 are the first version, signed off on 2026-11-25. Where the revision changes one, it
+says so in brackets.
+
 1. The shell is an overlay split view as in Files, not the navigation split view of libadwaita's
    demo, with the edge gesture off, so scene 2 keeps both actions on the phone under each rule.
+   [Replaced by 12. The aim holds: both sides work on the phone under each rule.]
 2. Sizes: wide 1000 × 700, medium 800 × 600, compact 360 × 700, minimum 360 × 294, one breakpoint
-   at 580sp.
-3. The sidebar has no icons and two groups, Priel's scenes first and "Platform" second.
+   at 580sp. [The sizes hold. The breakpoint goes, see 13.]
+3. The sidebar has no icons and two groups, Priel's scenes first and "Platform" second. [Replaced
+   by 12. The two groups live on in Things to Try.]
 4. One three-line message row for all six scenes, with `.rich-list`'s padding moved onto the
-   content by two rules of demo CSS.
+   content by two rules of demo CSS. [Holds, for the one list.]
 5. The data set: an island in the Wadden Sea, these senders and texts, a clock fixed at 19 Nov
    2026, 24-hour times in both languages.
 6. Scene 2: read and unread at the start in the accent role, Delete at the end in the destructive
-   role, no archive, libadwaita's Undo wording.
+   role, no archive, libadwaita's Undo wording. [Holds, for the list.]
 7. Scene 3: a refresh takes 1 s and adds one unread message marked "Now". A header-bar button and
-   Ctrl+R do the same.
+   Ctrl+R do the same. [Holds, for the list.]
 8. The probe switch is in the primary menu, and a "Recording" subtitle shows while it runs.
 9. The five screenshots, their sizes and their captions, with the German image for the first.
+   [The first four hold. The fifth is replaced, see 21.]
 10. Name "Priel Demo", summary "Swipe, pull and press", the two brand colours, and the German
-    scene titles "Aktualisieren" and "Unteres Blatt".
+    scene titles "Aktualisieren" and "Unteres Blatt". [Name, summary and colours hold. The scene
+    titles go, see 22.]
 11. Icon idea A, the creek in the flat, drawn in-house with Fable.
 
+Items 12 to 23 are the revision of 2026-11-26. Each is provisional (delegated): Pascal handed the
+choice to the revision, and it holds until he has seen it on the device.
+
+12. One list with all three widgets on every row, on the root page of a navigation view. Tapping a
+    row pushes its message. No sidebar, no scenes. Provisional (delegated).
+13. No breakpoint. The list is clamped to 600sp, and the default window stays 1000 × 700.
+    Provisional (delegated).
+14. A row opens on one tap (`single-click-activate`), and opening an unread message marks it as
+    read. Provisional (delegated).
+15. The introduction is a bottom bar, "Things to Try", always visible, 46 px tall. It opens a sheet
+    that lists five things to do. No banner, no toast, no status page, no entry in the primary
+    menu. F1 opens it. Provisional (delegated).
+16. That sheet is the former bottom sheet scene. The tide table is gone. Provisional (delegated).
+17. Preferences: five switches in two groups, Swipe Actions, Pull to Refresh, Context Menu, Long
+    List and Reduced Motion. Off means the widget is not built. Nothing is saved. Provisional
+    (delegated).
+18. No switch for the Undo delay and none for the menu at the row's corner. Reduced Motion and the
+    Menu key stand in for them. Provisional (delegated).
+19. `--scene` 0 to 6 are presets of those switches, 0 the default and 1 to 6 the former scenes.
+    States work in every preset that has what they need. `sidebar` goes and `preferences` is new.
+    Provisional (delegated).
+20. The Refresh button is at the start of the header bar and goes away with Pull to Refresh.
+    Delete and Undo work with every widget off. Provisional (delegated).
+21. The fifth screenshot is the Preferences dialog at medium size, with its caption. All five are
+    preset 0. Provisional (delegated).
+22. The description's new wording in both languages. "Pull to Refresh" is "Zum Aktualisieren
+    ziehen" in German now that no sidebar limits it, and "Unteres Blatt" is no longer a string.
+    Provisional (delegated).
+23. The fallback for a no-go in P19 is removed, since P19 ended with a go. Provisional
+    (delegated).
+
 Signed off: 2026-11-25 (Pascal, all eleven points as proposed; relayed in chat)
+
+Revision of 2026-11-26, items 12 to 23: provisional (delegated), not yet seen by Pascal.
