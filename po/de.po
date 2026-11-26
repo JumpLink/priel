@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 07:37+0100\n"
-"PO-Revision-Date: 2026-11-24 00:00+0100\n"
+"POT-Creation-Date: 2026-11-26 19:43+0100\n"
+"PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
 "Language: de\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: demo/data/demo-data.c:25
+#: demo/data/demo-data.c:25 demo/data/demo-data.c:71
 msgid "Harbour Office"
 msgstr "Hafenamt"
 
@@ -33,7 +33,7 @@ msgctxt "message time"
 msgid "09:41"
 msgstr "09:41"
 
-#: demo/data/demo-data.c:28
+#: demo/data/demo-data.c:28 demo/data/demo-data.c:68
 msgid "Wiebke Tamsen"
 msgstr "Wiebke Tamsen"
 
@@ -53,7 +53,7 @@ msgctxt "message time"
 msgid "09:12"
 msgstr "09:12"
 
-#: demo/data/demo-data.c:31
+#: demo/data/demo-data.c:31 demo/data/demo-data.c:65
 msgid "Island Ferry"
 msgstr "Inselfähre"
 
@@ -219,24 +219,80 @@ msgstr "Schlüssel für den Bootsschuppen"
 msgid "It hangs behind the barometer again. Please lock up when you leave."
 msgstr "Er hängt wieder hinter dem Barometer. Bitte schließ ab, wenn du gehst."
 
+#: demo/data/demo-data.c:65
+msgid "16:30 crossing cancelled"
+msgstr "Fähre um 16:30 fällt aus"
+
+#: demo/data/demo-data.c:66
+msgid "Strong wind from the north-west. The next ferry leaves at 18:00."
+msgstr "Starker Wind aus Nordwest. Die nächste Fähre legt um 18:00 ab."
+
+#: demo/data/demo-data.c:67 demo/data/demo-data.c:70 demo/data/demo-data.c:73
+msgctxt "message time"
+msgid "Now"
+msgstr "Jetzt"
+
+#: demo/data/demo-data.c:68
+msgid "Re: Mudflat walk on Saturday"
+msgstr "Re: Wattwanderung am Samstag"
+
 #: demo/data/demo-data.c:69
+msgid ""
+"One more thing. The creek by the jetty is deeper than it looks, so we cross "
+"further south."
+msgstr ""
+"Noch etwas. Der Priel an der Brücke ist tiefer, als er aussieht, wir queren "
+"also weiter südlich."
+
+#: demo/data/demo-data.c:71
+msgid "Storm warning for tonight"
+msgstr "Sturmwarnung für heute Nacht"
+
+#: demo/data/demo-data.c:72
+msgid "Please check your lines before dark. The office is open until 18:00."
+msgstr ""
+"Bitte prüft vor Einbruch der Dunkelheit eure Leinen. Das Büro ist bis 18:00 "
+"besetzt."
+
+#: demo/data/demo-data.c:82
 #, c-format
 msgctxt "message date"
 msgid "%-e %b"
 msgstr "%-e. %b"
 
-#: demo/data/demo-data.c:71
+#: demo/data/demo-data.c:84
 msgctxt "message date"
 msgid "%-e %b %Y"
 msgstr "%-e. %b %Y"
 
-#: demo/demo-message-list.c:92
+#: demo/demo-message-list.c:118
 msgid "Unread"
 msgstr "Ungelesen"
 
+#: demo/demo-message-list.c:125 demo/demo-message-list.c:179
+#: demo/demo-message-list.c:260
+msgid "Mark as _Read"
+msgstr "Als _gelesen markieren"
+
+#: demo/demo-message-list.c:125 demo/demo-message-list.c:179
+msgid "Mark as _Unread"
+msgstr "Als _ungelesen markieren"
+
+#: demo/demo-message-list.c:180
+msgid "_Copy Subject"
+msgstr "Betreff _kopieren"
+
+#: demo/demo-message-list.c:181 demo/demo-message-list.c:264
+msgid "_Delete"
+msgstr "_Löschen"
+
+#: demo/demo-message-list.c:224
+msgid "Subject copied"
+msgstr "Betreff kopiert"
+
 #: demo/eu.jumplink.PrielDemo.desktop.in:2
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:8 demo/priel-demo-window.ui:32
-#: demo/priel-demo-window.ui:58
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:8 demo/priel-demo-window.ui:36
+#: demo/priel-demo-window.ui:46 demo/priel-demo-window.ui:58
 msgid "Priel Demo"
 msgstr "Priel Demo"
 
@@ -295,117 +351,198 @@ msgstr "Wischen"
 msgid "touch"
 msgstr "Touch"
 
-#: demo/main.c:28
-msgid "Open scene <n> (1 to 6)"
-msgstr "Szene <n> öffnen (1 bis 6)"
-
-#: demo/main.c:29
-msgid "Show state <name>: rest or sidebar"
-msgstr "Zustand <name> zeigen: rest oder sidebar"
-
 #: demo/main.c:30
+msgid "Start with preset <n> (0 to 6)"
+msgstr "Mit Voreinstellung <n> starten (0 bis 6)"
+
+#: demo/main.c:31
+msgid "Show state <name>"
+msgstr "Zustand <name> zeigen"
+
+#: demo/main.c:32
 msgid "Quit after <s> seconds"
 msgstr "Nach <s> Sekunden beenden"
 
-#: demo/main.c:31
+#: demo/main.c:33
 msgid "Scale text by <n>"
 msgstr "Text um <n> skalieren"
 
-#: demo/main.c:32
+#: demo/main.c:34
 msgid "Ask for reduced motion"
 msgstr "Reduzierte Bewegung anfordern"
 
-#: demo/main.c:33
+#: demo/main.c:35
 msgid "Switch animations off"
 msgstr "Animationen ausschalten"
 
-#: demo/main.c:34
+#: demo/main.c:36
 msgid "Default window size <w>x<h>"
 msgstr "Standardfenstergröße <w>x<h>"
 
-#: demo/main.c:68 demo/scenes/priel-demo-scene.ui:20
-msgid "Toggle Sidebar"
-msgstr "Seitenleiste umschalten"
+#: demo/main.c:37
+msgid "Record per-frame measurements to <file>"
+msgstr "Messwerte je Bild in <file> aufzeichnen"
 
-#: demo/main.c:69 demo/priel-demo-window.ui:65
+#: demo/main.c:38
+msgid "Replay touch <trace>, then quit"
+msgstr "Touch-Aufzeichnung <trace> abspielen, dann beenden"
+
+#: demo/main.c:72 demo/priel-demo-window.ui:98 demo/priel-demo-window.ui:110
+msgid "Things to Try"
+msgstr "Zum Ausprobieren"
+
+#: demo/main.c:73 demo/priel-demo-window.ui:72
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
-#: demo/main.c:70
+#: demo/main.c:74 demo/priel-demo-window.c:875
+msgid "Preferences"
+msgstr "Einstellungen"
+
+#: demo/main.c:75
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
 
-#: demo/main.c:71
+#: demo/main.c:76
 msgid "Close Window"
 msgstr "Fenster schließen"
 
-#: demo/main.c:72
+#: demo/main.c:77
 msgid "Quit"
 msgstr "Beenden"
 
-#: demo/main.c:75
-msgid "Open Row Menu"
-msgstr "Zeilenmenü öffnen"
-
-#: demo/main.c:76
-msgid "Delete Message"
-msgstr "Nachricht löschen"
-
-#: demo/main.c:77
-msgid "Undo"
-msgstr "Rückgängig"
-
 #: demo/main.c:80
-msgid "Refresh"
-msgstr "Aktualisieren"
+msgid "Open Message"
+msgstr "Nachricht öffnen"
 
 #: demo/main.c:81
 msgid "Go Back"
 msgstr "Zurück"
 
 #: demo/main.c:82
-msgid "Close Sheet"
-msgstr "Blatt schließen"
+msgid "Open Row Menu"
+msgstr "Zeilenmenü öffnen"
 
-#: demo/main.c:94
+#: demo/main.c:83
+msgid "Delete Message"
+msgstr "Nachricht löschen"
+
+#: demo/main.c:84
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: demo/main.c:85 demo/priel-demo-window.ui:64
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: demo/main.c:97
 msgid "General"
 msgstr "Allgemein"
 
-#: demo/main.c:97
+#: demo/main.c:100
 msgid "Messages"
 msgstr "Nachrichten"
 
-#: demo/main.c:100
-msgid "Scenes"
-msgstr "Szenen"
+#: demo/priel-demo-window.c:332
+#, c-format
+msgid "%d new message"
+msgid_plural "%d new messages"
+msgstr[0] "%d neue Nachricht"
+msgstr[1] "%d neue Nachrichten"
 
-#: demo/priel-demo-window.c:22
+#: demo/priel-demo-window.c:337
+msgid "No new messages"
+msgstr "Keine neuen Nachrichten"
+
+#: demo/priel-demo-window.c:401
+#, c-format
+msgid "‘%s’ deleted"
+msgstr "„%s“ gelöscht"
+
+#: demo/priel-demo-window.c:403
+#, c-format
+msgid "%d message deleted"
+msgid_plural "%d messages deleted"
+msgstr[0] "%d Nachricht gelöscht"
+msgstr[1] "%d Nachrichten gelöscht"
+
+#: demo/priel-demo-window.c:409
+msgid "_Undo"
+msgstr "_Rückgängig"
+
+#: demo/priel-demo-window.c:562 demo/priel-demo-window.c:689
+msgid "Recording"
+msgstr "Aufzeichnung läuft"
+
+#: demo/priel-demo-window.c:761
+msgid "Recording saved"
+msgstr "Aufzeichnung gespeichert"
+
+#: demo/priel-demo-window.c:763
+msgid "Show in _Files"
+msgstr "In _Dateien anzeigen"
+
+#: demo/priel-demo-window.c:876
+msgid ""
+"Switched off, a widget is taken out of the list. With all three off, the "
+"list is GNOME’s widgets alone."
+msgstr ""
+"Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle drei aus, "
+"besteht die Liste nur aus GNOME-Widgets."
+
+#: demo/priel-demo-window.c:877
+msgid "Conditions"
+msgstr "Bedingungen"
+
+#: demo/priel-demo-window.c:881
 msgid "Swipe Actions"
 msgstr "Wischaktionen"
 
-#: demo/priel-demo-window.c:23
+#: demo/priel-demo-window.c:882
 msgid "Pull to Refresh"
 msgstr "Aktualisieren"
 
-#: demo/priel-demo-window.c:24
+#: demo/priel-demo-window.c:883
 msgid "Context Menu"
 msgstr "Kontextmenü"
 
-#: demo/priel-demo-window.c:25
+#: demo/priel-demo-window.c:884
+msgid "Also the pointer and keyboard path to the swipe actions"
+msgstr "Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur"
+
+#: demo/priel-demo-window.c:886
 msgid "Long List"
 msgstr "Lange Liste"
 
-#: demo/priel-demo-window.c:26
-msgid "Back Swipe"
-msgstr "Zurückwischen"
+#: demo/priel-demo-window.c:886
+msgid "1,000 messages instead of twelve"
+msgstr "1.000 Nachrichten statt zwölf"
 
-#: demo/priel-demo-window.c:27
-msgid "Bottom Sheet"
-msgstr "Unteres Blatt"
+#: demo/priel-demo-window.c:888
+msgid "Drag with Mouse"
+msgstr "Mit der Maus ziehen"
 
-#: demo/priel-demo-window.c:132
-msgid "Platform"
-msgstr "Plattform"
+#: demo/priel-demo-window.c:889
+msgid "Lets a mouse do what a finger does on swipe actions and pull to refresh"
+msgstr ""
+"Lässt eine Maus bei Wischaktionen und Herunterziehen zum Aktualisieren tun, "
+"was ein Finger tut"
+
+#: demo/priel-demo-window.c:891
+msgid "Reduced Motion"
+msgstr "Reduzierte Bewegung"
+
+#: demo/priel-demo-window.c:891
+msgid "Follows the system until changed here"
+msgstr "Folgt dem System, bis es hier geändert wird"
+
+#: demo/priel-demo-window.c:1105
+msgid "Restore Messages"
+msgstr "Nachrichten wiederherstellen"
+
+#: demo/priel-demo-window.c:1111
+msgid "No Messages"
+msgstr "Keine Nachrichten"
 
 #: demo/priel-demo-window.ui:8
 msgid "_Record Measurements"
@@ -420,128 +557,74 @@ msgid "A_daptive Preview"
 msgstr "A_daptive Vorschau"
 
 #: demo/priel-demo-window.ui:22
+msgid "_Preferences"
+msgstr "_Einstellungen"
+
+#: demo/priel-demo-window.ui:26
 msgid "_Keyboard Shortcuts"
 msgstr "_Tastenkürzel"
 
-#: demo/priel-demo-window.ui:26
+#: demo/priel-demo-window.ui:30
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
 
-#: demo/main.c
-msgid "Record per-frame measurements to <file>"
-msgstr "Messwerte je Bild in <file> aufzeichnen"
+#: demo/priel-demo-window.ui:119
+msgid ""
+"Gestures for a touchscreen. With a pointer or the keyboard, the row’s menu "
+"and the Refresh button do the same."
+msgstr ""
+"Gesten für einen Touchscreen. Mit Zeiger oder Tastatur leisten das Menü der "
+"Zeile und die Schaltfläche »Aktualisieren« dasselbe."
 
-#: demo/main.c
-msgid "Replay touch <trace>, then quit"
-msgstr "Touch-Aufzeichnung <trace> abspielen, dann beenden"
+#: demo/priel-demo-window.ui:122
+msgid "Swipe a Row"
+msgstr "Eine Zeile wischen"
 
-#: demo/priel-demo-window.c
-msgid "Recording"
-msgstr "Aufzeichnung läuft"
+#: demo/priel-demo-window.ui:123
+msgid "Marks it as read one way and deletes it the other"
+msgstr ""
+"Markiert sie in die eine Richtung als gelesen, in die andere löscht sie"
 
-#: demo/priel-demo-window.c
-msgid "Recording saved"
-msgstr "Aufzeichnung gespeichert"
+#: demo/priel-demo-window.ui:128
+msgid "Pull the List Down"
+msgstr "Die Liste herunterziehen"
 
-#: demo/priel-demo-window.c
-msgid "Show in _Files"
-msgstr "In _Dateien anzeigen"
+#: demo/priel-demo-window.ui:129
+msgid "Checks for new messages"
+msgstr "Sucht nach neuen Nachrichten"
 
-#. Spoken by screen readers when a refresh starts, and the label of the spinner.
-#: src/priel-refresh-view.c
+#: demo/priel-demo-window.ui:134
+msgid "Press and Hold a Row"
+msgstr "Eine Zeile gedrückt halten"
+
+#: demo/priel-demo-window.ui:135
+msgid "Opens its menu"
+msgstr "Öffnet ihr Menü"
+
+#: demo/priel-demo-window.ui:142
+msgid "Platform"
+msgstr "Plattform"
+
+#: demo/priel-demo-window.ui:143
+msgid "Unchanged GNOME widgets, for comparison."
+msgstr "Unveränderte GNOME-Widgets, zum Vergleich."
+
+#: demo/priel-demo-window.ui:146
+msgid "Open a Message"
+msgstr "Eine Nachricht öffnen"
+
+#: demo/priel-demo-window.ui:147
+msgid "Tap a row, then swipe the page back"
+msgstr "Eine Zeile antippen, dann die Seite zurückwischen"
+
+#: demo/priel-demo-window.ui:152
+msgid "Drag This Sheet"
+msgstr "Dieses Blatt ziehen"
+
+#: demo/priel-demo-window.ui:153
+msgid "Pull it down or flick it away"
+msgstr "Nach unten ziehen oder wegschnippen"
+
+#: src/priel-refresh-view.c:211 src/priel-refresh-view.c:809
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
-
-#: demo/data/demo-data.c
-msgid "16:30 crossing cancelled"
-msgstr "Fähre um 16:30 fällt aus"
-
-#: demo/data/demo-data.c
-msgid "Strong wind from the north-west. The next ferry leaves at 18:00."
-msgstr "Starker Wind aus Nordwest. Die nächste Fähre legt um 18:00 ab."
-
-#: demo/data/demo-data.c
-msgid "Re: Mudflat walk on Saturday"
-msgstr "Re: Wattwanderung am Samstag"
-
-#: demo/data/demo-data.c
-msgid ""
-"One more thing. The creek by the jetty is deeper than it looks, so we cross "
-"further south."
-msgstr ""
-"Noch etwas. Der Priel an der Brücke ist tiefer, als er aussieht, wir queren "
-"also weiter südlich."
-
-#: demo/data/demo-data.c
-msgid "Storm warning for tonight"
-msgstr "Sturmwarnung für heute Nacht"
-
-#: demo/data/demo-data.c
-msgid "Please check your lines before dark. The office is open until 18:00."
-msgstr ""
-"Bitte prüft vor Einbruch der Dunkelheit eure Leinen. Das Büro ist bis 18:00 "
-"besetzt."
-
-#: demo/data/demo-data.c
-msgctxt "message time"
-msgid "Now"
-msgstr "Jetzt"
-
-#. Shown as a toast when a refresh finds nothing.
-#: demo/scenes/priel-demo-scene.c
-msgid "No new messages"
-msgstr "Keine neuen Nachrichten"
-
-#. Announced to screen readers after a refresh; %d is the number of new messages.
-#: demo/scenes/priel-demo-scene.c
-#, c-format
-msgid "%d new message"
-msgid_plural "%d new messages"
-msgstr[0] "%d neue Nachricht"
-msgstr[1] "%d neue Nachrichten"
-
-#. A menu item that flips the row to read; the underscore marks the access key.
-#: demo/demo-message-list.c
-msgid "Mark as _Read"
-msgstr "Als _gelesen markieren"
-
-#. A menu item that flips the row to unread; the underscore marks the access key.
-#: demo/demo-message-list.c
-msgid "Mark as _Unread"
-msgstr "Als _ungelesen markieren"
-
-#. A menu item that copies the subject of the message.
-#: demo/demo-message-list.c
-msgid "_Copy Subject"
-msgstr "Betreff _kopieren"
-
-#. A menu item that deletes the message.
-#: demo/demo-message-list.c
-msgid "_Delete"
-msgstr "_Löschen"
-
-#. Shown as a toast after the subject was copied.
-#: demo/demo-message-list.c
-msgid "Subject copied"
-msgstr "Betreff kopiert"
-
-#. Translators: %s is the subject of a deleted message.
-#: demo/demo-message-list.c
-#, c-format
-msgid "‘%s’ deleted"
-msgstr "„%s“ gelöscht"
-
-#. The button of the toast that follows a deletion.
-#: demo/demo-message-list.c
-msgid "_Undo"
-msgstr "_Rückgängig"
-
-#. The title of the placeholder page after the last message is gone.
-#: demo/scenes/priel-demo-scene.c
-msgid "No Messages"
-msgstr "Keine Nachrichten"
-
-#. The button of the placeholder page that loads the messages again.
-#: demo/scenes/priel-demo-scene.c
-msgid "Restore Messages"
-msgstr "Nachrichten wiederherstellen"
