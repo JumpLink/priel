@@ -28,6 +28,39 @@ Priel has two parts:
 
 Priel ships GObject Introspection data, so it works from C, GJS, Python, Rust and Vala.
 
+## Try the demo
+
+The demo is a message list that turns every feature on: swipe actions on rows, pull to refresh,
+a long-press menu and a list of 1,000 messages. It needs GTK 4.24, libadwaita 1.10 and Meson 1.0
+or later.
+
+```bash
+meson setup build -Dexamples=true
+meson compile -C build
+./build/demo/priel-demo
+```
+
+Or as a Flatpak, on the GNOME 51 runtime:
+
+```bash
+flatpak-builder --user --install --force-clean build-flatpak demo/eu.jumplink.PrielDemo.json
+flatpak run eu.jumplink.PrielDemo
+```
+
+Priel is made for touch, so a touchscreen shows it best. On a desktop, open Preferences and
+turn on *Drag with Mouse*: the mouse then swipes rows, pulls to refresh and drags the list. The
+coasting after a mouse drag is a simplified stand-in; the real scroll feel needs a finger.
+The *Things to Try* bar at the bottom of the window lists what to look for, and
+[docs/design/demo.md](docs/design/demo.md) describes every part.
+
+Haptic feedback goes through [feedbackd](https://gitlab.freedesktop.org/agx/feedbackd) when it
+runs, as on Phosh. Without it Priel stays silent and logs nothing.
+
+## The name
+
+A *Priel* is a tidal channel in the Wadden Sea, the path the water takes when the tide goes out.
+The behaviour layer inside it is called *Ebb*.
+
 ## Contributing
 
 Contributions and constructive criticism are explicitly welcome. That includes code, but just
@@ -38,4 +71,13 @@ issue or a discussion and tell us where we are wrong.
 ## Status
 
 Early development. The v0 plan lives in [docs/plan/v0/](docs/plan/v0/README.md). The API is not
-stable yet. Research notes with evidence live in [docs/research/](docs/research/README.md).
+stable yet. Research notes with evidence live in [docs/research/](docs/research/README.md), and
+the decisions behind the design in [docs/decisions/](docs/decisions/). Priel targets Linux for
+now; Windows and macOS follow only if the experiment's verdict is positive.
+
+## Licences
+
+The widgets (`src/`) are LGPL-2.1-or-later. The behaviour layer (`behaviour/`), the demo code,
+the tests and the developer scripts are MIT. Documentation, translations, recorded traces and
+data files are CC0-1.0. Every file carries its SPDX header;
+`reuse lint` checks them. The licence texts are in [LICENSES/](LICENSES/).
