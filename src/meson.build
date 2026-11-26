@@ -21,6 +21,7 @@ priel_headers = files(
   'priel-macros.h',
   'priel-refresh-view.h',
   'priel-swipe-action.h',
+  'priel-swipe-bin.h',
 )
 
 priel_sources = files(
@@ -31,6 +32,7 @@ priel_sources = files(
   'priel-context-bin.c',
   'priel-refresh-view.c',
   'priel-swipe-action.c',
+  'priel-swipe-bin.c',
   'priel-stylesheet.c',
 )
 
