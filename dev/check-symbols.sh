@@ -16,7 +16,7 @@ syms=$(nm -D --defined-only "$lib" | awk '$2 ~ /^[TDBRVW]$/ {print $3}' | grep -
 [ -n "$syms" ] || { echo "check-symbols: no exported symbols in $lib" >&2; exit 1; }
 for s in $syms; do
   case "$s" in
-    priel_*) grep -q "c:identifier=\"$s\"" "$gir" || { echo "check-symbols: $s is not in the GIR" >&2; rc=1; } ;;
+    priel_*) grep -q -e "c:identifier=\"$s\"" -e "glib:get-type=\"$s\"" "$gir" || { echo "check-symbols: $s is not in the GIR" >&2; rc=1; } ;;
     *) echo "check-symbols: unexpected export: $s" >&2; rc=1 ;;
   esac
 done
