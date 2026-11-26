@@ -99,6 +99,9 @@ def main():
     # finger travels 16 px more than the pull. Releases one pixel short of and at the arm distance.
     for px in (71, 72):
         body, _ = segment(0, (180, 200), (180, 200 + 16 + px), (16 + px) * 8)
+        # The lift carries no position (GTK takes the last motion), so the finger rests one sample
+        # at the end and the lift follows it.
+        body = body + [line((16 + px) * 8 + STEP, 180, 200 + 16 + px)]
         write(d, f'pull-{px}px', S, f'pull down, released {px} px after the claim', body, axis='vertical', displacement=16 + px)
 
     # Released early: still moving, below the arm distance, so the handoff has a velocity to carry.
