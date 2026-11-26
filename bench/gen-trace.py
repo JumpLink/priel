@@ -93,5 +93,16 @@ def main():
         write(d, f'boundary-{v}-pxs', '400x740',
               f'velocity boundary: {v} px/s at release', body, displacement=px, velocity=v)
 
+    # Pull to refresh (P21): one pixel per 8 ms sample, so the 16 px claim lands on a sample and the
+    # finger travels 16 px more than the pull. Releases one pixel short of and at the arm distance.
+    for px in (71, 72):
+        body, _ = segment(0, (180, 200), (180, 200 + 16 + px), (16 + px) * 8)
+        write(d, f'pull-{px}px', S, f'pull down, released {px} px after the claim', body, displacement=16 + px)
+
+    # Released early: still moving, below the arm distance, so the handoff has a velocity to carry.
+    body, _ = segment(0, (180, 200), (180, 266), 200)
+    write(d, 'pull-release-early', S, 'pull down 50 px after the claim, lifted while moving', body,
+          displacement=66, velocity=66 / 0.2)
+
 
 main()
