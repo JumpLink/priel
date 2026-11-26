@@ -618,6 +618,8 @@ and a failing exit status.
 | `menu-open` | Context Menu | row 4's menu, opened as by a long press at the middle of the row |
 | `preferences` | | the Preferences dialog. New |
 
+States reach widget internals through the library's private seam; the demo links the internal static library for that reason, and the installed library gains no symbol.
+
 A state that names a row means the row of the data set with that number, counted from 1. Half the
 width is past the threshold of max(72 px, 35 %) at every size the demo has.
 
