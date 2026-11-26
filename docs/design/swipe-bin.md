@@ -47,12 +47,26 @@ class on the list.
 | rich list | `rich-list flush-rows` | row padding 0 and min-height 0. The content node gets `.rich-list`'s `8px 12px` and `min-height: 32px`, the child box its `border-spacing: 12px` |
 | `GtkListView` item | the same classes on the list view | the same rules under `listview`. The bin is the list item's child |
 
-The bin is the row's direct child. A swipe row in a `GtkListBox` is a `GtkListBoxRow` whose child
-is the bin. `AdwActionRow` is itself the row and cannot be wrapped, so its look comes from the
+The bin is the row's direct child, or the child of the row's menu holder, see "With a context
+menu". A swipe row in a `GtkListBox` is a `GtkListBoxRow` whose child is the bin. `AdwActionRow` is itself the row and cannot be wrapped, so its look comes from the
 child: a box with 12 px side margins and 50 px minimum height, as the boxed references build it.
 
 `flush-rows` is one class for every list whose rows hand their padding to a child. It names what
 the list does and not the widget inside, so the context menu holder from P17 can use it too.
+
+### With a context menu
+
+The menu belongs to the whole row and the swipe to its content. So the holder is the row's child
+and the bin is the holder's child: row, holder, bin, content. A right click on the row's padding
+then still opens the menu, which is the reason libadwaita gives for its sidebar rows, and the
+popover points at a widget that does not slide. The holder takes `border-radius: inherit` so the
+bin still inherits the row's radius, and the `flush-rows` rules get a second form with the holder
+between row and bin. P17 writes both into `context-bin.md` for the holder it chooses.
+
+One touch never does both. A long press gives up once the finger has moved past the drag
+threshold, 8 px (`gtkgesturelongpress.c:167`), and the tracker claims at 16 px.
+
+The app gives the holder the bin's `menu-model`, alone or as a section of a larger menu.
 
 ### Corners
 
@@ -330,3 +344,207 @@ Reasons, by row:
 - **M15.** The app's action does not pass through the bin, and the bin cannot tell which row an
   action will remove. A row that leaves without a gesture leaves as it does in every GNOME app.
 - **M16.** The bin holds no state about items. The toast is where the eye is at that moment.
+
+## API
+
+`PrielSwipeBin` is a final `GtkWidget` with the CSS name `swipe-bin`. It is buildable, and its
+`<child>` is the `child` property. `PrielSwipeAction` is a final `GObject` that describes one
+action. It is not a widget. The properties follow decision 0001, "API consequence": two action
+properties and none for the arbitration. No version macro is added.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| bin property **child** | `GtkWidget`, nullable | none | the row's content |
+| bin property **start-action** | `PrielSwipeAction`, nullable | none | the action at the start edge. Moving the content towards the end reveals it |
+| bin property **end-action** | `PrielSwipeAction`, nullable | none | the action at the end edge |
+| bin property **menu-model** | `GMenuModel`, read-only, never NULL | empty | one item for each action that has a title and an action name, start first, with the action's title, action name and target. It changes in place when an action changes |
+| bin action **swipe.start** | widget action, no parameter | | activates the start action without any motion, see M15. Enabled while the start side would open, apart from the back-swipe rule |
+| bin action **swipe.end** | widget action, no parameter | | the same for the end action |
+| action property **title** | string, nullable | none | the label of the menu item and the text of the announcement. An underscore marks the mnemonic, as in every menu label |
+| action property **icon-name** | string, nullable | none | the symbolic icon in the strip. Without one the strip is colour only |
+| action property **action-name** | string, nullable | none | the `GAction` to activate, looked up from the bin, so `app.`, `win.` and any group on the row are found |
+| action property **action-target** | `GVariant`, nullable | none | the parameter the action is activated with |
+| action property **role** | `PrielSwipeRole` | `PRIEL_SWIPE_ROLE_ACCENT` | the colour of the strip |
+| action property **dismisses** | `gboolean` | FALSE | TRUE when the action removes the item. A commit then sends the content out and closes the row, M7 to M9. FALSE springs back, M5 and M6 |
+| action property **enabled** | `gboolean` | TRUE | FALSE shuts the side. Nothing moves and the touch is not claimed |
+
+```c
+typedef enum {
+  PRIEL_SWIPE_ROLE_ACCENT,
+  PRIEL_SWIPE_ROLE_DESTRUCTIVE,
+  PRIEL_SWIPE_ROLE_SUCCESS,
+  PRIEL_SWIPE_ROLE_WARNING,
+} PrielSwipeRole;
+
+PRIEL_API GtkWidget        *priel_swipe_bin_new              (void);
+PRIEL_API GtkWidget        *priel_swipe_bin_get_child        (PrielSwipeBin *self);
+PRIEL_API void              priel_swipe_bin_set_child        (PrielSwipeBin *self, GtkWidget *child);
+PRIEL_API PrielSwipeAction *priel_swipe_bin_get_start_action (PrielSwipeBin *self);
+PRIEL_API void              priel_swipe_bin_set_start_action (PrielSwipeBin *self, PrielSwipeAction *action);
+PRIEL_API PrielSwipeAction *priel_swipe_bin_get_end_action   (PrielSwipeBin *self);
+PRIEL_API void              priel_swipe_bin_set_end_action   (PrielSwipeBin *self, PrielSwipeAction *action);
+PRIEL_API GMenuModel       *priel_swipe_bin_get_menu_model   (PrielSwipeBin *self);
+
+PRIEL_API PrielSwipeAction *priel_swipe_action_new                      (void);
+PRIEL_API const char       *priel_swipe_action_get_title                (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_title                (PrielSwipeAction *self, const char *title);
+PRIEL_API const char       *priel_swipe_action_get_icon_name            (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_icon_name            (PrielSwipeAction *self, const char *icon_name);
+PRIEL_API const char       *priel_swipe_action_get_action_name          (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_action_name          (PrielSwipeAction *self, const char *action_name);
+PRIEL_API GVariant         *priel_swipe_action_get_action_target_value  (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_action_target_value  (PrielSwipeAction *self, GVariant *action_target);
+PRIEL_API void              priel_swipe_action_set_action_target        (PrielSwipeAction *self, const char *format_string, ...);
+PRIEL_API void              priel_swipe_action_set_detailed_action_name (PrielSwipeAction *self, const char *detailed_action_name);
+PRIEL_API PrielSwipeRole    priel_swipe_action_get_role                 (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_role                 (PrielSwipeAction *self, PrielSwipeRole role);
+PRIEL_API gboolean          priel_swipe_action_get_dismisses            (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_dismisses            (PrielSwipeAction *self, gboolean dismisses);
+PRIEL_API gboolean          priel_swipe_action_get_enabled              (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_enabled              (PrielSwipeAction *self, gboolean enabled);
+```
+
+The names are `AdwToast`'s: `title`, `action-name`, `action-target`, with the same three setters
+for the target. The bin has no signal. An action is a `GAction` name with a target, and the bin
+activates it with `gtk_widget_activate_action_variant` on itself. No `Ebb*` type, no distance and
+no velocity is public.
+
+Notes for the cases a table row cannot hold:
+
+- **`enabled` is a property and not read from the `GAction`.** GTK has no public call that tells
+  a widget whether a named action is enabled, the action muxer is private. The app binds the
+  property to its action's state. A strip that opened for an action that then did nothing would
+  be worse than a side that stays shut.
+- **One action object, many bins.** The bin only reads an action and listens for its changes, so
+  an action without a target can sit on every row. A row with its own target has its own object,
+  and a `GtkListView` factory sets the target when it binds the row.
+- **Changing an action.** Any change takes effect at once at rest. On the open side during a
+  swipe, a change of `enabled`, of `action-name` or of the object itself is M12. A new title, icon
+  or role just shows.
+- **The swapping action.** The demo's start action is one object whose title and icon the app
+  changes in its handler, from Mark as Read to Mark as Unread. The handler runs at rest, M6, so
+  nobody sees the swap.
+- **The menu model.** An item for a disabled `GAction` is insensitive in a menu by GTK's own
+  doing, so the model does not follow `enabled`.
+
+The seam (`src/priel-swipe-bin-private.h`) puts a bin into any row of the state table without a
+touch: side, offset, exited and collapse fraction. It reports the side, the offset, whether each
+side would open for a touch now, and the running animation with its parameters. Tests read the
+announcement through the hook of `priel_announce ()`. How a test file reaches the seam is P14's
+code.
+
+### Documentation paragraph
+
+The class description, as it goes into the header:
+
+> A bin that gives a row up to two actions, reached by swiping it sideways.
+>
+> Use `PrielSwipeBin` for the one or two things people do to a row over and over, such as
+> deleting a message or marking it as read. Give each side one action. More than two actions, and
+> anything rare, belong in the row's context menu only.
+>
+> A swipe is a shortcut for touchscreens and never the only way to reach an action. Put every
+> action a swipe can trigger into the row's context menu as well, and give the common ones a
+> keyboard shortcut. [property@Priel.SwipeBin:menu-model] holds the items for that menu, so the
+> two cannot drift apart.
+>
+> Set [property@Priel.SwipeAction:dismisses] for an action that removes the item, and remove the
+> item when the action is activated. Offer Undo in a toast instead of asking for confirmation. Use
+> `PRIEL_SWIPE_ROLE_DESTRUCTIVE` only for actions that destroy something.
+>
+> Put the bin directly into the row and add the `flush-rows` style class to the list, so that
+> the action's colour reaches the row's edges.
+>
+> On a page that can be navigated back from, a swipe from the start edge goes back and the start
+> action is not offered. Put the action people need on every page at the end.
+
+## Accessibility
+
+| Decision | Value | Reason |
+|---|---|---|
+| Role of the bin | `GTK_ACCESSIBLE_ROLE_GROUP`, no name | libadwaita's role for a container that adds no meaning. A group without a name is passed over |
+| Strip | the image has `GTK_ACCESSIBLE_ROLE_PRESENTATION` | It repeats what the finger is doing, and the announcement says the rest |
+| Menu | `menu-model`, so the pointer and keyboard path exists by construction | Convention is what failed in the widget this replaces: the menu and the swipe were written twice |
+| Accessible actions | `swipe.start` and `swipe.end`, with no workaround. GTK exports a widget's own actions as accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`, GTK 4.24.1, and through AccessKit since 4.24, MR !10245) | They are widget actions already. Only enabled actions without a parameter are exported, and only while the widget is sensitive, which is why both take none |
+| What they are called | the action's own name. GTK has no field for a label or a description here | So the path with words is the menu, and the accessible actions are the path for tools |
+| Announcement | the action's title without its mnemonic, through `priel_announce ()` on the bin, `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM`, at M6 and M9 just before the action is activated | Medium is polite, and `AdwToastOverlay` uses it. Before and not after, because the handler may destroy the row |
+| Not announced | an activation without a gesture, M15, and a cancel | The person chose the item by its name. A cancel changed nothing |
+| Result | the app announces it | Only the app knows it. A toast is announced by its overlay already |
+| Keyboard | nothing on the bin. It takes no focus, has no tab stop and installs no shortcut | The row has the focus and the app has the shortcuts, Delete in the demo |
+| Pointer | no drag. The menu is the pointer's path | See "The gesture" |
+| Touch targets | none | Nothing in the strip can be tapped |
+| Reduced motion, animations off | the two columns of the motion table | |
+| High contrast | the rule under "Armed" | |
+| RTL | start and end follow the bin's text direction: the sides, the edge the icon sits at and the tracker. An icon with a direction mirrors if the theme has its `-rtl` form, which GTK looks up first (`gtkicontheme.c:2196`) | The demo's three icons have no direction |
+| Large text | the icon stays 16 px, `-gtk-icon-size` is in pixels. The row grows with its text and the icon stays centred in it. The arm distance does not change | A distance for the thumb does not depend on the font |
+
+Strings, gettext domain `priel`: none. Everything the bin says is the app's title, so the app's
+translation covers it. The demo's titles are in [demo.md](demo.md), scene 2.
+
+P14's a11y tests assert the role, the items of `menu-model` for zero, one and two actions and
+after a change of title, the two accessible actions and their enabled state, the text and
+priority of the announcement for both kinds of commit, its absence for M15 and for a cancel, and
+the icon's size and centre with the text scale doubled.
+
+## Follow-ups for other phases
+
+These are outside this file and are in the P13 report:
+
+- **demo.md, the message list.** Its rule `.message-list > row .message` gives the content its
+  padding in every scene. In scene 2 the content node already has it from `rich-list flush-rows`,
+  so the demo's rule must match the direct child only (`> .message`), and the list of scene 2
+  takes the two classes. The rows stay pixel for pixel the same.
+- **P17, nesting.** Row, holder, bin, content, see "With a context menu". `context-bin.md` gives
+  the holder `border-radius: inherit` and repeats the `flush-rows` rules with the holder between
+  row and bin.
+- **P14, the tracker.** The bin sets the origin at the first `update` after `begin`. It marks the
+  tracker as settling only while M4 or M12 runs, so that M10 is the only interrupt. A touchpad's
+  release velocity is in scroll units and is divided by the preset's base distance.
+- **P14, the preset.** `priel_adwaita_preset ()` is not changed and `ebb_settle_direction` is not
+  called. A test asserts that a flick back from an open row cancels.
+- **P14 or P21, the loader.** As under "CSS nodes and stylesheet".
+- **P16, on the device.** The arm distance, rule 1, the strength of the two haptics, the icon
+  14 px from the edge, and the half second between a dismissing release and the Undo toast.
+- **Concept §8.1.** It says 18 px for the icon's inset and "ease-out" for the armed step. This
+  file says 14 px, 12 px in a rich list, and the curve of rows and buttons. The concept lives in
+  another repository and is corrected there.
+- **0001.** The prototype let a second touch take a committed action back. The widget does not,
+  M11.
+
+## Decisions for sign-off
+
+Pascal approved these on 2026-11-25 by delegation, as recommended. The approval is provisional
+until the device review in P16.
+
+1. The strip is drawn only where the content has left. Nothing lies under a row at rest.
+2. Host pattern: the list class `flush-rows`, row padding 0, the padding back on the content node.
+3. Corners: `border-radius: inherit` on the bin and `overflow: hidden`. No rule on the row.
+4. Roles: accent by default, destructive, success, warning. No error.
+5. Icon 16 px, fixed at the edge, 14 px in, 12 px in a rich list, clipped while the strip is
+   narrower. No text in the strip.
+6. Armed: icon from `--dim-opacity` to full, 200 ms, the curve of rows and buttons. Under high
+   contrast it waits at `--disabled-opacity`, the same rule as the refresh view.
+7. A reversal cancels. The other side never opens in the same touch, and Ebb's preset is unchanged.
+8. Against the back swipe: rule 1 of decision 0001, automatic. On a page that can go back the
+   start side does not open.
+9. The claim travel is swallowed. The content never jumps at the claim.
+10. A flick commits before the arm distance and a flick back cancels. The icon goes to full
+    strength at such a commit.
+11. The action runs after the movement: after the spring back, or after exit and collapse, about
+    half a second after the release. Then the Undo toast appears.
+12. A committed action cannot be taken back by a second touch. A cancel that is still springing
+    back can be caught.
+13. The same action from the menu or a key animates nothing.
+14. Under reduced motion the collapse jumps and the springs stay.
+15. No mouse drag, and no property to turn it on.
+16. Haptics: `armed` once per gesture, `commit` at the release, nothing on a cancel.
+17. The bin has no string. It announces the action's title, and its `menu-model` gives the app
+    the menu items.
+18. `PrielSwipeAction` has an `enabled` property, beyond what decision 0001 lists.
+19. With a context menu the holder is outside and the bin inside.
+
+For the device review in P16, on decision 11: the wait is the price of an animation that a list
+model cannot interrupt. If half a second feels late for Undo, the collapse is what to shorten, and
+the exit stays.
+
+Signed off: 2026-11-25 (Pascal, by delegation: as recommended; provisional until P16)
