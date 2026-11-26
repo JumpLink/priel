@@ -13,18 +13,31 @@ priel_version_h = configure_file(
  configuration: priel_version_conf,
 )
 
+gnome = import('gnome')
+
 priel_headers = files(
   'priel.h',
   'priel-macros.h',
+  'priel-refresh-view.h',
 )
 
 priel_sources = files(
   'priel-version.c',
   'priel-adwaita-preset.c',
   'priel-i18n.c',
+  'priel-announce.c',
+  'priel-refresh-view.c',
+  'priel-stylesheet.c',
 )
 
-priel_deps = [ gtk_dep, adw_dep ]
+priel_resources = gnome.compile_resources(
+  'priel-resources',
+  'priel.gresource.xml',
+  source_dir: '.',
+  c_name: 'priel',
+)
+
+priel_deps = [ gtk_dep, adw_dep, m_dep ]
 priel_c_args = [
   '-DPRIEL_COMPILATION',
   '-DPRIEL_LOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
@@ -36,6 +49,7 @@ install_headers(priel_headers, priel_version_h, subdir: 'priel-' + apiversion)
 libpriel = shared_library(
   'priel-' + apiversion,
   priel_sources,
+  priel_resources,
   priel_version_h,
                  version: meson.project_version(),
                soversion: soversion,
@@ -44,6 +58,7 @@ libpriel = shared_library(
      include_directories: priel_inc,
                  install: true,
    gnu_symbol_visibility: 'hidden',
+               link_with: libebb,
 )
 
 libpriel_dep = declare_dependency(
@@ -59,10 +74,12 @@ if get_option('tests')
   libpriel_internal = static_library(
     'priel-' + apiversion + '-internal',
     priel_sources,
+    priel_resources,
     priel_version_h,
                   c_args: priel_c_args,
             dependencies: priel_deps,
      include_directories: priel_inc,
+               link_with: libebb,
   )
 
   libpriel_internal_dep = declare_dependency(
@@ -74,8 +91,6 @@ if get_option('tests')
 endif
 
 if introspection
-  gnome = import('gnome')
-
   priel_gir = gnome.generate_gir(
     libpriel,
     sources: priel_headers + [ priel_version_h ] + priel_sources,

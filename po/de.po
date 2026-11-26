@@ -446,3 +446,8 @@ msgstr "Aufzeichnung gespeichert"
 #: demo/priel-demo-window.c
 msgid "Show in _Files"
 msgstr "In _Dateien anzeigen"
+
+#. Spoken by screen readers when a refresh starts, and the label of the spinner.
+#: src/priel-refresh-view.c
+msgid "Refreshing"
+msgstr "Wird aktualisiert"
