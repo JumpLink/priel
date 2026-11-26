@@ -1,6 +1,6 @@
 # P21 — `PrielRefreshView`
 
-Status: open
+Status: done 2026-11-26
 Executor: `paid-sonnet` · Needs: P06, P09, P12, P20 · Unblocks: P22
 
 **Goal.** v0 block 4, built on the approach P19 proved and the look P20 fixed.

@@ -65,3 +65,18 @@ no-resume-in-the-same-touch behaviour.
 G1 (no overscroll API on `GtkScrolledWindow`) is confirmed as the reason this needs a wrapper and a
 margin: a pull cannot move the content without leaving the scrolled window's own coordinate space,
 and a competing claim must beat GTK's ~10 px. For werkstatt's upstream log; Pascal files it.
+
+### What the widget did around `GtkScrolledWindow` (P21)
+
+Recorded for werkstatt's G1 entry. `PrielRefreshView` ships and still has to work around the missing
+overscroll API:
+
+- A touch-only drag gesture in the capture phase on the wrapper, so it sees the touch before the
+  scrolled window does. It claims only when the content is at its top, the drag is downward and at
+  least as vertical as horizontal; anything else is denied and scrolls as stock GTK.
+- It swallows the claim threshold (`gtk-dnd-drag-threshold`, read as an int at drag-begin): the pull
+  starts at 0 when the claim happens, so the content does not jump by the threshold.
+- It maps the pull to a gap above the child (its own 1:1-then-rubber-band curve) rather than using
+  a scroll offset, because the adjustment cannot go below its lower bound.
+- The scene probe subtracts the gap from the scroll value when it reports where the content is.
+

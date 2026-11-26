@@ -49,6 +49,24 @@ priel/build-device/demo/prototypes/priel-arbitration
 
 Unlock the phone first. Touch is the only input that counts: a mouse is not the test.
 
+## Scene 3, the refresh view
+
+Run the demo's scene 3 the same way as in section 4:
+
+```bash
+priel/build-device/demo/priel-demo --scene=3
+```
+
+On the phone, with a finger only:
+
+- Pull the list down from its top: the list follows 1:1 up to 72 px and then with resistance;
+  past 72 px the indicator arms (a short haptic, if the device has one). Lift: it refreshes once.
+- Lift at 71 px: nothing happens and the list returns.
+- Scroll the list down, then press Ctrl+R on a keyboard (or use the scene's refresh action): the
+  floating indicator appears at the top, the rows do not move.
+- Record the three observations in the P23 session notes. A pull that does nothing, or two
+  refreshes from one pull, is a defect.
+
 ## 5. Turn the SSH service off again
 
 ```bash
