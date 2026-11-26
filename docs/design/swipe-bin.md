@@ -137,3 +137,109 @@ Notes on the references:
 - The reference CSS holds the stylesheet below under those class names, the `list` half of each
   selector only, and the margins of its state.
 - P14's test files keep each reference's child subtree and replace the overlays by the widget.
+
+## CSS nodes and stylesheet
+
+```
+swipe-bin[.armed]
+├── widget.action[.destructive|.success|.warning]   only while the bin is not at rest
+│   └── image                                       GtkImage, the action's icon-name
+└── widget.content
+    └── <child>
+```
+
+The action node is a private widget with `overflow: hidden` and no minimum width. The bin
+allocates it the vacated strip. It places its image at the image's natural size against the row's
+edge, so the image is never allocated less than it asks for, and the node's clip cuts what does
+not fit. The content node is a private widget too: it holds the padding, and it is what the bin
+translates.
+
+```css
+list.flush-rows > row,
+listview.flush-rows > row { padding: 0; }
+
+list.flush-rows > row > swipe-bin,
+listview.flush-rows > row > swipe-bin { border-radius: inherit; }
+
+list.flush-rows > row > swipe-bin > .content,
+listview.flush-rows > row > swipe-bin > .content { padding: 2px; }
+
+list.flush-rows.rich-list > row,
+listview.flush-rows.rich-list > row { min-height: 0; }
+
+list.flush-rows.rich-list > row > swipe-bin > .content,
+listview.flush-rows.rich-list > row > swipe-bin > .content {
+  padding: 8px 12px;
+  min-height: 32px;
+}
+
+list.flush-rows.rich-list > row > swipe-bin > .content > box,
+listview.flush-rows.rich-list > row > swipe-bin > .content > box { border-spacing: 12px; }
+
+swipe-bin > .action {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+swipe-bin > .action.destructive {
+  background-color: var(--destructive-bg-color);
+  color: var(--destructive-fg-color);
+}
+
+swipe-bin > .action.success {
+  background-color: var(--success-bg-color);
+  color: var(--success-fg-color);
+}
+
+swipe-bin > .action.warning {
+  background-color: var(--warning-bg-color);
+  color: var(--warning-fg-color);
+}
+
+swipe-bin > .action > image {
+  margin: 0 14px;
+  opacity: var(--dim-opacity);
+  transition: opacity 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+list.flush-rows.rich-list > row > swipe-bin > .action > image,
+listview.flush-rows.rich-list > row > swipe-bin > .action > image { margin: 0 12px; }
+
+@media (prefers-contrast: more) {
+  swipe-bin > .action > image { opacity: var(--disabled-opacity); }
+}
+
+swipe-bin.armed > .action > image { opacity: 1; }
+```
+
+These are all the rules. They live in `src/stylesheet/swipe-bin.css`. The library has one loader
+for the stylesheets of all its widgets: one provider per display at
+`GTK_STYLE_PROVIDER_PRIORITY_THEME`, where libadwaita adds its own, so an app's and a user's CSS
+still win. The loader binds the provider's `prefers-contrast`, `prefers-color-scheme` and
+`prefers-reduced-motion` to the settings, or the media query above never matches. Whichever of
+P14 and P21 comes first builds the loader, and the other adds its file. The wording is the same
+in [refresh-view.md](refresh-view.md).
+
+Every selector that takes padding from a row is more specific than libadwaita's (`list > row`,
+`.rich-list > row`), so the order of the providers does not matter. The role rules set both
+colours themselves. libadwaita's `.success` and `.warning` remap `--accent-*` for their subtree
+and the stylesheet has no `.destructive` of that kind, so a rule per role is the one form that
+covers all four.
+
+## The gesture
+
+| Decision | Value | Reason |
+|---|---|---|
+| Devices | touchscreen and touchpad. A mouse drag moves nothing: `ebb_swipe_tracker_set_mouse_enabled (tracker, FALSE)`, and no property turns it on | `AdwSwipeTracker:allow-mouse-drag` defaults to FALSE (`adw-swipe-tracker.c:1243`). A mouse drag on a row selects text or drags the row, and the pointer has the menu |
+| Tracker | one `EbbSwipeTracker` on the bin, horizontal, with `priel_adwaita_preset ()` exactly as it is, extent the bin's width, reversed when the bin's direction is RTL | Decision 0001. `AdwNavigationView` reverses its own tracker the same way, so a swipe towards the end means the same thing to both |
+| When the directions are set | when a finger lands and when a touchpad scroll begins: at `drag-begin` of a touch-only probe gesture and at `scroll-begin` of a probe scroll controller. The bin adds both before it creates the tracker | The prototype's `probe_begin_cb`. The answer has to be there before the tracker can claim, and it can differ from one touch to the next |
+| A side opens when | its action is set, the action's `enabled` is TRUE and its `action-name` is set. Otherwise the direction is disabled for the tracker, nothing moves, and the sequence is denied | A side without an action is never claimed, so a back swipe or a carousel above the list still gets the touch |
+| Against the back swipe | rule 1 of decision 0001, automatic: if an ancestor `AdwNavigationPage` has `can-pop` and `adw_navigation_view_get_previous_page` returns a page for it, the start side does not open for this touch | Provisional until P16. On a root page both sides work. The check is public API on both ends |
+| Claim | the tracker's own. Touch: 16 px of travel, at least as much sideways as up or down, in an enabled direction. Touchpad: the first scroll event that is at least 1.2 times as horizontal as vertical | `AdwSwipeTracker`'s numbers, from the preset. A sequence the tracker rejects scrolls the list as stock |
+| Claim travel | swallowed. The offset counts from where the finger was at the claim: the first `update` after `begin` sets the origin. A touchpad has nothing to swallow, its offset starts at 0 | `AdwSwipeTracker` does it (`adw-swipe-tracker.c:743`). Ebb counts from touch-down, so without this the content would jump 16 px at the claim |
+| Side | the direction of the claim decides it, and it stays until the bin is at rest | See "One side per gesture" |
+| Offset | `CLAMP (travel since the origin towards the open side, 0, width)`, rounded to whole pixels | The prototype's `r->offset = MAX (offset, 0)` |
+| Reversal | never opens the other side. The bin never calls `ebb_settle_direction`, so the preset's `flick_reverses` stays TRUE for the widgets that page, and the bin does not read it | Decision 0001 without touching Ebb's Adwaita preset. A carousel wants a flick to turn the page back. A row wants it to cancel |
+| Decision at release | `ebb_decide (offset, velocity towards the open side, width, device, preset)`. At 300 px/s or more (touchpad 600 units/s) a flick towards the open side commits and a flick back cancels, at any offset above 0. Slower than that, armed commits and anything else cancels | Concept §8.1: armed, or earlier on a flick in the same direction. The vectors are Reminder's and are tested in `behaviour/` |
+| Touchpad release | the tracker's `end` at `scroll-end`, decided the same way | One decision for both devices |
+| Haptics | `armed` once per gesture, at the first crossing of the arm distance. `commit` at a committing release. Nothing on a cancel. At P06's default strengths | The prototype: the flag resets at `begin`, so going back and forth across the threshold changes the icon each time and ticks once |
