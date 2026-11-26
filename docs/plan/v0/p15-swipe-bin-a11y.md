@@ -1,6 +1,6 @@
 # P15 — `PrielSwipeBin` accessibility
 
-Status: open
+Status: done 2026-11-26
 Executor: `paid-sonnet` · Needs: P14 · Unblocks: P16
 
 **Goal.** The per-widget accessibility checklist of concept §11 as tests. The roles, names and
