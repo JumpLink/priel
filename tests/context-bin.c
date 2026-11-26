@@ -567,7 +567,7 @@ test_row_edge (void)
 static void
 test_no_menu (void)
 {
-  Scene *s = scene_new (SCENE_NO_MENU);
+  Scene           *s = scene_new (SCENE_NO_MENU);
   g_autofree char *popup = NULL;
 
   g_assert_null (popover (s));

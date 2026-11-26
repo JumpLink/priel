@@ -53,7 +53,8 @@
  * sits in has the `has-popup` property, and the bin itself when it has no row.
  */
 
-struct _PrielContextBin {
+struct _PrielContextBin
+{
   GtkWidget parent_instance;
 
   GtkWidget  *inner;
@@ -106,11 +107,10 @@ has_menu (PrielContextBin *self)
 
 /* ---- the host's marks ---- */
 
-
 static gboolean
 host_popup_cb (GtkWidget *widget G_GNUC_UNUSED,
-               GVariant  *args G_GNUC_UNUSED,
-               gpointer   user_data)
+               GVariant *args    G_GNUC_UNUSED,
+               gpointer          user_data)
 {
   PrielContextBin *self = user_data;
 
@@ -245,9 +245,9 @@ popover_pointing_to_cb (PrielContextBin *self)
 }
 
 static gboolean
-back_cb (GtkWidget *widget,
-         GVariant  *args G_GNUC_UNUSED,
-         gpointer   user_data G_GNUC_UNUSED)
+back_cb (GtkWidget         *widget,
+         GVariant *args     G_GNUC_UNUSED,
+         gpointer user_data G_GNUC_UNUSED)
 {
   gtk_popover_popdown (GTK_POPOVER (widget));
   return TRUE;
@@ -351,18 +351,18 @@ model_changed (PrielContextBin *self)
 
 static void
 items_changed_cb (GMenuModel *model G_GNUC_UNUSED,
-                  guint       position G_GNUC_UNUSED,
-                  guint       removed G_GNUC_UNUSED,
-                  guint       added G_GNUC_UNUSED,
-                  gpointer    user_data)
+                  guint position    G_GNUC_UNUSED,
+                  guint removed     G_GNUC_UNUSED,
+                  guint added       G_GNUC_UNUSED,
+                  gpointer          user_data)
 {
   model_changed (user_data);
 }
 
 static gboolean
 touch_event_cb (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
-                GdkEvent                 *event,
-                gpointer                  user_data)
+                GdkEvent                            *event,
+                gpointer                             user_data)
 {
   PrielContextBin *self = user_data;
 

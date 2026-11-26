@@ -241,7 +241,7 @@ undo_free (Undo *undo)
 }
 
 static void
-undo_closure_notify (gpointer  data,
+undo_closure_notify (gpointer          data,
                      GClosure *closure G_GNUC_UNUSED)
 {
   undo_free (data);
@@ -249,7 +249,7 @@ undo_closure_notify (gpointer  data,
 
 static void
 undo_cb (AdwToast *toast G_GNUC_UNUSED,
-         Undo            *undo)
+         Undo           *undo)
 {
   g_list_store_insert (undo->store, MIN (undo->position, g_list_model_get_n_items (G_LIST_MODEL (undo->store))), undo->message);
 }
