@@ -112,7 +112,7 @@ def convert(name, donor):
     body = ET.tostring(tree.getroot(), encoding='unicode')
     out = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->\n'
-           '<!-- SPDX-License-Identifier: MIT -->\n'
+           '<!-- SPDX-License-' 'Identifier: MIT -->\n'
            + comment_line + '\n' + body + '\n')
     with open(os.path.join(HERE, name + '.ui'), 'w', encoding='utf-8') as f:
         f.write(out)
