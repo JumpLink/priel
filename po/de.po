@@ -311,25 +311,46 @@ msgstr "Pascal Garber"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:14
 msgid ""
-"Priel Demo shows the widgets of the Priel library in one window. Rows act "
-"when you swipe them, a list checks for news when you pull it down, and a "
-"menu opens when you press and hold. Each of them works with a finger, a "
-"pointer and the keyboard."
+"Priel Demo shows the widgets of the Priel library in one list of messages. "
+"Rows act when you swipe them, the list checks for news when you pull it "
+"down, and a menu opens when you press and hold. Each of them works with a "
+"finger, a pointer and the keyboard."
 msgstr ""
-"Priel Demo zeigt die Widgets der Priel-Bibliothek in einem Fenster. Zeilen "
-"reagieren, wenn man sie wischt, eine Liste sieht nach Neuem, wenn man sie "
-"nach unten zieht, und ein Menü öffnet sich, wenn man gedrückt hält. Alles "
-"funktioniert mit Finger, Zeiger und Tastatur."
+"Priel Demo zeigt die Widgets der Priel-Bibliothek in einer Liste von "
+"Nachrichten. Zeilen reagieren, wenn man sie wischt, die Liste sieht nach "
+"Neuem, wenn man sie nach unten zieht, und ein Menü öffnet sich, wenn man "
+"gedrückt hält. Alles funktioniert mit Finger, Zeiger und Tastatur."
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:15
 msgid ""
-"Three more scenes use unchanged GNOME widgets, so both can be compared on "
-"the same device. The demo can also record how long every frame took, which "
-"is how the project measures itself."
+"Each widget can be switched off, which leaves unchanged GNOME widgets, so "
+"both can be compared on the same device. The demo can also record how long "
+"every frame took, which is how the project measures itself."
 msgstr ""
-"Drei weitere Szenen nutzen unveränderte GNOME-Widgets, damit sich beides auf "
-"demselben Gerät vergleichen lässt. Die Demo kann außerdem aufzeichnen, wie "
-"lange jedes Bild gebraucht hat. So misst sich das Projekt selbst."
+"Jedes Widget lässt sich abschalten, dann bleiben unveränderte GNOME-Widgets "
+"übrig, damit sich beides auf demselben Gerät vergleichen lässt. Die Demo "
+"kann außerdem aufzeichnen, wie lange jedes Bild gebraucht hat. So misst sich "
+"das Projekt selbst."
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Swipe a row to delete it or mark it as read"
+msgstr "Eine Zeile wischen, um sie zu löschen oder als gelesen zu markieren"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Every deletion can be undone"
+msgstr "Jedes Löschen lässt sich rückgängig machen"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Pull the list down to check for new messages"
+msgstr "Die Liste nach unten ziehen, um nach neuen Nachrichten zu sehen"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Press and hold a row to open its menu"
+msgstr "Eine Zeile gedrückt halten, um ihr Menü zu öffnen"
+
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Switch a widget off to compare with unchanged GNOME widgets"
+msgstr "Ein Widget abschalten, um mit unveränderten GNOME-Widgets zu vergleichen"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:25
 msgid "Priel"
