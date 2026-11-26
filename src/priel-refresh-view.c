@@ -93,6 +93,7 @@ struct _PrielRefreshView
   PrielRefreshForm form;
   gboolean         refreshing;
   gboolean         enabled;
+  gboolean         allow_mouse_drag;
   gboolean         pulling;
   gboolean         armed;
   gboolean         armed_fired;
@@ -111,6 +112,7 @@ enum {
   PROP_CHILD,
   PROP_REFRESHING,
   PROP_ENABLED,
+  PROP_ALLOW_MOUSE_DRAG,
   N_PROPS
 };
 
@@ -922,6 +924,9 @@ get_property (GObject    *object,
   case PROP_ENABLED:
     g_value_set_boolean (value, self->enabled);
     break;
+  case PROP_ALLOW_MOUSE_DRAG:
+    g_value_set_boolean (value, self->allow_mouse_drag);
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -944,6 +949,9 @@ set_property (GObject      *object,
     break;
   case PROP_ENABLED:
     priel_refresh_view_set_enabled (self, g_value_get_boolean (value));
+    break;
+  case PROP_ALLOW_MOUSE_DRAG:
+    priel_refresh_view_set_allow_mouse_drag (self, g_value_get_boolean (value));
     break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
@@ -997,6 +1005,17 @@ priel_refresh_view_class_init (PrielRefreshViewClass *klass)
    */
   props[PROP_ENABLED] = g_param_spec_boolean ("enabled", NULL, NULL, TRUE,
                                               G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielRefreshView:allow-mouse-drag:
+   *
+   * Whether a drag with the primary mouse button pulls.
+   *
+   * Mirrors `AdwSwipeTracker:allow-mouse-drag`. `FALSE` leaves a mouse to the child. A touch pulls
+   * either way. A change applies from the next press.
+   */
+  props[PROP_ALLOW_MOUSE_DRAG] = g_param_spec_boolean ("allow-mouse-drag", NULL, NULL, FALSE,
+                                                       G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (object_class, N_PROPS, props);
 
@@ -1175,6 +1194,44 @@ priel_refresh_view_set_enabled (PrielRefreshView *self,
     cancel_pull (self);
   }
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ENABLED]);
+}
+
+/**
+ * priel_refresh_view_get_allow_mouse_drag:
+ * @self: a view
+ *
+ * Gets whether a drag with the primary mouse button pulls.
+ *
+ * Returns: whether a mouse drag pulls
+ */
+gboolean
+priel_refresh_view_get_allow_mouse_drag (PrielRefreshView *self)
+{
+  g_return_val_if_fail (PRIEL_IS_REFRESH_VIEW (self), FALSE);
+
+  return self->allow_mouse_drag;
+}
+
+/**
+ * priel_refresh_view_set_allow_mouse_drag:
+ * @self: a view
+ * @allow_mouse_drag: whether a mouse drag pulls
+ *
+ * Sets whether a drag with the primary mouse button pulls.
+ */
+void
+priel_refresh_view_set_allow_mouse_drag (PrielRefreshView *self,
+                                         gboolean          allow_mouse_drag)
+{
+  g_return_if_fail (PRIEL_IS_REFRESH_VIEW (self));
+
+  allow_mouse_drag = !!allow_mouse_drag;
+  if (self->allow_mouse_drag == allow_mouse_drag)
+    return;
+
+  self->allow_mouse_drag = allow_mouse_drag;
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->drag), !allow_mouse_drag);
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ALLOW_MOUSE_DRAG]);
 }
 
 /* ---- seam ---- */

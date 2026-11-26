@@ -218,6 +218,7 @@ struct _PrielSwipeBin
   EbbDevice device;
   gboolean  armed;
   gboolean  armed_fired;
+  gboolean  allow_mouse_drag;
 
   char                             *announcement;
   GtkAccessibleAnnouncementPriority announcement_priority;
@@ -231,6 +232,7 @@ enum {
   PROP_START_ACTION,
   PROP_END_ACTION,
   PROP_MENU_MODEL,
+  PROP_ALLOW_MOUSE_DRAG,
   N_PROPS
 };
 
@@ -1116,6 +1118,9 @@ get_property (GObject    *object,
   case PROP_MENU_MODEL:
     g_value_set_object (value, self->menu);
     break;
+  case PROP_ALLOW_MOUSE_DRAG:
+    g_value_set_boolean (value, self->allow_mouse_drag);
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -1138,6 +1143,9 @@ set_property (GObject      *object,
     break;
   case PROP_END_ACTION:
     priel_swipe_bin_set_end_action (self, g_value_get_object (value));
+    break;
+  case PROP_ALLOW_MOUSE_DRAG:
+    priel_swipe_bin_set_allow_mouse_drag (self, g_value_get_boolean (value));
     break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
@@ -1196,6 +1204,17 @@ priel_swipe_bin_class_init (PrielSwipeBinClass *klass)
    */
   props[PROP_MENU_MODEL] = g_param_spec_object ("menu-model", NULL, NULL, G_TYPE_MENU_MODEL,
                                                 G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielSwipeBin:allow-mouse-drag:
+   *
+   * Whether a drag with the primary mouse button moves the content.
+   *
+   * Mirrors `AdwSwipeTracker:allow-mouse-drag`. `FALSE` leaves a mouse to the child. A touchscreen
+   * and a touchpad work either way. A change applies from the next press.
+   */
+  props[PROP_ALLOW_MOUSE_DRAG] = g_param_spec_boolean ("allow-mouse-drag", NULL, NULL, FALSE,
+                                                       G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (object_class, N_PROPS, props);
 
@@ -1359,6 +1378,44 @@ priel_swipe_bin_get_menu_model (PrielSwipeBin *self)
   g_return_val_if_fail (PRIEL_IS_SWIPE_BIN (self), NULL);
 
   return G_MENU_MODEL (self->menu);
+}
+
+/**
+ * priel_swipe_bin_get_allow_mouse_drag:
+ * @self: a bin
+ *
+ * Gets whether a drag with the primary mouse button moves the content.
+ *
+ * Returns: whether a mouse drag moves the content
+ */
+gboolean
+priel_swipe_bin_get_allow_mouse_drag (PrielSwipeBin *self)
+{
+  g_return_val_if_fail (PRIEL_IS_SWIPE_BIN (self), FALSE);
+
+  return self->allow_mouse_drag;
+}
+
+/**
+ * priel_swipe_bin_set_allow_mouse_drag:
+ * @self: a bin
+ * @allow_mouse_drag: whether a mouse drag moves the content
+ *
+ * Sets whether a drag with the primary mouse button moves the content.
+ */
+void
+priel_swipe_bin_set_allow_mouse_drag (PrielSwipeBin *self,
+                                      gboolean       allow_mouse_drag)
+{
+  g_return_if_fail (PRIEL_IS_SWIPE_BIN (self));
+
+  allow_mouse_drag = !!allow_mouse_drag;
+  if (self->allow_mouse_drag == allow_mouse_drag)
+    return;
+
+  self->allow_mouse_drag = allow_mouse_drag;
+  ebb_swipe_tracker_set_mouse_enabled (self->tracker, allow_mouse_drag);
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ALLOW_MOUSE_DRAG]);
 }
 
 /* ---- test seam ---- */

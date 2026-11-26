@@ -37,4 +37,8 @@ PRIEL_API void              priel_swipe_bin_set_end_action (PrielSwipeBin    *se
 
 PRIEL_API GMenuModel *priel_swipe_bin_get_menu_model (PrielSwipeBin *self);
 
+PRIEL_API gboolean priel_swipe_bin_get_allow_mouse_drag (PrielSwipeBin *self);
+PRIEL_API void     priel_swipe_bin_set_allow_mouse_drag (PrielSwipeBin *self,
+                                                         gboolean       allow_mouse_drag);
+
 G_END_DECLS

@@ -34,4 +34,8 @@ PRIEL_API gboolean priel_refresh_view_get_enabled (PrielRefreshView *self);
 PRIEL_API void     priel_refresh_view_set_enabled (PrielRefreshView *self,
                                                    gboolean          enabled);
 
+PRIEL_API gboolean priel_refresh_view_get_allow_mouse_drag (PrielRefreshView *self);
+PRIEL_API void     priel_refresh_view_set_allow_mouse_drag (PrielRefreshView *self,
+                                                            gboolean          allow_mouse_drag);
+
 G_END_DECLS
