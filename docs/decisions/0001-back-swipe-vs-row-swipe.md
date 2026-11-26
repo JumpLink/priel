@@ -66,6 +66,31 @@ prototype implements them (`demo/prototypes/arbitration.c`):
 Rules 2 and 3 and the explicit form of rule 1 stay in the prototype's menu so that P16 can compare
 them. The questions above stay open until then.
 
+## The system back gesture (2026-11-26)
+
+VibeOS has its own back gesture in the compositor (`extension/back.js` in the VibeOS tree): a
+touch that starts in a 30 px strip on either screen edge, above the gesture bar, and moves more
+across than along past the touch slop. It then goes back the way the app shows it: it clicks a
+visible Back button found through accessibility, presses Escape for a dialog, or sends Alt+Left.
+A finger that rests on the edge for 250 ms without moving goes back to the app.
+
+- **Who wins.** The compositor sees the touch before the app and recognizes the swipe at the slop,
+  long before the row claims at 16 px. Once it recognizes, the app's sequence is cancelled, so
+  the row springs back and `AdwNavigationView`'s own swipe cancels too. One back, never two. To
+  confirm on the 6T in P16: a row swipe that starts in the strip.
+- **What it means for the rules.** On VibeOS, rule 2 holds whatever Priel does: the edge belongs
+  to the system, the inside to the row. Rule 1 still decides the inside of a pushed page, where
+  `AdwNavigationView`'s swipe and the row's start side meet.
+- **Android and iOS do the same.** Android's gesture navigation takes a swipe from either edge for
+  back, and an app can only exclude a limited height per edge
+  (`View.setSystemGestureExclusionRects`); row swipes in Gmail work inside, the edge goes back.
+  iOS goes back from the leading edge only, and row swipe actions work everywhere else. Neither
+  turns off row actions on a pushed page; both split by where the finger lands.
+- **Consequence for P16.** Compare rule 1 automatic against rule 3 on VibeOS: with the system
+  owning the edge, rule 1's lost start side may cost more than it protects. Stock GNOME and Phosh
+  have no edge back gesture, so the answer must also hold there, where `AdwNavigationView` is the
+  only back swipe.
+
 ## Decision
 
 Provisional until P16: rule 1, automatic, decided per touch and per row.
