@@ -65,7 +65,7 @@ static const struct
 {
   gboolean swipe, pull, context, long_list;
 } presets[] = {
-  { TRUE, TRUE, TRUE, FALSE },    /* 0 home */
+  { TRUE, TRUE, TRUE, TRUE },     /* 0 home */
   { FALSE, FALSE, FALSE, TRUE },  /* 1 long-list */
   { TRUE, FALSE, TRUE, FALSE },   /* 2 swipe-actions */
   { FALSE, TRUE, FALSE, FALSE },  /* 3 pull-to-refresh */
@@ -1094,7 +1094,7 @@ priel_demo_window_init (PrielDemoWindow *self)
 
   gtk_widget_init_template (GTK_WIDGET (self));
 
-  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, FALSE, FALSE };
+  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, TRUE, FALSE };
   self->deleted = g_array_new (FALSE, TRUE, sizeof (Deleted));
   g_array_set_clear_func (self->deleted, deleted_clear);
 
