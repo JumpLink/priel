@@ -47,4 +47,8 @@ void priel_demo_scene_open_row_menu (PrielDemoScene *self);
 /* The velocity the last release handed to the spring, once; NAN when there was none. */
 double priel_demo_scene_take_release_velocity (PrielDemoScene *self);
 
+/* The px a claim moved the row by while it took over a settling spring, once; NAN when no claim
+ * caught one. */
+double priel_demo_scene_take_claim_jump (PrielDemoScene *self);
+
 G_END_DECLS

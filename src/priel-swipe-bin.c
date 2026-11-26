@@ -214,6 +214,7 @@ struct _PrielSwipeBin
   gboolean  origin_pending;
   double    origin;
   int       base;
+  int       rendered; /* offset of the last allocation, what the eye last saw */
   EbbDevice device;
   gboolean  armed;
   gboolean  armed_fired;
@@ -770,8 +771,13 @@ tracker_begin_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
   self->base = 0;
 
   if (self->phase == PRIEL_SWIPE_PHASE_CANCEL) {
-    /* M10: the swipe goes on from where the spring was. */
+    double *jump = g_new (double, 1);
+
+    /* M10: the swipe goes on from where the spring was. The probe reads the step between that and
+     * the last rendered row: it must be none. */
     self->base = offset_px (self);
+    *jump = abs (self->base - self->rendered);
+    g_object_set_data_full (G_OBJECT (self), "priel-claim-jump", jump, g_free);
     if (self->anim) {
       adw_animation_pause (self->anim);
       g_clear_object (&self->anim);
@@ -980,6 +986,7 @@ size_allocate (GtkWidget   *widget,
 
   if (self->side == PRIEL_SWIPE_SIDE_NONE)
     offset = 0;
+  self->rendered = offset;
 
   gtk_widget_allocate (self->content, width, height, -1,
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (sign * offset, 0)));
@@ -1407,6 +1414,22 @@ priel_swipe_bin_get_side (PrielSwipeBin *self)
   g_return_val_if_fail (PRIEL_IS_SWIPE_BIN (self), PRIEL_SWIPE_SIDE_NONE);
 
   return self->side;
+}
+
+void
+priel_swipe_bin_prepare_touch (PrielSwipeBin *self)
+{
+  g_return_if_fail (PRIEL_IS_SWIPE_BIN (self));
+
+  prepare_directions (self);
+}
+
+EbbSwipeTracker *
+priel_swipe_bin_get_tracker (PrielSwipeBin *self)
+{
+  g_return_val_if_fail (PRIEL_IS_SWIPE_BIN (self), NULL);
+
+  return self->tracker;
 }
 
 PrielSwipePhase

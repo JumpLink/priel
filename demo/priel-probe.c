@@ -8,8 +8,9 @@
 #include <errno.h>
 #include <math.h>
 
-/* CSV columns: frame, frame_time_us, presentation_us, event_time_ms, event, x, y, value, handed.
- * handed is the velocity a release handed to the animation, where the scene reports one.
+/* CSV columns: frame, frame_time_us, presentation_us, event_time_ms, event, x, y, value, handed, claim.
+ * handed is the velocity a release handed to the animation, where the scene reports one; claim is the
+ * px a claim moved the row by when it took over a settling spring.
  * event_time_ms is the GDK timestamp of the first input event since the previous
  * frame; event is the strongest kind among them (begin, end, update), x and y the
  * position of the last one. presentation_us is 0 where the compositor gives no
@@ -25,6 +26,7 @@ typedef struct
   double      x, y;
   double      value;
   double      handed;
+  double      claim;
   gboolean    resolved;
 } Row;
 
@@ -35,6 +37,8 @@ struct _PrielProbe
   gpointer              user_data;
   PrielProbeReleaseFunc release_func;
   gpointer              release_data;
+  PrielProbeClaimFunc   claim_func;
+  gpointer              claim_data;
 
   GtkEventController *legacy;
   guint               tick_id;
@@ -156,6 +160,7 @@ tick_cb (GtkWidget *widget G_GNUC_UNUSED,
     .y = self->event_y,
     .value = self->value_func ? self->value_func (self->user_data) : NAN,
     .handed = self->release_func ? self->release_func (self->release_data) : NAN,
+    .claim = self->claim_func ? self->claim_func (self->claim_data) : NAN,
   };
 
   g_array_append_val (self->rows, row);
@@ -197,7 +202,7 @@ gboolean
 priel_probe_stop (PrielProbe *self,
                   GError    **error)
 {
-  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value,handed\n");
+  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value,handed,claim\n");
   g_autofree char *path = NULL;
   gboolean         ok;
 
@@ -227,6 +232,9 @@ priel_probe_stop (PrielProbe *self,
     g_string_append_c (csv, ',');
     if (!isnan (row->handed))
       g_string_append (csv, g_ascii_formatd (vbuf, sizeof vbuf, "%.3f", row->handed));
+    g_string_append_c (csv, ',');
+    if (!isnan (row->claim))
+      g_string_append (csv, g_ascii_formatd (vbuf, sizeof vbuf, "%.3f", row->claim));
     g_string_append_c (csv, '\n');
   }
 
@@ -325,4 +333,13 @@ priel_probe_replay (const char          *trace,
   g_subprocess_wait_async (process, NULL, replay_exited_cb, replay);
 
   return TRUE;
+}
+
+void
+priel_probe_set_claim_func (PrielProbe         *self,
+                            PrielProbeClaimFunc func,
+                            gpointer            user_data)
+{
+  self->claim_func = func;
+  self->claim_data = user_data;
 }

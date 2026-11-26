@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "ebb-swipe-tracker.h"
 #include "priel-swipe-bin.h"
 
 G_BEGIN_DECLS
@@ -67,6 +68,12 @@ gboolean priel_swipe_bin_get_openable (PrielSwipeBin *self,
 /* The running animation, or what ran last. */
 void priel_swipe_bin_get_motion (PrielSwipeBin    *self,
                                  PrielSwipeMotion *motion);
+
+/* The tracker, so a test can feed it the touch a second finger would. */
+EbbSwipeTracker *priel_swipe_bin_get_tracker (PrielSwipeBin *self);
+
+/* What the widget does at touch-down, before the tracker is fed: answer which directions may claim. */
+void priel_swipe_bin_prepare_touch (PrielSwipeBin *self);
 
 GtkWidget *priel_swipe_bin_get_strip (PrielSwipeBin *self);
 GtkWidget *priel_swipe_bin_get_strip_image (PrielSwipeBin *self);

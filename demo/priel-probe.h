@@ -23,6 +23,9 @@ typedef double (*PrielProbeValueFunc) (gpointer user_data);
  * there was none since the last call. Called once per frame. */
 typedef double (*PrielProbeReleaseFunc) (gpointer user_data);
 
+/* Returns the px a claim moved the animated value by while it took over a settle, once, or NAN. */
+typedef double (*PrielProbeClaimFunc) (gpointer user_data);
+
 typedef void (*PrielProbeReplayDone) (gpointer user_data);
 
 PrielProbe *priel_probe_new (GtkWidget          *widget,
@@ -32,6 +35,10 @@ void        priel_probe_free (PrielProbe *self);
 void        priel_probe_set_release_func (PrielProbe           *self,
                                           PrielProbeReleaseFunc func,
                                           gpointer              user_data);
+
+void        priel_probe_set_claim_func (PrielProbe         *self,
+                                        PrielProbeClaimFunc func,
+                                        gpointer            user_data);
 
 gboolean priel_probe_start (PrielProbe *self,
                             const char *path,

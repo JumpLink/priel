@@ -12,6 +12,7 @@
 #include <priel.h>
 
 #include "ebb-haptics.h"
+#include "ebb-swipe-tracker-private.h"
 #include "priel-swipe-bin-private.h"
 #include "priel-test-log.h"
 
@@ -121,6 +122,50 @@ test_m1_m2_m3_follows (void)
   g_assert_false (priel_swipe_bin_get_armed (f.bin));
   priel_swipe_bin_cancel (f.bin);
   settle (&f);
+  fixture_done (&f);
+}
+
+/* M10: a second touch that claims a settling spring takes the row where it was last drawn. The
+ * claim lands between frames at 1 ms steps, so any restart from the target, the start or a
+ * swallowed threshold shows as more than a pixel. The spring itself moving before the claim is
+ * intended. */
+static void
+test_m10_catch_keeps_position (void)
+{
+  Fixture f;
+  int     delays[] = { 5, 17, 29, 41, 63 };
+
+  fixture_init (&f);
+  for (guint i = 0; i < G_N_ELEMENTS (delays); i++) {
+    EbbSwipeTracker *tracker = priel_swipe_bin_get_tracker (f.bin);
+    double          *jump;
+    int              before, after;
+
+    priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_START, 120, FALSE, 0);
+    priel_swipe_bin_release (f.bin, -100);
+    g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), ==, PRIEL_SWIPE_PHASE_CANCEL);
+    spin (delays[i]);
+    before = priel_swipe_bin_get_offset (f.bin);
+    g_assert_cmpint (before, >, 0);
+
+    priel_swipe_bin_prepare_touch (f.bin);
+    ebb_swipe_tracker_feed_begin (tracker, EBB_DEVICE_TOUCHSCREEN, 0);
+    ebb_swipe_tracker_feed_update (tracker, 40, 0, 10);
+    ebb_swipe_tracker_feed_update (tracker, 60, 0, 20);
+    g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), ==, PRIEL_SWIPE_PHASE_DRAG);
+
+    jump = g_object_steal_data (G_OBJECT (f.bin), "priel-claim-jump");
+    g_assert_nonnull (jump);
+    g_assert_cmpfloat (*jump, <=, 1);
+    g_free (jump);
+    after = priel_swipe_bin_get_offset (f.bin);
+    /* No claim threshold swallowed: the finger's 20 px after the claim are all in the offset. */
+    g_assert_cmpint (abs (after - before), <=, 21);
+    g_assert_cmpint (abs (after - before), >=, 19 - 4);
+
+    ebb_swipe_tracker_feed_cancel (tracker);
+    settle (&f);
+  }
   fixture_done (&f);
 }
 
@@ -348,6 +393,7 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/swipe-bin-motion/m1-m3-follows", test_m1_m2_m3_follows);
   g_test_add_func ("/swipe-bin-motion/m4-cancel", test_m4_cancel);
+  g_test_add_func ("/swipe-bin-motion/m10-catch-keeps-position", test_m10_catch_keeps_position);
   g_test_add_func ("/swipe-bin-motion/m5-m6-commit-back", test_m5_m6_commit_back);
   g_test_add_func ("/swipe-bin-motion/m7-m9-dismiss", test_m7_m8_m9_dismiss);
   g_test_add_func ("/swipe-bin-motion/m8-height", test_m8_height);

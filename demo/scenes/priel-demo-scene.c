@@ -219,12 +219,13 @@ swipe_content_x (GtkWidget *widget,
 }
 
 static GtkWidget *
-swipe_find_handed (GtkWidget *widget)
+swipe_find_data (GtkWidget  *widget,
+                 const char *key)
 {
   if (PRIEL_IS_SWIPE_BIN (widget))
-    return g_object_get_data (G_OBJECT (widget), "priel-release-velocity") ? widget : NULL;
+    return g_object_get_data (G_OBJECT (widget), key) ? widget : NULL;
   for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
-    GtkWidget *found = swipe_find_handed (child);
+    GtkWidget *found = swipe_find_data (child, key);
 
     if (found)
       return found;
@@ -269,7 +270,7 @@ priel_demo_scene_take_release_velocity (PrielDemoScene *self)
   g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
 
   if (self->empty_page) {
-    GtkWidget *bin = swipe_find_handed (self->list);
+    GtkWidget *bin = swipe_find_data (self->list, "priel-release-velocity");
 
     handed = bin ? g_object_steal_data (G_OBJECT (bin), "priel-release-velocity") : NULL;
     if (handed)
@@ -283,6 +284,24 @@ priel_demo_scene_take_release_velocity (PrielDemoScene *self)
   if (handed)
     value = *handed;
   g_free (handed);
+  return value;
+}
+
+double
+priel_demo_scene_take_claim_jump (PrielDemoScene *self)
+{
+  GtkWidget *bin;
+  double    *jump;
+  double     value = NAN;
+
+  g_return_val_if_fail (PRIEL_IS_DEMO_SCENE (self), NAN);
+
+  if (!self->empty_page || !(bin = swipe_find_data (self->list, "priel-claim-jump")))
+    return NAN;
+  jump = g_object_steal_data (G_OBJECT (bin), "priel-claim-jump");
+  if (jump)
+    value = *jump;
+  g_free (jump);
   return value;
 }
 
