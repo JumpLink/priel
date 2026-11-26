@@ -52,7 +52,20 @@ priel_test_render_ui (const char *ui_path,
 
   css_path = sibling_css_path (ui_path);
   if (css_path && g_file_test (css_path, G_FILE_TEST_EXISTS)) {
+    GtkSettings *settings = gtk_settings_get_default ();
+
     provider = gtk_css_provider_new ();
+    /* A provider's media features start at "no preference". GTK binds only its own
+     * providers to the settings, so a reference's @media rules need the same. */
+    g_object_bind_property (settings, "gtk-interface-color-scheme",
+                            provider, "prefers-color-scheme",
+                            G_BINDING_SYNC_CREATE);
+    g_object_bind_property (settings, "gtk-interface-contrast",
+                            provider, "prefers-contrast",
+                            G_BINDING_SYNC_CREATE);
+    g_object_bind_property (settings, "gtk-interface-reduced-motion",
+                            provider, "prefers-reduced-motion",
+                            G_BINDING_SYNC_CREATE);
     gtk_css_provider_load_from_path (provider, css_path);
     gtk_style_context_add_provider_for_display (gdk_display_get_default (),
                                                 GTK_STYLE_PROVIDER (provider),
