@@ -1,6 +1,6 @@
 # P33 — `PrielScrollView`
 
-Status: open — runs only after P32 is signed off
+Status: running since 2026-11-27 (P32 signed off the same day)
 Executor: `paid-sonnet` · Needs: P32, P09, P12 · Unblocks: P26 · Does not block P23
 
 **Goal.** `PrielScrollView` as `docs/design/scroll-view.md` specifies it, with the Ebb physics in
