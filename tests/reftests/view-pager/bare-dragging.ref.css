@@ -1,0 +1,12 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/view-pager.md, "CSS nodes and stylesheet". Written by gen-ref.py. Here .bin stands
+ * for view-switcher-bin and .pager for view-pager. */
+/* The seam's offset, which the widget applies as a transform. The minimum width keeps the
+ * box's request at 0 or more under the negative margins. */
+.pager > .pages.shifted { min-width: 360px; }
+.pager > .pages.shifted:dir(ltr) { margin-left: -120px; margin-right: -240px; }
+.pager > .pages.shifted:dir(rtl) { margin-left: -240px; margin-right: -120px; }

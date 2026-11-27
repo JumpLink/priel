@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/view-pager.md, "CSS nodes and stylesheet". Written by gen-ref.py. Here .bin stands
+ * for view-switcher-bin and .pager for view-pager. */
+.bin viewswitcher > button.toggle { transition: none; }
+.bin viewswitcher > button.toggle:checked { background: transparent; box-shadow: none; }
+
+.bin .indicator {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 9px;
+}
+
+@media (prefers-contrast: more) {
+  .bin .indicator { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor var(--border-opacity), transparent); }
+}
+
+/* Where the widget puts the indicator in this state. */
+.bin .indicator { min-width: 100px; }
+.bin .indicator { margin-top: 3px; margin-bottom: 3px; }
+.bin .indicator:dir(ltr) { margin-left: 61px; }
+.bin .indicator:dir(rtl) { margin-right: 61px; }
+
+/* The seam's offset, which the widget applies as a transform. The minimum width keeps the
+ * box's request at 0 or more under the negative margins. */
+.pager > .pages.shifted { min-width: 360px; }
+.pager > .pages.shifted:dir(ltr) { margin-left: -120px; margin-right: -240px; }
+.pager > .pages.shifted:dir(rtl) { margin-left: -240px; margin-right: -120px; }
