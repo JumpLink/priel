@@ -52,6 +52,10 @@ is at its target after 209 to 281 ms. Animate progress when something waits for 
 - Touch drags are handled in the bubble phase, so a descendant's gesture that claims at the same
   threshold wins. Mouse drag is off by default (`allow-mouse-drag`, `:1243`). Touchpad base
   distance 400 px (h), 300 px (v).
+- A wheel gesture ends after 150 ms without a step (`SCROLL_TIMEOUT_DURATION`, `adw-carousel.c:22`,
+  used at `:572`). `EbbOverscroll` reads it as `scroll_pause_ms` (P63). GTK's wheel step is
+  `page_size^(2/3)` (`gtkscrolledwindow.c:1226`), smooth deltas are scaled by 2.5
+  (`MAGIC_SCROLL_FACTOR`, `:201`); the helper uses both so a notch pulls what it would have scrolled.
 - `AdwNavigationView` reverses its tracker in RTL. `adw_navigation_view_get_previous_page` and
   `AdwNavigationPage:can-pop` are public.
 

@@ -1,6 +1,6 @@
 # P63 — `EbbOverscroll` and the refresh view's pointer path
 
-Status: open
+Status: done
 Executor: `paid-sonnet` · Needs: P50, P21 · Unblocks: P65
 
 **Goal.** A pull to refresh that a wheel, a touchpad and a docked phone can reach. VibeOS Browser
