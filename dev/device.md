@@ -67,6 +67,23 @@ On the phone, with a finger only:
 - Record the three observations in the P23 session notes. A pull that does nothing, or two
   refreshes from one pull, is a defect.
 
+## Scene 1, the scroll view (P33 measurement, prepared, not yet run)
+
+The P31 runs again with the demo's long list in `PrielScrollView` (scene 1 has it on; the
+Scroll View switch in Preferences turns it off for the stock comparison). Run on the phone from
+the shell of the session, under the same trace as the stock row of P31:
+
+```bash
+priel/build-device/demo/priel-demo --scene=1 --probe=/tmp/p.csv --replay=bench/traces/fling.trace
+python3 -I bench/analyse.py /tmp/p.csv \
+  --assert handoff=0.9..1.1 --assert coast_500=436.5.. \
+  --assert coast_1000=471.6.. --assert coast_2000=471.6..
+```
+
+Then flick the list by hand ten times, with a finger only, once with Scroll View on and once with
+it off. Log both rows beside the P31 rows in `docs/results/`, and state whether the gap closed.
+The headless run is not the device: do not copy its numbers over.
+
 ## 5. Turn the SSH service off again
 
 ```bash
