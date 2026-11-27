@@ -1,6 +1,6 @@
 # P61 — `EbbLongPress`, the second action
 
-Status: open
+Status: done (wip/p61)
 Executor: `paid-sonnet` · Needs: P50, P06 · Unblocks: P65
 
 **Goal.** A long press on a control fires that control's second action, with the timing, the
@@ -80,3 +80,10 @@ meson test -C build --suite behaviour
   either fixes or documents.
 
 Append to the report: whether `GtkGestureLongPress` was enough, and what it is missing if not.
+
+## Report
+
+- `GtkGestureLongPress` was enough for the time (reads `gtk-long-press-time` per press, unscaled), the drag-threshold cancel, the second-touch cancel and the denied sequence. It lacks the unmap cancel, the haptic, the consumed flag and a begin when another gesture claims in the capture phase; `EbbLongPress` adds those (a capture-phase legacy controller clears the flag at the next press).
+- `PrielContextBin` does not use the helper: it has no timer of its own, `GtkPopoverBin` opens the menu on its own long press, so there is no second implementation to merge.
+- The gate line `! grep -rn 'Ebb' src/*.h` fails on main already (`priel-adwaita-preset.h`, `priel-swipe-bin-private.h` name `Ebb` types). It should read the installed public headers only.
+- P50 point 8 names `src/priel-context-bin.c:194`, which is `fire_haptic`; unchanged here.

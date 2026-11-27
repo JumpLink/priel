@@ -28,3 +28,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P32 | `paid-opus` with Fable | 0 | none yet |
 | P33 | `paid-sonnet` | 0 | none yet |
 | P50 | `paid-opus` with Fable | 0 | none yet |
+| P61 | `paid-sonnet` | 0 | none yet |

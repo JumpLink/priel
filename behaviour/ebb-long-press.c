@@ -13,14 +13,14 @@ struct _EbbLongPress
 {
   GObject parent_instance;
 
-  GtkWidget  *widget;
-  GtkGesture *gesture;
+  GtkWidget          *widget;
+  GtkGesture         *gesture;
   GtkEventController *legacy;
-  EbbHaptics *haptics;
-  gboolean    pending;
-  gboolean    fired;
-  gboolean    consumed;
-  guint       haptic_count;
+  EbbHaptics         *haptics;
+  gboolean            pending;
+  gboolean            fired;
+  gboolean            consumed;
+  guint               haptic_count;
 };
 
 G_DEFINE_FINAL_TYPE (EbbLongPress, ebb_long_press, G_TYPE_OBJECT)
@@ -88,23 +88,23 @@ ebb_long_press_get_consumed (EbbLongPress *self)
 static void
 begin_cb (GtkGesture *gesture G_GNUC_UNUSED,
           GdkEventSequence *s G_GNUC_UNUSED,
-          EbbLongPress        *self)
+          EbbLongPress       *self)
 {
   ebb_long_press_feed_begin (self);
 }
 
 static void
 pressed_cb (GtkGestureLongPress *g G_GNUC_UNUSED,
-            double x                G_GNUC_UNUSED,
-            double y                G_GNUC_UNUSED,
-            EbbLongPress           *self)
+            double x               G_GNUC_UNUSED,
+            double y               G_GNUC_UNUSED,
+            EbbLongPress          *self)
 {
   ebb_long_press_feed_pressed (self);
 }
 
 static void
 cancelled_cb (GtkGestureLongPress *g G_GNUC_UNUSED,
-              EbbLongPress           *self)
+              EbbLongPress          *self)
 {
   ebb_long_press_feed_cancelled (self);
 }
@@ -113,8 +113,8 @@ cancelled_cb (GtkGestureLongPress *g G_GNUC_UNUSED,
  * is also cleared by the next press itself, whoever gets it. */
 static gboolean
 press_seen_cb (GtkEventControllerLegacy *c G_GNUC_UNUSED,
-               GdkEvent                 *event,
-               EbbLongPress             *self)
+               GdkEvent                   *event,
+               EbbLongPress               *self)
 {
   GdkEventType type = gdk_event_get_event_type (event);
 
@@ -134,7 +134,7 @@ unmap_cb (GtkWidget *widget G_GNUC_UNUSED,
 }
 
 static void
-widget_gone_cb (gpointer data,
+widget_gone_cb (gpointer       data,
                 GObject *where G_GNUC_UNUSED)
 {
   EbbLongPress *self = data;
