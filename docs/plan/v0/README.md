@@ -123,7 +123,7 @@ block start as early as they can. Only the swipe track waits for Pascal's thumb.
 | | Phases |
 |---|---|
 | **Done** | 00–07, 09–15, 17–22. P08 is folded into P16: decision 0001 holds provisionally |
-| **Running** | 33, since P32 was signed off on 2026-11-27 ([scroll-view.md](../../design/scroll-view.md); decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go from Pascal's device feedback) |
+| **Done, device check open** | 33 on 2026-11-27: `PrielScrollView`, Android fling and flywheel, rubber band; headless coast 445/477/477 px against AOSP's 436.5/471.6/471.6 (stock 340/379/386). The 6T run is in `dev/device.md` ([scroll-view.md](../../design/scroll-view.md); decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go from Pascal's device feedback) |
 | **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 (now the stutter half only) |
 | **Then** | 33 after 32's sign-off; 26 (both decisions taken in 0004) → 27 → 28 → 29 |
 | **After v0, running alongside** | the P1 catalogue as [v2](../v2/README.md), P50–P66; P50 running since 2026-11-27 |
