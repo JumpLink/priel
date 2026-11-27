@@ -19,6 +19,7 @@ libebb = static_library(
   'ebb-decision.c',
   'ebb-swipe-tracker.c',
   'ebb-long-press.c',
+  'ebb-text-guard.c',
   ebb_haptics_source,
   pic: true,
   gnu_symbol_visibility: 'hidden',
