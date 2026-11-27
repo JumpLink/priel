@@ -10,6 +10,7 @@
 #include "priel-context-bin.h"
 #include "priel-macros.h"
 #include "priel-refresh-view.h"
+#include "priel-scroll-view.h"
 #include "priel-swipe-action.h"
 #include "priel-swipe-bin.h"
 #include "priel-version.h"

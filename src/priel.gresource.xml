@@ -5,6 +5,7 @@
   <gresource prefix="/eu/jumplink/priel">
     <file>stylesheet/context-bin.css</file>
     <file>stylesheet/refresh-view.css</file>
+    <file>stylesheet/scroll-view.css</file>
     <file>stylesheet/swipe-bin.css</file>
   </gresource>
 </gresources>

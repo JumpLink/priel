@@ -1,0 +1,6 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* The scroll view has no rule of its own: it draws nothing, and the stock nodes inside carry the look. */
