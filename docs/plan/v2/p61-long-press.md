@@ -1,6 +1,6 @@
 # P61 — `EbbLongPress`, the second action
 
-Status: done (wip/p61)
+Status: done 2026-11-27
 Executor: `paid-sonnet` · Needs: P50, P06 · Unblocks: P65
 
 **Goal.** A long press on a control fires that control's second action, with the timing, the
