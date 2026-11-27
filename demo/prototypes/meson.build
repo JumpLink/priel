@@ -46,3 +46,14 @@ if get_option('examples') and get_option('tests')
     c_args: [ '-DPRIEL_COMPILATION', '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
   )
 endif
+
+# Plan P63: the refresh view's pointer path, on injected wheel and two-finger scroll.
+if get_option('examples') and get_option('tests')
+  executable('priel-overscroll-demo',
+    'overscroll-demo.c',
+    link_with: [ libebb ],
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep ],
+    include_directories: [ priel_inc, ebb_inc ],
+    c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+  )
+endif
