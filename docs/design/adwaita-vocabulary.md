@@ -314,8 +314,12 @@ Borrowed, not Adwaita:
 - Rubber band: iOS, `f (x) = (1 − 1 / (x·c / d + 1)) × d` with `c` = 0.55 and `d` the view
   dimension ([`vibeos-smoothness.md`](../research/vibeos-smoothness.md), "iOS formula"). It is
   `ebb_rubber_band (c × x, 1 / d)`.
-- Android's flywheel adds the old velocity to a new fling in the same direction
-  (`OverScroller.java:425`). The scroll view uses GTK's rule above, not this.
+- Fling accumulation: Android's flywheel. A new fling in the direction of one that has not
+  finished adds the old velocity as it is (`OverScroller.java:425-431`, on by default `:63-64`).
+  A list keeps a caught fling alive while the finger moves at the minimum fling velocity or faster
+  in its direction, checked 40 ms after the touch-down and every 40 ms after it
+  (`AbsListView.java:4083`, `:4899-4924`, `:5034-5035`). AOSP does not cap the sum. The scroll
+  view caps it at the maximum fling velocity. It does not use GTK's rule above.
 
 Adwaita values the scroll view uses: the navigation spring (1, 1, 1000) for the spring back
 (clamp TRUE) and for the bounce (clamp FALSE), the bottom sheet's epsilon 0.0001 for the bounce,
