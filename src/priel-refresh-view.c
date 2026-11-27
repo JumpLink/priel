@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include "ebb-haptics.h"
+#include "ebb-overscroll.h"
 #include "ebb-rubber-band.h"
 #include "ebb-velocity.h"
 #include "priel-adwaita-preset.h"
@@ -76,10 +77,13 @@ struct _PrielRefreshView
   GtkWidget *revealer;
   GtkWidget *osd;
 
-  GtkGesture *drag;
-  EbbPreset   preset;
-  EbbHaptics *haptics;
-  EbbVelocity velocity;
+  GtkGesture         *drag;
+  GtkEventController *scroll;
+  EbbOverscroll       overscroll;
+  guint               overscroll_timeout;
+  EbbPreset           preset;
+  EbbHaptics         *haptics;
+  EbbVelocity         velocity;
 
   AdwAnimation *anim;
 
@@ -100,6 +104,8 @@ struct _PrielRefreshView
   gboolean         opening;
   gboolean         undecided;
   gboolean         pending_float;
+  gboolean         pointer_pull;
+  gboolean         quiet;
 
   char                             *announcement;
   GtkAccessibleAnnouncementPriority announcement_priority;
@@ -130,7 +136,8 @@ static void priel_refresh_view_buildable_init (GtkBuildableIface *iface);
 
 G_DEFINE_FINAL_TYPE_WITH_CODE (PrielRefreshView, priel_refresh_view, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_refresh_view_buildable_init))
 
-static void animate_to (PrielRefreshView *self, double target, double velocity, gboolean driven);
+static void     animate_to (PrielRefreshView *self, double target, double velocity, gboolean driven);
+static gboolean pointer_device (GtkGesture *gesture);
 
 /* ---- geometry ---- */
 
@@ -194,6 +201,10 @@ fire_haptic (PrielRefreshView *self,
              EbbHapticEvent    event)
 {
   self->haptic_count[event]++;
+
+  /* A pointer has no haptic (P63): the count stays, nothing is sent. */
+  if (self->quiet)
+    return;
 
   if (!self->haptics) {
     GApplication *app = g_application_get_default ();
@@ -638,6 +649,7 @@ drag_update_cb (GtkGestureDrag   *gesture,
     }
 
     gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    self->quiet = pointer_device (GTK_GESTURE (gesture));
     self->drag_state = DRAG_CLAIMED;
     self->pull_ref = dy - initial;
     self->last_dy = dy;
@@ -688,6 +700,153 @@ drag_cancel_cb (GtkGesture *gesture        G_GNUC_UNUSED,
   self->drag_state = DRAG_IDLE;
   if (state == DRAG_CLAIMED)
     cancel_pull (self);
+}
+
+/* ---- the pointer path (P63, docs/design/touch-arbitration.md point 6) ---- */
+
+/* The press was not a touch: a mouse drag under allow-mouse-drag. It fires no haptic. */
+static gboolean
+pointer_device (GtkGesture *gesture)
+{
+  GdkDevice *device = gtk_gesture_get_device (gesture);
+
+  return device && gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN;
+}
+
+static gboolean
+event_point (PrielRefreshView   *self,
+             GtkEventController *controller,
+             double             *x,
+             double             *y)
+{
+  GdkEvent        *event = gtk_event_controller_get_current_event (controller);
+  GtkNative       *native = gtk_widget_get_native (GTK_WIDGET (self));
+  double           ex, ey, sx, sy;
+  graphene_point_t in, out;
+
+  if (!event || !native || !gdk_event_get_position (event, &ex, &ey))
+    return FALSE;
+  gtk_native_get_surface_transform (native, &sx, &sy);
+  in = GRAPHENE_POINT_INIT (ex - sx, ey - sy);
+  if (!gtk_widget_compute_point (GTK_WIDGET (native), GTK_WIDGET (self), &in, &out))
+    return FALSE;
+  *x = out.x;
+  *y = out.y;
+  return TRUE;
+}
+
+/* The page size of the scrolled window under the pointer, which sets GTK's wheel step. */
+static double
+page_size_at (PrielRefreshView *self,
+              double            x,
+              double            y)
+{
+  GtkWidget *w = gtk_widget_pick (GTK_WIDGET (self), x, y, GTK_PICK_DEFAULT);
+
+  for (; w && w != GTK_WIDGET (self); w = gtk_widget_get_parent (w)) {
+    if (GTK_IS_SCROLLED_WINDOW (w))
+      return gtk_adjustment_get_page_size (gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (w)));
+  }
+  return gtk_widget_get_height (GTK_WIDGET (self));
+}
+
+/* The same eligibility as drag-begin, without a touch in progress. */
+static gboolean
+pointer_eligible (PrielRefreshView *self)
+{
+  return self->enabled && !self->refreshing && !self->opening && self->form != PRIEL_REFRESH_FORM_FLOATING &&
+         !gtk_revealer_get_child_revealed (GTK_REVEALER (self->revealer)) &&
+         (self->drag_state == DRAG_IDLE || self->pointer_pull);
+}
+
+static void
+overscroll_finish (PrielRefreshView *self,
+                   gboolean          cancel)
+{
+  g_clear_handle_id (&self->overscroll_timeout, g_source_remove);
+  if (ebb_overscroll_is_open (&self->overscroll))
+    ebb_overscroll_end (&self->overscroll);
+  if (!self->pointer_pull)
+    return;
+  self->pointer_pull = FALSE;
+  if (cancel)
+    priel_refresh_view_cancel_pull (self);
+  else
+    priel_refresh_view_release_pull (self, 0);
+}
+
+static void
+overscroll_pause_cb (gpointer data)
+{
+  PrielRefreshView *self = data;
+
+  self->overscroll_timeout = 0;
+  overscroll_finish (self, FALSE);
+}
+
+static gboolean
+overscroll_cb (GtkEventControllerScroll *controller,
+               double dx                 G_GNUC_UNUSED,
+               double                    dy,
+               PrielRefreshView         *self)
+{
+  GtkEventController *c = GTK_EVENT_CONTROLLER (controller);
+  gboolean            wheel = gtk_event_controller_scroll_get_unit (controller) == GDK_SCROLL_UNIT_WHEEL;
+  double              x = gtk_widget_get_width (GTK_WIDGET (self)) / 2.0, y = 0;
+  double              time = gtk_event_controller_get_current_event_time (c);
+  double              px;
+  gboolean            can_arm, taken;
+
+  if (dy == 0)
+    return GDK_EVENT_PROPAGATE;
+
+  /* An app-set refresh or a touch took the view over mid-run: this run is not ours any more. */
+  if (self->pointer_pull && !self->pulling) {
+    overscroll_finish (self, FALSE);
+    return GDK_EVENT_PROPAGATE;
+  }
+
+  if (!event_point (self, c, &x, &y))
+    y = gap_px (self) + 1;
+  can_arm = pointer_eligible (self) && at_top (self, x, y);
+
+  /* What the list would have moved: GTK's step per wheel notch, and its factor for smooth deltas
+   * (gtkscrolledwindow.c get_wheel_detent_scroll_step, MAGIC_SCROLL_FACTOR). */
+  px = -dy * (wheel ? ebb_overscroll_wheel_step (page_size_at (self, x, y)) : 2.5);
+
+  taken = ebb_overscroll_feed (&self->overscroll, wheel ? EBB_OVERSCROLL_WHEEL : EBB_OVERSCROLL_SMOOTH, px, time,
+                               can_arm);
+  if (wheel && ebb_overscroll_is_open (&self->overscroll)) {
+    g_clear_handle_id (&self->overscroll_timeout, g_source_remove);
+    self->overscroll_timeout = g_timeout_add_once (self->preset.scroll_pause_ms, overscroll_pause_cb, self);
+  }
+  if (!taken)
+    return GDK_EVENT_PROPAGATE;
+
+  self->quiet = TRUE;
+  self->pointer_pull = TRUE;
+  priel_refresh_view_hold_pull (self, ebb_overscroll_get_pull (&self->overscroll));
+  return GDK_EVENT_STOP;
+}
+
+static void
+overscroll_begin_cb (GtkEventControllerScroll *controller,
+                     PrielRefreshView         *self)
+{
+  GtkEventController *c = GTK_EVENT_CONTROLLER (controller);
+  double              x = gtk_widget_get_width (GTK_WIDGET (self)) / 2.0, y = 0;
+
+  overscroll_finish (self, FALSE);
+  if (!event_point (self, c, &x, &y))
+    y = gap_px (self) + 1;
+  ebb_overscroll_begin (&self->overscroll, pointer_eligible (self) && at_top (self, x, y));
+}
+
+static void
+overscroll_end_cb (GtkEventControllerScroll *controller G_GNUC_UNUSED,
+                   PrielRefreshView                    *self)
+{
+  overscroll_finish (self, FALSE);
 }
 
 /* ---- widget ---- */
@@ -785,6 +944,7 @@ unmap (GtkWidget *widget)
 {
   PrielRefreshView *self = PRIEL_REFRESH_VIEW (widget);
 
+  overscroll_finish (self, TRUE);
   if (self->pulling)
     cancel_pull (self);
   self->drag_state = DRAG_IDLE;
@@ -880,6 +1040,14 @@ priel_refresh_view_init (PrielRefreshView *self)
   g_signal_connect (self->drag, "drag-end", G_CALLBACK (drag_end_cb), self);
   g_signal_connect (self->drag, "cancel", G_CALLBACK (drag_cancel_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->drag));
+
+  ebb_overscroll_init (&self->overscroll, self->preset.scroll_pause_ms);
+  self->scroll = gtk_event_controller_scroll_new (GTK_EVENT_CONTROLLER_SCROLL_VERTICAL);
+  gtk_event_controller_set_propagation_phase (self->scroll, GTK_PHASE_CAPTURE);
+  g_signal_connect (self->scroll, "scroll-begin", G_CALLBACK (overscroll_begin_cb), self);
+  g_signal_connect (self->scroll, "scroll", G_CALLBACK (overscroll_cb), self);
+  g_signal_connect (self->scroll, "scroll-end", G_CALLBACK (overscroll_end_cb), self);
+  gtk_widget_add_controller (GTK_WIDGET (self), self->scroll);
 }
 
 static void
@@ -887,6 +1055,7 @@ dispose (GObject *object)
 {
   PrielRefreshView *self = PRIEL_REFRESH_VIEW (object);
 
+  g_clear_handle_id (&self->overscroll_timeout, g_source_remove);
   stop_animation (self);
   g_clear_pointer (&self->child, gtk_widget_unparent);
   g_clear_pointer (&self->indicator, gtk_widget_unparent);
