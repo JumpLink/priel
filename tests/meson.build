@@ -337,6 +337,21 @@ test('swipe bin motion',
   is_parallel: false,
 )
 
+# The refresh view's pointer path on injected wheel, two-finger scroll and mouse drags (plan P63).
+if inject.found() and find_program('python3').found()
+  test('refresh view pointer',
+    executable('test-refresh-view-pointer',
+      'refresh-view-pointer.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    ),
+    suite: 'display',
+    timeout: 600,
+    is_parallel: false,
+  )
+endif
+
 # allow-mouse-drag on the bin and the refresh view (plan P22).
 test('mouse drag',
   executable('test-mouse-drag',

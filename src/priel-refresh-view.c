@@ -200,11 +200,11 @@ static void
 fire_haptic (PrielRefreshView *self,
              EbbHapticEvent    event)
 {
-  self->haptic_count[event]++;
-
-  /* A pointer has no haptic (P63): the count stays, nothing is sent. */
+  /* A pointer has no haptic (P63): nothing fires, so nothing counts. */
   if (self->quiet)
     return;
+
+  self->haptic_count[event]++;
 
   if (!self->haptics) {
     GApplication *app = g_application_get_default ();
