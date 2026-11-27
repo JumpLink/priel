@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- rest: the first page at rest, a stock stack and a stock bar -->
+<!-- rest: the first page at rest above a stock bar -->
 <!-- Written by gen-ref.py. Edit that, not this. -->
 <interface>
   <object class="AdwViewStack" id="model">

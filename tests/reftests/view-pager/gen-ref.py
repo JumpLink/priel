@@ -22,7 +22,7 @@ PAGES = (
 # name: (comment, pages shown, (offset of the first shown page, of the second) or None,
 #        switcher, hidden pages, (indicator x from the start edge, width) or None)
 STATES = {
-    'rest': ('the first page at rest, a stock stack and a stock bar', 'a', None, 'stock-bar', '', None),
+    'rest': ('the first page at rest above a stock bar', 'a', None, 'stock-bar', '', None),
     'dragging': ('first page, 120 px towards the second', 'ab', (120, 240), 'bar', '', (61, 100)),
     'dragging-previous': ('second page, 120 px back towards the first', 'ab', (240, 120), 'bar', '', (96, 100)),
     'landed': ('a settle that has reached the second page: a stock bar with that page selected', 'b', None, 'stock-bar-b', '', None),
@@ -45,7 +45,7 @@ CSS_HEAD = '''/*
  */
 
 /* docs/design/view-pager.md, "CSS nodes and stylesheet". Written by gen-ref.py. Here .bin stands
- * for view-switcher-bin and .pager for view-pager. */
+ * for view-switcher-bin.sliding and .pager for view-pager. */
 '''
 
 CSS_BIN = '''.bin viewswitcher > button.toggle { transition: none; }
