@@ -1,6 +1,6 @@
 # P62 — `EbbTextGuard`, the touch selection guard
 
-Status: open
+Status: done (wip/p62)
 Executor: `paid-sonnet` · Needs: P50 · Unblocks: P65
 
 **Goal.** Selectable text inside a scrolling list stops eating the scroll. A touch that begins on
