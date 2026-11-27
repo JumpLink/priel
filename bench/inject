@@ -8,8 +8,10 @@
 #                                           touchscreen until stdin closes, so the client can drain
 #   bench/inject --self-test TRACE          start tests/touch-receiver, replay, verify arrival
 #   bench/inject --click BUTTON X Y         one pointer click; BUTTON is an evdev code (273 secondary)
-#   bench/inject --drag X1 Y1 X2 Y2        one primary-button drag with the mouse, 16 ms a step, rests 0.3 s at the end
-#   bench/inject --scroll X Y               one pointer scroll (wheel steps) over X Y
+#   bench/inject --drag X1 Y1 X2 Y2 [BUTTON]  one drag with the mouse, 16 ms a step, rests 0.3 s at the end;
+#                                           BUTTON is an evdev code, 272 (primary) by default, 274 is the middle one
+#   bench/inject --scroll X Y [up|down] [N] N wheel steps over X Y, three down by default
+#   bench/inject --smooth X Y [up|down] [N] N two-finger scroll events (a begin, N x 8 px a 16 ms, an end) over X Y
 #   bench/inject --keys SYM[+SYM...]        one chord of X keysyms, e.g. 0xffe1+0xffc7 for Shift+F10
 #
 # Method (from werkstatt's projects/vibeos/tools/vibeos-headless-input): a mutter RemoteDesktop
@@ -53,7 +55,7 @@ def parse_trace(path):
                 if m:
                     header.setdefault(m.group(1), m.group(2))
                 continue
-            p = line.split()
+            p = line.replace(',', '.').split()  # a trace written under a German locale
             samples.append((float(p[0]), float(p[1]), float(p[2]), int(p[3]) if len(p) > 3 else 0))
     return header, samples
 
@@ -152,19 +154,19 @@ class Injector:
         self.rd('NotifyPointerButton', '(ib)', button, False)
         self.spin(0.1)
 
-    def drag(self, x1, y1, x2, y2, steps=40):
+    def drag(self, x1, y1, x2, y2, steps=40, button=272):
         self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream, x1 - 1, y1)
         self.spin(0.05)
         self.rd('NotifyPointerMotionRelative', '(dd)', 1.0, 0.0)
         self.spin(0.15)
-        self.rd('NotifyPointerButton', '(ib)', 272, True)
+        self.rd('NotifyPointerButton', '(ib)', button, True)
         self.spin(0.06)
         for i in range(1, steps + 1):
             self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream,
                     x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps)
             self.spin(0.016)
         self.spin(0.3)
-        self.rd('NotifyPointerButton', '(ib)', 272, False)
+        self.rd('NotifyPointerButton', '(ib)', button, False)
         self.spin(0.1)
 
     def chord(self, keysyms):
@@ -184,14 +186,27 @@ class Injector:
         self.rd('NotifyPointerAxis', '(ddu)', 0.0, 0.0, 1)  # finish
         self.spin(0.1)
 
-    def wheel(self, x, y):
+    def hover(self, x, y):
         self.rd('NotifyPointerMotionAbsolute', '(sdd)', self.stream, x - 1, y)
         self.spin(0.05)
         self.rd('NotifyPointerMotionRelative', '(dd)', 1.0, 0.0)
         self.spin(0.15)
-        for _ in range(3):
-            self.rd('NotifyPointerAxisDiscrete', '(ui)', 0, 1)
+
+    def wheel(self, x, y, direction=1, count=3):
+        # direction: 1 steps down the list, -1 up
+        self.hover(x, y)
+        for _ in range(count):
+            self.rd('NotifyPointerAxisDiscrete', '(ui)', 0, direction)
             self.spin(0.05)
+        self.spin(0.1)
+
+    def smooth(self, x, y, direction=1, count=10, delta=8.0):
+        # A touchpad two-finger scroll: a stream of finger-axis events, then the finish.
+        self.hover(x, y)
+        for _ in range(count):
+            self.rd('NotifyPointerAxis', '(ddu)', 0.0, delta * direction, 0)
+            self.spin(0.016)
+        self.rd('NotifyPointerAxis', '(ddu)', 0.0, 0.0, 1)
         self.spin(0.1)
 
     def close(self):
@@ -313,7 +328,7 @@ def main():
         return 2
     if args[0] == '--self-test':
         return self_test(args[1])
-    if args[0] in ('--click', '--keys', '--scroll', '--drag'):
+    if args[0] in ('--click', '--keys', '--scroll', '--smooth', '--drag'):
         # No priming touch: it is a tap at 0,0 and would close an open popover.
         inj = Injector()
         if args[0] == '--keys':
@@ -321,10 +336,14 @@ def main():
             # that one: spend a Shift on it.
             inj.chord([0xffe1])
         inj.spin(0.3)
-        if args[0] == '--scroll':
-            inj.wheel(float(args[1]), float(args[2]))
+        if args[0] in ('--scroll', '--smooth'):
+            rest = args[3:]
+            direction = -1 if rest[:1] == ['up'] else 1
+            rest = rest[1:] if rest[:1] in (['up'], ['down']) else rest
+            fn = inj.wheel if args[0] == '--scroll' else inj.smooth
+            fn(float(args[1]), float(args[2]), direction, *([int(rest[0])] if rest else []))
         elif args[0] == '--drag':
-            inj.drag(*[float(a) for a in args[1:5]])
+            inj.drag(*[float(a) for a in args[1:5]], button=int(args[5], 0) if len(args) > 5 else 272)
         elif args[0] == '--click':
             inj.click(int(args[1], 0), float(args[2]), float(args[3]))
         else:
