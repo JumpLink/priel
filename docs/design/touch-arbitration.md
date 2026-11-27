@@ -180,9 +180,11 @@ The brief's ten points, each with its rule and its reason.
 
 **Rule.** A gesture measures the displacement from the touch-down point at the moment its own
 threshold is first reached. It takes the touch if the travel along its axis is at least the travel
-across it. The boundary is the diagonal, 45 degrees, with no dead zone and no second angle. An
-exact tie is vertical. The distance is the gesture's own threshold, so the drag threshold for the
-scrolling family and the tracker threshold for the tracker family. The claim is never revised. A
+across it. The boundary is the diagonal, 45 degrees, with no dead zone and no second angle. On an
+exact tie a vertical and a horizontal gesture both pass, and the order of the procedure decides,
+which puts the vertical one first wherever one can act. The distance is the gesture's own
+threshold, so the drag threshold for the scrolling family and the tracker threshold for the
+tracker family. The claim is never revised. A
 finger that turns after the claim moves the owner along whatever axes the owner can move, and
 moves nothing else. The lock is on who owns the touch, not on what the owner may do with it, so a
 view that scrolls both ways still pans freely once it has claimed (`apply_drag`,
