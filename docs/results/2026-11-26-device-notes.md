@@ -18,6 +18,8 @@ the phase that takes it up.
 | Pull to refresh | Works; the steps could feel smoother | P23 |
 | Fling speed (2026-11-27) | Scrolling could be a little faster, probably was so before too | P31 (as evidence for a go), P32 rule 3 |
 | Haptics (2026-11-27) | Still no vibration; the global profile still read `silent` in dconf | P16 haptics retest |
+| Haptics, Sound mode "Vibrate" (2026-11-27) | Vibration is felt | P16 haptics retest (the five feels) |
+| Fling, again (2026-11-27) | "Zu träge": he wants to wind up a fling, and the list should keep going after release | decision 0007 (go), P32 rule 11 |
 
 ## What the device showed
 

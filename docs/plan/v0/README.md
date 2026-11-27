@@ -91,7 +91,7 @@ with the failing output quoted.
 | [24](p24-reference-android.md) | ~~Reference Android app~~ dropped | — | — | R is measured on existing apps |
 | [25](p25-baselines.md) | Runs R and A, tolerances frozen | P | 12 | the baseline |
 | [31](p31-scroll-measurement.md) | Scroll feel: Software against the demo, on the 6T | P, S | 22 | decision 0007: go or no-go |
-| [32](p32-scroll-view-spec.md) | `PrielScrollView` spec | F | 31 (go) | spec, references, parity vectors |
+| [32](p32-scroll-view-spec.md) | `PrielScrollView` spec | F | 0007 (go) | spec, references, parity vectors |
 | [33](p33-scroll-view.md) | `PrielScrollView` | S | 09, 12, 32 | the scroll view, Ebb physics |
 | [26](p26-curlew-packaging.md) | Priel inside Curlew's builds | S | 16, 23, 31 (33 on go) | module, `@girs/priel-0` |
 | [27](p27-curlew-integration.md) | Curlew uses the three widgets | S | 26 | hand-written paths deleted |
@@ -118,13 +118,14 @@ consumer      16 + 23 + 31 (+ 33 on go) → 26 → 27 → 28 → 29 → 30
 soon as 03 is done. After 04: 05, 07 and 19 together — the phone prototype and the riskiest
 block start as early as they can. Only the swipe track waits for Pascal's thumb.
 
-## Where v0 stands (2026-11-26)
+## Where v0 stands (2026-11-27)
 
 | | Phases |
 |---|---|
 | **Done** | 00–07, 09–15, 17–22. P08 is folded into P16: decision 0001 holds provisionally |
-| **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 |
-| **Then** | 26 (both decisions taken in 0004) → 27 → 28 → 29. 32 and 33 only if 31 says go |
+| **Running** | 32: decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go on 2026-11-27 from Pascal's device feedback (fling too short, no end-of-list feedback) |
+| **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 (now the stutter half only) |
+| **Then** | 33 after 32's sign-off; 26 (both decisions taken in 0004) → 27 → 28 → 29 |
 | **Dropped** | 24 |
 | **Outside v0** | 30, a proposal for the VibeOS developer |
 
@@ -153,7 +154,7 @@ widget blocks follow v0 and v1 is decided in the concept (werkstatt,
 |---|---|---|
 | 16 | the swipe review on the 6T, including 08's arbitration rule and the haptics retest | 26 |
 | 23, 28 | sign-off on a review, with the device in hand | 26, 29 |
-| 31 | `sudo` for input-boost, the phone, the blind rating, acknowledge a no-go | 32, 33 |
+| 31 | `sudo` for input-boost, the phone, the blind rating; sign 0007 | nothing: 0007 is go |
 | 32 | sign-off on the scroll spec | 33 |
 | 25, 29 | baselines, frozen tolerances, the verdict | everything after v0 |
 | before going public | the moment of the flip ([0004](../../decisions/0004-curlew-distribution.md)) | 26 |
@@ -167,7 +168,7 @@ Answered: the spec sign-offs 10, 13, 17, 20 (17 chose outcome B); 19 went go; th
 Settled since: block 5 wraps `GtkPopoverBin` (P17, outcome B), pull to refresh ships (P19 go),
 and `EbbSwipeTracker` survived P05.
 
-- **Scrolling may stay GTK's.** P31 decides whether Priel builds `PrielScrollView` at all.
+- **Scrolling may stay GTK's.** Settled 2026-11-27 for the fling and the end of the content: 0007 went go. P31 still decides the stutter.
 - **The behaviour layer's name and home.** `behaviour/` stays internal, MIT, `ebb_`-prefixed.
   `libebb` already owns that prefix, so Ebb is renamed before it is ever published on its own
   (decision 0004).

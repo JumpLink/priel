@@ -1,7 +1,7 @@
 # P32 — `PrielScrollView`: look and motion, specified
 
-Status: open — runs only after `Status: go` in decision 0007
-Executor: `paid-opus` + Fable · Needs: P31 with `Status: go` · Unblocks: P33 · Does not block P23
+Status: running since 2026-11-27 (decision 0007: go)
+Executor: `paid-opus` + Fable · Needs: decision 0007 with `Status: go` · Unblocks: P33 · Does not block P23
 
 **Goal.** `docs/design/scroll-view.md`, complete enough that P33 chooses nothing. A scroll view
 for any `GtkScrollable` child, with `GtkListView` first, since Curlew's lists are the consumer.
@@ -47,6 +47,11 @@ physics as a table in the spec, from AOSP's `OverScroller` with Spongy as test o
    stock. Reduced motion and animations off per motion row.
 10. **Accessibility.** Role, scroll actions through the accessible API, a keyboard and wheel path
     that is unchanged, reduced motion honoured.
+
+11. **Device criterion (0007).** On `flick.trace` the distance travelled 500 ms, 1 s and 2 s
+    after release must be at least AOSP `OverScroller`'s for the same release velocity, with stock
+    GTK as the lower reference. Pascal's words: he wants to wind up a fling, and the list should
+    keep going after he lets go. State the vectors, and write the check for `bench/analyse.py`.
 
 A gap that only a new vocabulary value could fill is a finding to write down, as P20 did.
 

@@ -1,8 +1,13 @@
 # P31 — Scroll feel: VibeOS Software against the Priel demo
 
-Status: open
+Status: open — the stutter half only; 0007 went go for the fling and the end of the content on 2026-11-27
 Executor: **Pascal** (sudo for input-boost, the phone, the rating) and `paid-sonnet` (the A/B
-build, the analysis) · Needs: P22 · Unblocks: P32 (go or no-go) · Does not block P23
+build, the analysis) · Needs: P22 · Unblocks: nothing since 0007 · Does not block P23
+
+**Since 2026-11-27.** Decision 0007 is go for the fling curve and the end of the content, drawn
+from Pascal's device feedback, because no measurement can make GTK's hard-coded friction
+reachable. This phase still runs the 2×2 for the stutter. Step 7 writes its verdict into 0007's
+"Stutter" section, and the status line stays as it is.
 
 **Goal.** Find out which factor makes VibeOS's Software list feel better than the Priel demo's
 long list on the OnePlus 6T: the physics of the scroll view, the app's per-frame cost, or the GPU
