@@ -126,6 +126,7 @@ block start as early as they can. Only the swipe track waits for Pascal's thumb.
 | **Running** | 32: decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go on 2026-11-27 from Pascal's device feedback (fling too short, no end-of-list feedback) |
 | **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 (now the stutter half only) |
 | **Then** | 33 after 32's sign-off; 26 (both decisions taken in 0004) → 27 → 28 → 29 |
+| **After v0, running alongside** | the P1 catalogue as [v2](../v2/README.md), P50–P66; P50 starts when P32's Fable run ends (one Fable at a time) |
 | **Dropped** | 24 |
 | **Outside v0** | 30, a proposal for the VibeOS developer |
 
@@ -146,7 +147,7 @@ the TypeScript `SwipeRow` is deleted in p40, not at 27.
 **The wider aim** (Pascal, 2026-11-26): Priel is the "future Adwaita" that gives every VibeOS app
 the Adwaita look back, modernised for touch and desktop alike, not a scrolling project. Which
 widget blocks follow v0 and v1 is decided in the concept (werkstatt,
-`docs/projects/adwaita-extension-concept.md`, §8.2 and §8.3) before any phase is written.
+`docs/projects/adwaita-extension-concept.md`, §8.2 and §8.3) before any phase is written. Approved 2026-11-27; the phases are [v2](../v2/README.md).
 
 ## What needs Pascal
 
