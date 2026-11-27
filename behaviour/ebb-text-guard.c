@@ -65,6 +65,18 @@ ebb_text_guard_feed_end (EbbTextGuard *self)
     resume (self);
 }
 
+/* A grab (the context menu's popover) can take a sequence's end away from the host. Whatever
+ * the guard still counts is then stale: the first finger of a new gesture, or a menu action, ends
+ * it. */
+static void
+release_stale (EbbTextGuard *self)
+{
+  if (self->touches > 0) {
+    self->touches = 0;
+    resume (self);
+  }
+}
+
 static gboolean
 hits_label (EbbTextGuard *self,
             GdkEvent     *event)
@@ -89,6 +101,8 @@ legacy_event_cb (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
 {
   switch (gdk_event_get_event_type (event)) {
   case GDK_TOUCH_BEGIN:
+    if (gdk_touch_event_get_emulating_pointer (event))
+      release_stale (self);
     if (hits_label (self, event))
       ebb_text_guard_feed_begin (self);
     break;
@@ -188,13 +202,17 @@ ebb_text_guard_free (EbbTextGuard *self)
 void
 ebb_text_guard_select_all (EbbTextGuard *self)
 {
-  if (self->label && self->touches == 0)
+  if (self->label) {
+    release_stale (self);
     gtk_widget_activate_action (GTK_WIDGET (self->label), "selection.select-all", NULL);
+  }
 }
 
 void
 ebb_text_guard_copy (EbbTextGuard *self)
 {
-  if (self->label && self->touches == 0)
+  if (self->label) {
+    release_stale (self);
     gtk_widget_activate_action (GTK_WIDGET (self->label), "clipboard.copy", NULL);
+  }
 }

@@ -22,6 +22,18 @@ if get_option('examples') and get_option('tests')
     include_directories: [ priel_inc, ebb_inc ],
     c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
   )
+
+  # P62: selectable bubbles under EbbTextGuard.
+  executable('priel-text-guard-demo',
+    'text-guard-demo.c',
+    link_with: [ libebb ],
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep ],
+    include_directories: [ priel_inc, ebb_inc, include_directories('../../tests') ],
+    c_args: [
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+    ],
+  )
 endif
 
 # Plan P61: EbbLongPress under a PrielContextBin, on injected touch.
