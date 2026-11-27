@@ -23,6 +23,12 @@ conformance = executable('test-ebb-spring-conformance',
 )
 test('ebb spring conformance', conformance, suite: 'display')
 
+# EbbTextGuard's seam on a real label (P62); `behaviour` is the suite the brief's gate names.
+test('ebb text guard',
+  executable('test-ebb-text-guard', 'text-guard.c', dependencies: [ ebb_dep, gtk_dep ]),
+  suite: [ 'display', 'behaviour' ],
+)
+
 # The haptics tests need the Adwaita map, which lives in src/ (taste is not behaviour). Only its
 # one file is compiled in, so behaviour/ stays free of the library.
 haptics_preset = files('../../src/priel-adwaita-preset.c')
