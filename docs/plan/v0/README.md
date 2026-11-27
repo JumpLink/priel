@@ -132,7 +132,7 @@ block start as early as they can. Only the swipe track waits for Pascal's thumb.
 
 Work outside the phases, done on the way:
 
-- **Mouse drag-scroll in the demo** (`demo/demo-mouse-scroll.c`, spec in
+- **Mouse drag-scroll in the demo** (was `demo/demo-mouse-scroll.c`, now `PrielScrollView:allow-mouse-drag` since P33; spec in
   [demo.md](../../design/demo.md)). With *Drag with Mouse* on, a vertical press-drag scrolls the
   list instead of opening a row. Stock `GtkListView` opens the row; that is an upstream candidate.
 - **Going public**, decision [0004](../../decisions/0004-curlew-distribution.md): the name check,

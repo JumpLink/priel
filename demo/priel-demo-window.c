@@ -7,7 +7,6 @@
 
 #include "data/demo-data.h"
 #include "demo-message-list.h"
-#include "demo-mouse-scroll.h"
 #include "priel-probe.h"
 #include "priel-demo-states.h"
 
@@ -339,7 +338,6 @@ rebuild (PrielDemoWindow *self)
     priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (self->scroller), clamp);
   } else {
     gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (self->scroller), clamp);
-    demo_mouse_scroll_set_enabled (GTK_SCROLLED_WINDOW (self->scroller), self->switches.mouse_drag);
   }
 
   if (self->switches.pull) {

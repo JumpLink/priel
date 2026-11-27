@@ -120,7 +120,7 @@ main (int    argc,
     fprintf (stderr, "replay: expected displacement %.3f, got %.3f\n", want_disp, disp);
     failed = 1;
   }
-  if (have_vel && fabs (vel - want_vel) > want_vel * 0.001) {
+  if (have_vel && fabs (vel - want_vel) > fabs (want_vel) * 0.001) {
     fprintf (stderr, "replay: expected release velocity %.1f, got %.1f\n", want_vel, vel);
     failed = 1;
   }

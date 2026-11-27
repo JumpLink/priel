@@ -182,7 +182,7 @@ test_corpus (void)
         g_assert_cmpfloat_with_epsilon (seen.end_offset, trace->expect_displacement, 0.6);
       if (trace->has_velocity) {
         g_assert_cmpfloat_with_epsilon (seen.end_velocity, trace->expect_velocity,
-                                        trace->expect_velocity * 0.02);
+                                        fabs (trace->expect_velocity) * 0.02);
         velocities++;
       }
     }

@@ -61,17 +61,18 @@ def main():
     write(d, 'flick', S, 'fast horizontal flick, 200 px in 120 ms', body, displacement=200, velocity=200 / 0.12)
 
     # Fling: the vertical twin of the flick (docs/design/scroll-view.md, "The device criterion"), the
-    # finger moving up from y = 500 to y = 300 at x = 180, 200 px in 120 ms.
+    # finger moving up from y = 500 to y = 300 at x = 180, 200 px in 120 ms. The tracker's offset
+    # and velocity follow the finger, so both expectations are negative.
     body, _ = segment(0, (180, 500), (180, 300), 120)
-    write(d, 'fling', S, 'fast vertical flick, 200 px in 120 ms', body, axis='vertical', displacement=200,
-          velocity=200 / 0.12)
+    write(d, 'fling', S, 'fast vertical flick, 200 px in 120 ms', body, axis='vertical', displacement=-200,
+          velocity=-200 / 0.12)
 
     # Wind-up: two vertical flicks, the second finger landing 80 ms after the first lifts, while the
     # list still coasts (docs/design/scroll-view.md, "Accumulation").
     a, t = segment(0, (180, 500), (180, 300), 120, tid=0)
     b, _ = segment(t + 80, (180, 500), (180, 300), 120, tid=1)
     write(d, 'fling-wind-up', S, 'two vertical flicks, the second catches the coast of the first', a + b,
-          axis='vertical', displacement=200)
+          axis='vertical', displacement=-200)
 
     # Hesitation: drag, stop for 300 ms, drag on.
     a, t = segment(0, (60, 400), (140, 400), 240)

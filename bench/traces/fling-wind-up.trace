@@ -1,7 +1,7 @@
 # surface 360x740
 # intent two vertical flicks, the second catches the coast of the first
 # axis vertical
-# expect-displacement 200
+# expect-displacement -200
 # format t_ms x y [touch_id]
 0 180 500 0
 8 180 486.667 0
