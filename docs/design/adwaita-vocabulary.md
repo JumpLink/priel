@@ -247,6 +247,83 @@ is at its target after 209 to 281 ms. Animate progress when something waits for 
 - A widget with `can-target` FALSE is not picked, so events reach what lies under it
   (`gtkwidget.c:10508`).
 
+## Scrolling (read for P32)
+
+Sources here: GTK 4.24.1 (`gtk/gtkscrolledwindow.c` unless another file is named), libadwaita
+`42f647ff`, and AOSP tag `android-14.0.0_r1`. The first list is what stock does. The second list
+holds values that are **not Adwaita**: the scroll view borrows them from Android and iOS because
+decision 0007 and the P32 brief name them. They are allowed in `PrielScrollView` only.
+
+Stock:
+
+- Kinetic scrolling decelerates as `v·e^(−4t)` (`DECELERATION_FRICTION` 4, `:182`), so a release
+  at `v` px/s travels `v / 4` px. The curve is private (`gtkkineticscrolling.c`) and has no
+  setter.
+- The release velocity is the mean over the last 150 ms (`gtkgestureswipe.c:45`, `:192-193`).
+- A fling during a fling accumulates: same direction and `|v| ≥ 0.33 |last|` adds
+  `last × min ((v − 0.33 last) / (0.67 last), 6)` (`:184-186`, `:3414-3433`).
+- A touch drag claims at `gtk-dnd-drag-threshold` and then sets the value to the start minus the
+  whole offset, so the content jumps by the threshold (`:992-1010`). There is no axis lock.
+- `kinetic-scrolling` FALSE takes the drag, swipe, long-press and pan gestures out
+  (`GTK_PHASE_NONE`, `:2664-2686`). The scroll controllers for wheel and touchpad stay (`:2216`,
+  `:2226`), with their own kinetic path and the glow.
+- An axis may scroll when its scrollbar is visible or its policy is `external` (`:917-930`). A
+  drag that begins on a scrollbar, or where no axis may scroll, is denied (`:939-957`). A long
+  press denies the drag (`:1057`).
+- Past the end stock moves nothing. It draws the `overshoot` node as a glow, up to
+  `MAX_OVERSHOOT_DISTANCE` 100 px (`:181`, `:2010`), from an unclamped value that is private
+  (`:3300`).
+- libadwaita styles the glow and four undershoot classes on the scrolled window:
+  `undershoot-top`, `undershoot-bottom`, `undershoot-start`, `undershoot-end`
+  (`_scrolling.scss:132-166`).
+- `edge-reached` fires from the adjustment's value change, whoever wrote it (`:3623-3656`).
+  `edge-overshot` fires with the stock overshoot only (`:3346`).
+- Kinetic deceleration is not gated by `gtk-enable-animations`. Only animated scrolling by
+  keyboard is (`:3684`).
+- A non-scrollable child is wrapped in a `GtkViewport` (`:4360-4367`). The scrolled window's role
+  is `generic` (`:913`). Its scrollbars have the role `scrollbar` and are a `GtkAccessibleRange`
+  that writes the adjustment (`gtkscrollbar.c:114-143`, `:259`). The scrolled window sets the
+  `controls` relation from them to the child (`:4383-4387`). GTK answers AT-SPI `ScrollTo` and
+  `ScrollToPoint` with "not supported" (`a11y/gtkatspicomponent.c:214`, `:218`).
+- A touch sets `:active` on the touched widget and all its ancestors at touch-down
+  (`gtkmain.c:1404-1407`, `gtkwindow.c:6860-6885`) and clears it at touch-up (`gtkmain.c:1351-1355`).
+  There is no delay and no setting for one. The public `gtk_widget_set_state_flags` and
+  `gtk_widget_unset_state_flags` change the flag. GTK's own counter is private
+  (`gtkwidget.c:13544-13567`).
+- A claimed sequence is cancelled or denied on every other gesture in the pick stack
+  (`gtkwidget.c:2360`, `:2405-2432`).
+- `gtk_widget_allocate` with a transform and an unchanged size does not lay the subtree out again
+  (`gtkwidget.c:4352`).
+- A private scrollable that forwards the adjustments exists once in libadwaita
+  (`adw-clamp-scrollable.c:72`, `:441-453`).
+
+Borrowed, not Adwaita:
+
+- Fling curve: Android's spline. `DECELERATION_RATE = log 0.78 / log 0.9`, `INFLEXION` 0.35,
+  `START_TENSION` 0.5, `END_TENSION` 1.0, 100 samples (`OverScroller.java:584-591`, table
+  `:599-629`). Physical coefficient `9.80665 × 39.37 × ppi × 0.84` (`:639`), `ppi` = 160 × density.
+  Deceleration, distance and duration `:778-789`. Position and velocity `:916-931`.
+- Friction 0.015 (`ViewConfiguration.java:262`). Minimum fling 50 dp/s (`:230`), maximum 8000 dp/s
+  (`:235`). Touch slop 8 dp (`:181`), the same number as GTK's default threshold.
+- One logical pixel stands for one dp. No density figure is read from the display.
+- Velocity: least squares of degree 2 (`VelocityTracker.cpp:65-66`) over 100 ms
+  (`VelocityTracker.h:208`). A finger that rests 40 ms has stopped (`VelocityTracker.cpp:79`).
+- Press feedback: `TAP_TIMEOUT` 100 ms before a press shows inside a scrolling container
+  (`ViewConfiguration.java:122`), `PRESSED_STATE_DURATION` 64 ms for a tap that was quicker
+  (`:72`).
+- Rubber band: iOS, `f (x) = (1 − 1 / (x·c / d + 1)) × d` with `c` = 0.55 and `d` the view
+  dimension ([`vibeos-smoothness.md`](../research/vibeos-smoothness.md), "iOS formula"). It is
+  `ebb_rubber_band (c × x, 1 / d)`.
+- Android's flywheel adds the old velocity to a new fling in the same direction
+  (`OverScroller.java:425`). The scroll view uses GTK's rule above, not this.
+
+Adwaita values the scroll view uses: the navigation spring (1, 1, 1000) for the spring back
+(clamp TRUE) and for the bounce (clamp FALSE), the bottom sheet's epsilon 0.0001 for the bounce,
+and whole-pixel rounding. A critically damped spring from 0 to 0 with initial velocity `v` moves
+`v·t·e^(−ωt)`, `ω = √1000` (`adw-spring-animation.c:128-133`): its peak is `v / (e·ω)` at `1 / ω`
+= 31.6 ms, and it never crosses 0. Clamped, a spring whose start is its target ends at once
+(`:195-199`).
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
