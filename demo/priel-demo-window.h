@@ -20,6 +20,7 @@ typedef struct
   gboolean context;
   gboolean long_list;
   gboolean mouse_drag;
+  gboolean scroll_view;
 } PrielDemoSwitches;
 
 /* The preset of `--scene` (0 to 6) as switches. FALSE when N is no preset. */

@@ -1075,8 +1075,8 @@ priel_scroll_view_init (PrielScrollView *self)
   gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->long_press), TRUE);
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (self->long_press), GTK_PHASE_CAPTURE);
   g_signal_connect (self->long_press, "pressed", G_CALLBACK (long_press_pressed_cb), self);
-  gtk_gesture_group (self->long_press, self->drag);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->long_press));
+  gtk_gesture_group (self->long_press, self->drag);
 
   self->scroll = gtk_event_controller_scroll_new (GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES);
   gtk_event_controller_set_propagation_phase (self->scroll, GTK_PHASE_CAPTURE);

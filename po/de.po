@@ -505,11 +505,19 @@ msgstr "In _Dateien anzeigen"
 
 #: demo/priel-demo-window.c:876
 msgid ""
-"Switched off, a widget is taken out of the list. With all three off, the "
+"Switched off, a widget is taken out of the list. With all four off, the "
 "list is GNOME’s widgets alone."
 msgstr ""
-"Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle drei aus, "
+"Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle vier aus, "
 "besteht die Liste nur aus GNOME-Widgets."
+
+#: demo/priel-demo-window.c:884
+msgid "Scroll View"
+msgstr "Scroll-Ansicht"
+
+#: demo/priel-demo-window.c:885
+msgid "Fling, wind-up and rubber band under a finger"
+msgstr "Wischschwung, Aufschaukeln und Gummiband unter dem Finger"
 
 #: demo/priel-demo-window.c:877
 msgid "Conditions"
