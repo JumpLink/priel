@@ -16,6 +16,8 @@ the phase that takes it up.
 | Row swipe left and right | Feels good; it is clear when an action triggers | P16 |
 | Haptics | No vibration felt | P16 haptics retest, see below |
 | Pull to refresh | Works; the steps could feel smoother | P23 |
+| Fling speed (2026-11-27) | Scrolling could be a little faster, probably was so before too | P31 (as evidence for a go), P32 rule 3 |
+| Haptics (2026-11-27) | Still no vibration; the global profile still read `silent` in dconf | P16 haptics retest |
 
 ## What the device showed
 
@@ -31,6 +33,11 @@ over about five minutes of use read the lowest step, 257 MHz, in 8,830 of 8,845 
 other 15 read 520 MHz. `input-boost.service` is installed but disabled. That fits "scrolling
 stutters, the rest is smooth": the long list is the heaviest frame in the demo. Whether the clock
 or GTK's scrolling is the cause is exactly P31's 2×2; these notes decide nothing.
+
+**Fling speed.** With Drag with Mouse off, touch scrolling is stock `GtkScrolledWindow`: kinetic
+deceleration with `DECELERATION_FRICTION 4` (`gtkscrolledwindow.c:169`, GTK 4.24), which no public
+API changes. Android's `OverScroller` spline starts faster and coasts further. Nothing in Priel
+slowed it; a faster fling is P32 rule 3, so this impression waits for P31's measurement.
 
 **Warnings.** `/tmp/priel-demo.log` held no warning or critical line. The negative-height GtkBox
 warning seen earlier while the refresh gap closed did not recur, and a headless search through
