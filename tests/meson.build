@@ -229,6 +229,19 @@ test('refresh view motion',
   is_parallel: false,
 )
 
+# PrielScrollView's motion table M2 to M5 through the test seam, the rubber band at its table, and
+# the content kinds.
+test('scroll view',
+  executable('test-scroll-view',
+    'scroll-view-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielRefreshView and assistive technology: busy state, announcements, labels, nothing at rest.
 test('a11y refresh view',
   executable('test-a11y-refresh-view',

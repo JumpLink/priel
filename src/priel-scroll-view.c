@@ -447,12 +447,12 @@ tick_cb (GtkWidget         *widget,
     lo = value_low (ax);
     hi = value_high (ax);
 
-    if (target <= lo || target >= hi) {
+    if (target < lo || target > hi) {
       double velocity = ebb_fling_velocity_at (&ax->fling, t);
 
-      write_value (self, a, target <= lo ? lo : hi);
+      write_value (self, a, target < lo ? lo : hi);
       ax->flinging = FALSE;
-      ax->over_sign = target <= lo ? -1 : 1;
+      ax->over_sign = target < lo ? -1 : 1;
       start_spring (self, a, PRIEL_SCROLL_MOTION_BOUNCE, velocity);
       /* No bounce under animations off: the end has no cue and no edge-overshot. */
       if (!ax->anim)
@@ -1708,7 +1708,8 @@ priel_scroll_view_start_fling (PrielScrollView *self,
                                GtkOrientation   orientation,
                                double           velocity)
 {
-  start_fling (self, orientation, velocity);
+  if (axis_may_scroll (self, orientation))
+    start_fling (self, orientation, velocity);
 }
 
 double

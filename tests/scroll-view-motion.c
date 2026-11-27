@@ -1,0 +1,414 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The motion table of docs/design/scroll-view.md (M2 to M5) driven through the test seam of
+ * src/priel-scroll-view-private.h, the rubber band at its table, and the scroll as stock on a
+ * GtkListView with 1000 rows, a GtkListBox, a GtkTextView and a viewport. */
+
+#include <adwaita.h>
+#include <math.h>
+#include <priel.h>
+
+#include "priel-scroll-view-private.h"
+#include "priel-test-log.h"
+
+typedef struct
+{
+  GtkWidget       *window;
+  PrielScrollView *view;
+  GtkAdjustment   *vadj;
+} Fixture;
+
+static void
+spin (guint ms)
+{
+  gint64 end = g_get_monotonic_time () + ms * 1000;
+
+  while (g_get_monotonic_time () < end) {
+    g_main_context_iteration (NULL, FALSE);
+    g_usleep (1000);
+  }
+}
+
+static GtkWidget *
+make_list_box (void)
+{
+  GtkWidget *list = gtk_list_box_new ();
+
+  for (int i = 0; i < 100; i++) {
+    char *text = g_strdup_printf ("Row %d", i);
+
+    gtk_list_box_append (GTK_LIST_BOX (list), gtk_label_new (text));
+    g_free (text);
+  }
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
+  return list;
+}
+
+static void
+item_setup (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+            GtkListItem                      *item)
+{
+  gtk_list_item_set_child (item, gtk_label_new (""));
+}
+
+static void
+item_bind (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+           GtkListItem                      *item)
+{
+  gtk_label_set_text (GTK_LABEL (gtk_list_item_get_child (item)),
+                      gtk_string_object_get_string (gtk_list_item_get_item (item)));
+}
+
+static GtkWidget *
+make_list_view (void)
+{
+  GtkStringList      *strings = gtk_string_list_new (NULL);
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GtkWidget          *view;
+
+  for (int i = 0; i < 1000; i++) {
+    char *text = g_strdup_printf ("Item %d", i);
+
+    gtk_string_list_append (strings, text);
+    g_free (text);
+  }
+  g_signal_connect (factory, "setup", G_CALLBACK (item_setup), NULL);
+  g_signal_connect (factory, "bind", G_CALLBACK (item_bind), NULL);
+  view = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (G_LIST_MODEL (strings))), factory);
+  return view;
+}
+
+static GtkWidget *
+make_text_view (void)
+{
+  GtkWidget *text = gtk_text_view_new ();
+  GString   *s = g_string_new (NULL);
+
+  for (int i = 0; i < 200; i++)
+    g_string_append_printf (s, "Line %d\n", i);
+  gtk_text_buffer_set_text (gtk_text_view_get_buffer (GTK_TEXT_VIEW (text)), s->str, -1);
+  g_string_free (s, TRUE);
+  return text;
+}
+
+static GtkWidget *
+make_viewport_child (void)
+{
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+
+  for (int i = 0; i < 100; i++)
+    gtk_box_append (GTK_BOX (box), gtk_label_new ("Row"));
+  return box;
+}
+
+static void
+fixture_init (Fixture *f, GtkWidget *child)
+{
+  memset (f, 0, sizeof *f);
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE, NULL);
+  f->view = PRIEL_SCROLL_VIEW (priel_scroll_view_new ());
+  priel_scroll_view_set_hscrollbar_policy (f->view, GTK_POLICY_NEVER);
+  priel_scroll_view_set_vscrollbar_policy (f->view, GTK_POLICY_EXTERNAL);
+  priel_scroll_view_set_child (f->view, child);
+  gtk_widget_set_vexpand (GTK_WIDGET (f->view), TRUE);
+  f->vadj = priel_scroll_view_get_vadjustment (f->view);
+
+  f->window = gtk_window_new ();
+  gtk_window_set_decorated (GTK_WINDOW (f->window), FALSE);
+  gtk_window_set_resizable (GTK_WINDOW (f->window), FALSE);
+  gtk_window_set_default_size (GTK_WINDOW (f->window), 360, 294);
+  gtk_window_set_child (GTK_WINDOW (f->window), GTK_WIDGET (f->view));
+  gtk_window_present (GTK_WINDOW (f->window));
+  for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (f->view)) && gtk_widget_get_height (GTK_WIDGET (f->view)) > 0); i++)
+    spin (10);
+  spin (300);
+}
+
+static void
+fixture_done (Fixture *f)
+{
+  gtk_window_destroy (GTK_WINDOW (f->window));
+}
+
+static double
+end_value (Fixture *f)
+{
+  return gtk_adjustment_get_upper (f->vadj) - gtk_adjustment_get_page_size (f->vadj);
+}
+
+/* ---- the rubber band, M2 ---- */
+
+static void
+test_band_table (void)
+{
+  Fixture f;
+  struct
+  {
+    double over, disp;
+  } v[] = { { 8, 4.34 }, { 50, 25.15 }, { 100, 46.33 }, { 200, 80.05 }, { 400, 125.84 }, { 740, 170.70 } };
+
+  fixture_init (&f, make_list_box ());
+  g_assert_cmpint (gtk_widget_get_height (GTK_WIDGET (f.view)), ==, 294);
+  for (guint i = 0; i < G_N_ELEMENTS (v); i++) {
+    priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -v[i].over);
+    g_assert_cmpfloat_with_epsilon (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), v[i].disp, 0.01);
+    priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, v[i].over);
+    g_assert_cmpfloat_with_epsilon (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), -v[i].disp, 0.01);
+  }
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 100000);
+  g_assert_cmpfloat (fabs (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL)), <, 294);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 0);
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+  fixture_done (&f);
+}
+
+/* ---- M4 ---- */
+
+static void
+test_m4_spring_back (void)
+{
+  Fixture f;
+  double  last;
+
+  fixture_init (&f, make_list_box ());
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -200);
+  last = priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL);
+  g_assert_cmpfloat (last, >, 0);
+  priel_scroll_view_release_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 0);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_SPRING_BACK);
+  for (int i = 0; i < 100; i++) {
+    double now;
+
+    spin (16);
+    now = priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL);
+    g_assert_cmpfloat (now, >=, 0);
+    g_assert_cmpfloat (now, <=, last + 1e-6);
+    last = now;
+  }
+  g_assert_cmpfloat (last, ==, 0);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
+  fixture_done (&f);
+}
+
+static void
+test_m4_inward_fast_does_not_cross (void)
+{
+  Fixture f;
+
+  fixture_init (&f, make_list_box ());
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 100);
+  priel_scroll_view_release_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 8000);
+  for (int i = 0; i < 60; i++) {
+    spin (8);
+    g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), <=, 0);
+  }
+  fixture_done (&f);
+}
+
+/* ---- M3, M5 ---- */
+
+static void
+test_m3_fling_runs_and_stops (void)
+{
+  Fixture f;
+  double  was = 0;
+
+  fixture_init (&f, make_list_box ());
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -1000);
+  spin (100);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_FLING);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 0);
+  spin (900);
+  was = gtk_adjustment_get_value (f.vadj);
+  /* AOSP: 194.3 px at 1000 px/s. The first tick is time zero, so a little less may show. */
+  g_assert_cmpfloat (was, >, 150);
+  g_assert_cmpfloat (was, <, 200);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
+  fixture_done (&f);
+}
+
+static void
+test_m5_bounce_peak (void)
+{
+  Fixture f;
+  double  peak = 0;
+
+  fixture_init (&f, make_list_box ());
+  gtk_adjustment_set_value (f.vadj, end_value (&f) - 20);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -2000);
+  for (int i = 0; i < 100; i++) {
+    peak = MAX (peak, fabs (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL)));
+    spin (4);
+  }
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, end_value (&f));
+  /* v / 86 at the tick that reaches the end: below 2000 / 86 = 23.3 because the fling has slowed. */
+  g_assert_cmpfloat (peak, >, 5);
+  g_assert_cmpfloat (peak, <, 24);
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+  fixture_done (&f);
+}
+
+static void
+test_m5_animations_off (void)
+{
+  Fixture f;
+
+  fixture_init (&f, make_list_box ());
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", FALSE, NULL);
+  gtk_adjustment_set_value (f.vadj, end_value (&f) - 20);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -2000);
+  for (int i = 0; i < 100; i++) {
+    g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+    spin (4);
+  }
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, end_value (&f));
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE, NULL);
+  fixture_done (&f);
+}
+
+static void
+test_m4_animations_off_jumps (void)
+{
+  Fixture f;
+
+  fixture_init (&f, make_list_box ());
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", FALSE, NULL);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -100);
+  priel_scroll_view_release_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 0);
+  spin (50);
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE, NULL);
+  fixture_done (&f);
+}
+
+/* ---- foreign writes and edge signals ---- */
+
+static void
+test_foreign_write_stops_fling (void)
+{
+  Fixture f;
+  double  v;
+
+  fixture_init (&f, make_list_box ());
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -3000);
+  spin (100);
+  gtk_adjustment_set_value (f.vadj, 5);
+  spin (50);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
+  v = gtk_adjustment_get_value (f.vadj);
+  spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, v);
+  fixture_done (&f);
+}
+
+static void
+on_overshot (PrielScrollView *view G_GNUC_UNUSED, GtkPositionType pos, GArray *seen)
+{
+  g_array_append_val (seen, pos);
+}
+
+static void
+test_edge_overshot_once (void)
+{
+  Fixture f;
+  GArray *seen = g_array_new (FALSE, FALSE, sizeof (GtkPositionType));
+
+  fixture_init (&f, make_list_box ());
+  g_signal_connect (f.view, "edge-overshot", G_CALLBACK (on_overshot), seen);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -10);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -30);
+  g_assert_cmpuint (seen->len, ==, 1);
+  g_assert_cmpint (g_array_index (seen, GtkPositionType, 0), ==, GTK_POS_TOP);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 0);
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 10);
+  g_assert_cmpuint (seen->len, ==, 2);
+  g_assert_cmpint (g_array_index (seen, GtkPositionType, 1), ==, GTK_POS_BOTTOM);
+  g_array_unref (seen);
+  fixture_done (&f);
+}
+
+/* ---- the content kinds, scrolling as stock ---- */
+
+static void
+test_child (GtkWidget *child)
+{
+  Fixture f;
+
+  fixture_init (&f, child);
+  g_assert_true (priel_scroll_view_get_child (f.view) == child);
+  g_assert_cmpfloat (gtk_adjustment_get_upper (f.vadj), >, gtk_adjustment_get_page_size (f.vadj));
+  gtk_adjustment_set_value (f.vadj, 200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, 200);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -2000);
+  spin (500);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 200);
+  fixture_done (&f);
+}
+
+static void
+test_child_list_view (void)
+{
+  test_child (make_list_view ());
+}
+
+static void
+test_child_list_box (void)
+{
+  test_child (make_list_box ());
+}
+
+static void
+test_child_text_view (void)
+{
+  test_child (make_text_view ());
+}
+
+static void
+test_child_viewport (void)
+{
+  test_child (make_viewport_child ());
+}
+
+static void
+test_does_not_scroll_when_fits (void)
+{
+  Fixture    f;
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+
+  gtk_box_append (GTK_BOX (box), gtk_label_new ("one"));
+  fixture_init (&f, box);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -3000);
+  spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, 0);
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+  fixture_done (&f);
+}
+
+int
+main (int argc, char **argv)
+{
+  g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
+  adw_init ();
+  g_type_ensure (PRIEL_TYPE_SCROLL_VIEW);
+
+  g_test_add_func ("/scroll-view-motion/band-table", test_band_table);
+  g_test_add_func ("/scroll-view-motion/m4-spring-back", test_m4_spring_back);
+  g_test_add_func ("/scroll-view-motion/m4-inward-fast-does-not-cross", test_m4_inward_fast_does_not_cross);
+  g_test_add_func ("/scroll-view-motion/m4-animations-off-jumps", test_m4_animations_off_jumps);
+  g_test_add_func ("/scroll-view-motion/m3-fling", test_m3_fling_runs_and_stops);
+  g_test_add_func ("/scroll-view-motion/m5-bounce-peak", test_m5_bounce_peak);
+  g_test_add_func ("/scroll-view-motion/m5-animations-off", test_m5_animations_off);
+  g_test_add_func ("/scroll-view-motion/foreign-write-stops-fling", test_foreign_write_stops_fling);
+  g_test_add_func ("/scroll-view-motion/edge-overshot-once", test_edge_overshot_once);
+  g_test_add_func ("/scroll-view-motion/child-list-view", test_child_list_view);
+  g_test_add_func ("/scroll-view-motion/child-list-box", test_child_list_box);
+  g_test_add_func ("/scroll-view-motion/child-text-view", test_child_text_view);
+  g_test_add_func ("/scroll-view-motion/child-viewport", test_child_viewport);
+  g_test_add_func ("/scroll-view-motion/fits-does-not-scroll", test_does_not_scroll_when_fits);
+
+  return g_test_run ();
+}
