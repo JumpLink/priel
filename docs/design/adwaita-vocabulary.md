@@ -332,6 +332,163 @@ and whole-pixel rounding. A critically damped spring from 0 to 0 with initial ve
 = 31.6 ms, and it never crosses 0. Clamped, a spring whose start is its target ends at once
 (`:195-199`).
 
+## Paging and view switchers (read for P51)
+
+Sources here: libadwaita `42f647ff` (`src/`), GTK's source (`gtk/`), the HIG's source
+(`patterns/nav/`), and Priel's own preset. *Measured* means the installed libadwaita 1.10.0 and
+GTK 4.24.1 under `dev/headless-run` at 360 px wide on 2026-11-27.
+
+The stack:
+
+- `AdwViewStack` is final (`adw-view-stack.h:90`), CSS name `stack`, role `group`
+  (`adw-view-stack.c:1642-1643`). Its pages are `AdwViewStackPage` objects (`.h:28`) with `child`,
+  `name`, `title`, `use-underline`, `icon-name`, `needs-attention`, `badge-number`, `visible`,
+  `starts-section` and `section-title` (`.c:354-466`). A page has the role `tab-panel` (`:490`)
+  and takes its accessible label from the title without the mnemonic (`:1714-1724`). Pages are
+  appended (`adw_view_stack_add*`, `.h:96-108`) and removed (`:115`). There is no insert and no
+  reorder. `adw_view_stack_get_pages` (`.h:166`) is the selection model every switcher reads.
+- Its documentation says that it "doesn't provide a way to transition" between pages (`:30`). It
+  has a crossfade and nothing else (`:47-49`): `enable-transitions`, default FALSE (`:1588-1589`),
+  200 ms `ADW_EASE` (`:1653`). Neither it nor `GtkStack` (`gtkstack.h:161-171`) has a public
+  transition position.
+- `adw_view_stack_set_visible_child` (`:945`) skips a running crossfade (`:1007-1008`), makes the
+  new child child-visible and moves the focus into it if the old page held it (`:1022-1031`). A
+  page counts as visible when its `visible` and its widget's are both TRUE (`:1067`). Hiding the
+  visible page selects the first visible one (`:1062-1082`).
+- The stack allocates its visible child at 0,0 at full size (`:1255-1287`) and draws only that
+  child outside a crossfade (`:1228-1251`).
+- *Measured:* a parent can show a second page of a stock stack with public API only and without
+  a warning. `gtk_widget_set_child_visible (page, TRUE)` (`gtkwidget.h:469`),
+  `gtk_widget_size_allocate` beside the visible child, and `gtk_widget_snapshot_child (stack,
+  page, snapshot)` (`gtkwidget.h:914`) under a translation. The page maps, picking hits the right
+  page, and `adw_view_stack_set_visible_child` or `gtk_widget_set_child_visible (page, FALSE)`
+  afterwards leave the stack consistent.
+- *Measured:* with `enable-transitions` TRUE a change of the visible child crossfades for about
+  11 frames. Setting it FALSE before the call and TRUE again once `transition-running`
+  (`.h:163`) has notified FALSE shows the new page in the same frame. Setting it TRUE again right
+  after the call still crossfades.
+
+The switchers:
+
+- `AdwViewSwitcher` is final (`adw-view-switcher.h:25`). Its whole API is `new` (`:33`), `policy`
+  (`:36`, `:38`) and `stack` (`:42`, `:44`). It has no fraction, no indicator and no accessor for
+  its buttons. CSS name `viewswitcher` with `.narrow` or `.wide` (`adw-view-switcher.c:465`,
+  `:82`), a homogeneous box layout (`:466`, `:475`), role `tab-list` (`:467`), policy `narrow` by
+  default (`:450`).
+- It creates one button per page in the model's order (`populate_switcher`, `:231`) and builds
+  them all again when the model changes (`:259-264`). A button is a private flat
+  `GtkToggleButton` with the role `tab` (`adw-view-switcher-button.c:337`,
+  `adw-view-switcher-button.ui:6`), visible when its page is visible and has a title or an icon
+  (`adw-view-switcher.c:178`). A click selects the page in the model (`:126-146`), and the
+  model's selection sets the button's `:checked` and its accessible `selected` state
+  (`:215-217`, `:283-289`). A title with `use-underline` gives the button its mnemonic
+  (`adw-view-switcher-button.c:67-74`).
+- The selection is drawn by the button's `:checked` state alone. Nothing in the switcher slides,
+  in C or in CSS.
+- `AdwViewSwitcherBar` is final (`adw-view-switcher-bar.h:25`): `new` (`:28`), `stack` (`:31`,
+  `:33`), `reveal` (`:37`, `:39`). CSS name `viewswitcherbar` (`adw-view-switcher-bar.c:263`). It
+  is a `GtkActionBar` around a centred narrow switcher with 10 px side margins
+  (`adw-view-switcher-bar.ui`), revealed only while `reveal` is set and more than one page is
+  visible (`.c:104-126`). It has no gesture.
+- `AdwInlineViewSwitcher` (final, `adw-inline-view-switcher.h:32`) is an `AdwToggleGroup`, whose
+  selection changes by a CSS colour transition and by nothing in C. `AdwViewSwitcherTitle` is
+  deprecated since 1.4.
+- Stylesheet (`_view-switcher.scss`): `viewswitcher` has `border-spacing: 3px` and
+  `min-height: 34px` (`:1-3`), `.narrow` margins of −3 px above and below (`:5-9`), buttons
+  without padding (`:11-12`). The file has no `:checked` rule, so the selection is the flat
+  button's.
+- A flat button (`_buttons.scss:235`) is transparent. Hover is 7 % of `currentColor`, active
+  16 %, `:checked` 10 % (`$selected_color`), checked and hovered 13 %, checked and active 19 %
+  (`_colors.scss:268-272`, `_buttons.scss:250-262`). Under `prefers-contrast: more` hover, active
+  and `:checked` add `box-shadow: inset 0 0 0 1px $border_color` (`_buttons.scss:241-247`), which
+  is `color-mix(in srgb, currentColor var(--border-opacity), transparent)` (`_colors.scss:263`).
+  The radius is `$button_radius`, 9 px (`_common.scss:8`). Background and shadow change on
+  `$button_transition`, 200 ms `$ease-out-quad` (`:6-7`).
+- An action bar paints `--headerbar-bg-color` (`_toolbars.scss:191-195`). As a top or bottom bar
+  of an `AdwToolbarView` it is transparent (`%actionbar-inline`, `:218-232`, `:267-274`), by a
+  descendant selector, so a widget between the toolbar view and the bar does not undo it.
+- *Measured* at 360: an `AdwViewSwitcherBar` is 360 × 46 with three buttons of 100 × 40 at x 27,
+  130 and 233 (pitch 103), 3 px above and below. With two visible pages the buttons are at x 79
+  and 182. A wide `AdwViewSwitcher` as a header bar's title is 348 × 34 at 6,6 with buttons of
+  114 × 34 at x 0, 117 and 234 (pitch 117). At 200 % text the bar is 360 × 55 with buttons of
+  104 × 49 at x 21, 128 and 235 (pitch 107), and the header's buttons are 114 × 40 at the same x.
+  The narrow button's minimum natural width is 100 (`adw-view-switcher-button.c:29`).
+- *Measured:* a widget that holds a stock switcher or bar as its only child changes no pixel.
+  What it draws before the child shows through the buttons that are not checked, and through an
+  inline action bar.
+- *Measured:* a CSS class that sets `background: transparent; box-shadow: none` on the checked
+  button and `transition: none` on all of them, plus a 10 % `currentColor` rectangle with a 9 px
+  radius at the checked button's bounds, gives the stock picture exactly, in light, dark, high
+  contrast and RTL. Taking that class off lets the stock background fade in over 200 ms, about
+  12 frames. Swapping it in a tick callback for a class that keeps only `transition: none`, and
+  removing that one at the frame clock's `after-paint` (`gdk/gdkframeclock.c:244`), shows the
+  stock background in the same frame. The swap from an idle is one frame late.
+- The HIG wants three to five views in a switcher (`view-switchers.rst:14`) and the switcher at
+  the bottom edge when the window is too narrow for the header bar, "with the `ViewSwitcher` and
+  `ViewSwitcherBar` widgets" (`:18`).
+
+The carousel, the only stock widget that pages under a finger:
+
+- `AdwCarousel` is final (`adw-carousel.h:24`) and holds widgets, not page objects
+  (`adw_carousel_prepend`, `_append`, `_insert`, `:30`, `:33`, `:36`). It never calls
+  `gtk_widget_set_child_visible`, so every page stays mapped. It skips children that are not
+  visible (`adw-carousel.c:706`, `:813`).
+- `spacing` defaults to 0 (`:1062`): pages touch edge to edge. It draws no shadow and dims
+  nothing. `AdwNavigationView` does (`adw-navigation-view.c:1730`), because its pages overlap.
+- Spring (1, 0.5, 500), clamped (`:1224-1226`), settable (`scroll-params`, `.h:75`). A swipe
+  that begins pauses the running animation (`:412-416`). `position` is public and read-only
+  (`.h:60`, `:1037`), in pages, and `AdwCarouselIndicatorDots` and `AdwCarouselIndicatorLines`
+  redraw on `notify::position` (`adw-carousel-indicator-lines.c:410`): the stock precedent for an
+  indicator that follows a drag.
+- `interactive` (`:1052`) is the tracker's `enabled` and nothing else (`:1702-1705`).
+  `allow-mouse-drag` defaults to TRUE (`:1089-1093`), `allow-scroll-wheel` to TRUE (`:1201`),
+  `allow-long-swipes` to FALSE (`:1113-1117`). `page-changed` fires when a settle has ended
+  (`:375`).
+- A tracker without long swipes moves at most one snap point to either side of where the swipe
+  began (`get_bounds`, `adw-swipe-tracker.c:250-269`).
+- `lower-overshoot` and `upper-overshoot` default to FALSE (`adw-swipe-tracker.c:1268-1269`,
+  `:1280-1281`), and a touch that would start past the first or last snap point is denied
+  (`:725-738`). Only the bottom sheet (`adw-bottom-sheet.c:459`, `:1252`), the navigation view
+  (`adw-navigation-view.c:1420`) and the overlay split view (`adw-overlay-split-view.c:1121`)
+  turn overshoot on. The carousel never does: a stock carousel has no rubber band at its ends.
+
+Keys:
+
+- `AdwViewStack`, `AdwViewSwitcher`, `AdwViewSwitcherBar`, the switcher's button and
+  `AdwInlineViewSwitcher` install no key binding and no shortcut. The keyboard reaches a page
+  through the switcher's buttons: Tab, the arrow keys' focus movement (`gtkwindow.c:1349-1352`),
+  Space or Enter, and the mnemonic.
+- `AdwCarousel` binds the plain arrow keys, Page Up, Page Down, Home and End (`:1167-1188`).
+- The stock keys for "the page before, the page after" are Ctrl+Page Up and Ctrl+Page Down:
+  `GtkNotebook` (`gtknotebook.c:1452-1456`, Page Up is −1) and `AdwTabView`
+  (`adw-tab-view.c:2207-2214`, in the capture phase with global scope, `:2866-2869`), and the
+  HIG's tab pattern lists them (`tabs.rst:36`). `GtkScrolledWindow` binds the same two keys to
+  scrolling sideways by a page (`gtkscrolledwindow.c:899-900`) and lets them pass when it cannot
+  scroll sideways (`:2995-2998`). `GtkTextView` uses them itself (`gtktextview.c:1737-1740`).
+- `GtkNotebook` names a tab without a label `_("Page %u")` (`gtknotebook.c:4370`).
+
+Priel's preset (`src/priel-adwaita-preset.c:33-44`), which holds the tracker's values above in
+the units Ebb works in:
+
+- Arm distance max(72 px, 35 % of the extent), `ebb_is_armed` (`behaviour/ebb-decision.c:11`):
+  126 px at 360. It is the commit distance of every Priel swipe that has two outcomes.
+- Flick 300 px/s for a touch and 600 scroll units per second for a touchpad: the tracker's 0.3
+  and 0.6, read as px/ms. `ebb_decide` (`:21`) commits on a flick in the offset's direction,
+  cancels on one against it, and otherwise commits when armed.
+- `flick_reverses` TRUE, read by `ebb_settle_direction` (`:72-85`) only: the paging variant of
+  the decision. It answers −1, 0 or 1, the page before, the same page or the page after. A flick
+  against the offset is projected as `AdwSwipeTracker` projects it (`:33-69`,
+  `adw-swipe-tracker.c:441-470`) and may turn the page the other way. *Measured* at extent 360,
+  touch, as (offset px, velocity px/s) → answer: (126, 0) → 1, (125, 0) → 0, (20, 300) → 1,
+  (20, 299) → 0, (1, 300) → 1, (359, 0) → 1, (20, −299) → 0, (20, −300) → −1, (125, −300) → 0,
+  (200, −300) → 1, (200, −1000) → 0, (200, −2000) → −1, (0, 300) → 0, and the mirror for a
+  negative offset. Touchpad: (20, 600) → 1, (20, 599) → 0, (20, −600) → −1.
+- *Measured* for P51, the navigation spring over progress, clamped, width 360
+  (`adw_spring_animation_get_estimated_duration`): back to rest from 20 px 189 ms, from 126 px
+  255 ms, from 180 px 268 ms, from 359 px 292 ms. On to the next page from 20 px at 300 px/s
+  290 ms, from 48 px at 300 px/s 286 ms, from 126 px at rest 277 ms, from 126 px at 1000 px/s
+  273 ms, from 180 px at rest 268 ms, from 20 px at 2000 px/s 284 ms, from 340 px at rest 189 ms.
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
