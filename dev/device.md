@@ -69,12 +69,12 @@ On the phone, with a finger only:
 
 ## Scene 1, the scroll view (P33 measurement, prepared, not yet run)
 
-The P31 runs again with the demo's long list in `PrielScrollView` (scene 1 has it on; the
-Scroll View switch in Preferences turns it off for the stock comparison). Run on the phone from
+The P31 runs again with the demo's long list in `PrielScrollView` (`--scroll-view` on scene 1;
+without the flag scene 1 is the stock comparison). Run on the phone from
 the shell of the session, under the same trace as the stock row of P31:
 
 ```bash
-priel/build-device/demo/priel-demo --scene=1 --probe=/tmp/p.csv --replay=bench/traces/fling.trace
+priel/build-device/demo/priel-demo --scene=1 --scroll-view --probe=/tmp/p.csv --replay=bench/traces/fling.trace
 python3 -I bench/analyse.py /tmp/p.csv \
   --assert handoff=0.9..1.1 --assert coast_500=436.5.. \
   --assert coast_1000=471.6.. --assert coast_2000=471.6..

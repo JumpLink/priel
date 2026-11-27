@@ -443,7 +443,7 @@ reads it for the `handed` column.
 The check, under `dev/headless-run` and on the 6T:
 
 ```
-./dev/headless-run --size 360x740 -- build/demo/priel-demo --scene=1 \
+./dev/headless-run --size 360x740 -- build/demo/priel-demo --scene=1 --scroll-view \
     --probe=/tmp/p.csv --replay=bench/traces/fling.trace
 python3 -I bench/analyse.py /tmp/p.csv \
   --assert handoff=0.9..1.1 \
@@ -456,8 +456,8 @@ The bounds are the AOSP row for 1666.667 px/s, less the table's rounding. Stock 
 trace reaches at most 360.3, 409.0 and 416.5. `handoff` proves that the release velocity arrives in
 the curve. The fling ends after 809 ms, so the last two bounds are exact and only the first has the
 two frames of slack (the list moves at 266 px/s there, so at most 9 px at 60 Hz). The list must be
-longer than 472 px beyond its position at the release, which the long list preset is. `--scene=1`
-must have the scroll view switched on, and `--replay` must not quit before 2 s after the release:
+longer than 472 px beyond its position at the release, which the long list preset is. `--scroll-view`
+switches the scroll view on in the stock preset 1 (corrected 2026-11-27: preset 1 stays stock, `demo.md`), and `--replay` must not quit before 2 s after the release:
 P33 gives the replay that tail if it has none.
 
 ## Meeting the others

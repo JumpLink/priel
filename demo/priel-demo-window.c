@@ -68,7 +68,7 @@ static const struct
   gboolean swipe, pull, context, long_list, scroll;
 } presets[] = {
   { TRUE, TRUE, TRUE, TRUE, TRUE },      /* 0 home */
-  { FALSE, FALSE, FALSE, TRUE, TRUE },   /* 1 long-list */
+  { FALSE, FALSE, FALSE, TRUE, FALSE },  /* 1 long-list */
   { TRUE, FALSE, TRUE, FALSE, FALSE },   /* 2 swipe-actions */
   { FALSE, TRUE, FALSE, FALSE, FALSE },  /* 3 pull-to-refresh */
   { FALSE, FALSE, FALSE, FALSE, FALSE }, /* 4 back-swipe */
