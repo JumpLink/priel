@@ -15,6 +15,7 @@ struct _EbbLongPress
 
   GtkWidget  *widget;
   GtkGesture *gesture;
+  GtkEventController *legacy;
   EbbHaptics *haptics;
   gboolean    pending;
   gboolean    fired;
@@ -108,6 +109,20 @@ cancelled_cb (GtkGestureLongPress *g G_GNUC_UNUSED,
   ebb_long_press_feed_cancelled (self);
 }
 
+/* Our gesture sees no begin when another one claims the touch in the capture phase, so the flag
+ * is also cleared by the next press itself, whoever gets it. */
+static gboolean
+press_seen_cb (GtkEventControllerLegacy *c G_GNUC_UNUSED,
+               GdkEvent                 *event,
+               EbbLongPress             *self)
+{
+  GdkEventType type = gdk_event_get_event_type (event);
+
+  if (type == GDK_TOUCH_BEGIN || type == GDK_BUTTON_PRESS)
+    self->consumed = FALSE;
+  return GDK_EVENT_PROPAGATE;
+}
+
 static void
 unmap_cb (GtkWidget *widget G_GNUC_UNUSED,
           EbbLongPress     *self)
@@ -126,6 +141,7 @@ widget_gone_cb (gpointer data,
 
   self->widget = NULL;
   g_clear_object (&self->gesture);
+  g_clear_object (&self->legacy);
   self->pending = FALSE;
 }
 
@@ -138,12 +154,17 @@ ebb_long_press_dispose (GObject *object)
     g_signal_handlers_disconnect_by_data (self->widget, self);
     if (self->gesture)
       gtk_widget_remove_controller (self->widget, GTK_EVENT_CONTROLLER (self->gesture));
+    if (self->legacy)
+      gtk_widget_remove_controller (self->widget, self->legacy);
     g_object_weak_unref (G_OBJECT (self->widget), widget_gone_cb, self);
     self->widget = NULL;
   }
   if (self->gesture)
     g_signal_handlers_disconnect_by_data (self->gesture, self);
+  if (self->legacy)
+    g_signal_handlers_disconnect_by_data (self->legacy, self);
   g_clear_object (&self->gesture);
+  g_clear_object (&self->legacy);
   self->haptics = NULL;
   self->pending = FALSE;
 
@@ -184,6 +205,10 @@ ebb_long_press_new (GtkWidget  *widget,
   g_signal_connect (self->gesture, "pressed", G_CALLBACK (pressed_cb), self);
   g_signal_connect (self->gesture, "cancelled", G_CALLBACK (cancelled_cb), self);
   gtk_widget_add_controller (widget, GTK_EVENT_CONTROLLER (g_object_ref (self->gesture)));
+  self->legacy = gtk_event_controller_legacy_new ();
+  gtk_event_controller_set_propagation_phase (self->legacy, GTK_PHASE_CAPTURE);
+  g_signal_connect (self->legacy, "event", G_CALLBACK (press_seen_cb), self);
+  gtk_widget_add_controller (widget, g_object_ref (self->legacy));
   g_signal_connect (widget, "unmap", G_CALLBACK (unmap_cb), self);
 
   return self;

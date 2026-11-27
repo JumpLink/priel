@@ -23,3 +23,14 @@ if get_option('examples') and get_option('tests')
     c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
   )
 endif
+
+# Plan P61: EbbLongPress under a PrielContextBin, on injected touch.
+if get_option('examples') and get_option('tests')
+  executable('priel-long-press-demo',
+    'long-press-demo.c',
+    link_with: [ libebb ],
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep ],
+    include_directories: [ priel_inc, ebb_inc ],
+    c_args: [ '-DPRIEL_COMPILATION', '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+  )
+endif
