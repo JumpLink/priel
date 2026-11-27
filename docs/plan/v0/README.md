@@ -123,10 +123,10 @@ block start as early as they can. Only the swipe track waits for Pascal's thumb.
 | | Phases |
 |---|---|
 | **Done** | 00–07, 09–15, 17–22. P08 is folded into P16: decision 0001 holds provisionally |
-| **Running** | 32: decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go on 2026-11-27 from Pascal's device feedback (fling too short, no end-of-list feedback) |
+| **Written, waits for Pascal's sign-off** | 32 ([scroll-view.md](../../design/scroll-view.md), 2026-11-27; decision [0007](../../decisions/0007-scroll-view-go-no-go.md) went go from Pascal's device feedback) |
 | **Waits for Pascal and the 6T** | 16 (with 08's arbitration, the haptics retest, Shift+F10 in the demo left open by 15), 23, 25, 31 (now the stutter half only) |
 | **Then** | 33 after 32's sign-off; 26 (both decisions taken in 0004) → 27 → 28 → 29 |
-| **After v0, running alongside** | the P1 catalogue as [v2](../v2/README.md), P50–P66; P50 starts when P32's Fable run ends (one Fable at a time) |
+| **After v0, running alongside** | the P1 catalogue as [v2](../v2/README.md), P50–P66; P50 running since 2026-11-27 |
 | **Dropped** | 24 |
 | **Outside v0** | 30, a proposal for the VibeOS developer |
 
