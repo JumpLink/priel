@@ -22,9 +22,10 @@ typedef struct
   double   text_scale;
   gboolean reduced_motion;
   gboolean no_animations;
+  gboolean scroll_view;
 } Options;
 
-static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE };
+static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE };
 
 static const GOptionEntry entries[] = {
   { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with preset <n> (0 to 6)"), "n" },
@@ -33,6 +34,7 @@ static const GOptionEntry entries[] = {
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
   { "reduced-motion", 0, 0, G_OPTION_ARG_NONE, &options.reduced_motion, N_ ("Ask for reduced motion"), NULL },
   { "no-animations", 0, 0, G_OPTION_ARG_NONE, &options.no_animations, N_ ("Switch animations off"), NULL },
+  { "scroll-view", 0, 0, G_OPTION_ARG_NONE, &options.scroll_view, N_ ("Put the list in a scroll view, whatever the preset"), NULL },
   { "size", 0, 0, G_OPTION_ARG_STRING, &options.size, N_ ("Default window size <w>x<h>"), "w>x<h" },
   { "probe", 0, 0, G_OPTION_ARG_FILENAME, &options.probe, N_ ("Record per-frame measurements to <file>"), "file" },
   { "replay", 0, 0, G_OPTION_ARG_FILENAME, &options.replay, N_ ("Replay touch <trace>, then quit"), "trace" },
@@ -162,6 +164,13 @@ activate_cb (GApplication *app)
     g_object_set (settings, "gtk-enable-animations", FALSE, NULL);
 
   window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
+  if (options.scroll_view) {
+    PrielDemoSwitches sw;
+
+    priel_demo_window_get_switches (PRIEL_DEMO_WINDOW (window), &sw);
+    sw.scroll_view = TRUE;
+    priel_demo_window_set_switches (PRIEL_DEMO_WINDOW (window), &sw);
+  }
   if (options.size && sscanf (options.size, "%dx%d", &width, &height) == 2 && width > 0 && height > 0)
     gtk_window_set_default_size (window, width, height);
 

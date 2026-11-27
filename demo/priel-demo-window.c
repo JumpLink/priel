@@ -827,9 +827,8 @@ probe_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
 }
 
 static void
-replay_done_cb (gpointer data)
+replay_finish (PrielDemoWindow *self)
 {
-  PrielDemoWindow *self = data;
   g_autoptr (GError) error = NULL;
 
   if (priel_probe_is_recording (self->probe) && !priel_demo_window_stop_recording (self, &error))
@@ -837,6 +836,27 @@ replay_done_cb (gpointer data)
   if (self->quit_after_replay)
     gtk_window_destroy (GTK_WINDOW (self));
   g_object_unref (self);
+}
+
+static gboolean
+replay_tail_cb (gpointer data)
+{
+  replay_finish (data);
+
+  return G_SOURCE_REMOVE;
+}
+
+/* A recording runs on for a tail after the last touch: a fling is measured up to two seconds after
+ * its release (docs/design/scroll-view.md, "The device criterion"). */
+static void
+replay_done_cb (gpointer data)
+{
+  PrielDemoWindow *self = data;
+
+  if (priel_probe_is_recording (self->probe))
+    g_timeout_add (2500, replay_tail_cb, self);
+  else
+    replay_finish (self);
 }
 
 static gboolean

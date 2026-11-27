@@ -511,6 +511,10 @@ msgstr ""
 "Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle vier aus, "
 "besteht die Liste nur aus GNOME-Widgets."
 
+#: demo/main.c:40
+msgid "Put the list in a scroll view, whatever the preset"
+msgstr "Die Liste in eine Scroll-Ansicht setzen, egal welches Preset"
+
 #: demo/priel-demo-window.c:884
 msgid "Scroll View"
 msgstr "Scroll-Ansicht"

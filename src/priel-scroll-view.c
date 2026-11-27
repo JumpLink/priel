@@ -71,6 +71,7 @@ typedef struct
   EbbVelocity    velocity;
 
   /* The drag: u = base - sign * (travel - offset), clamped for the adjustment. */
+  double written;
   double base;
   double offset;
   double travel;
@@ -245,6 +246,7 @@ write_value (PrielScrollView *self,
              int              a,
              double           value)
 {
+  self->axes[a].written = value;
   self->writing = TRUE;
   gtk_adjustment_set_value (self->axes[a].adj, value);
   self->writing = FALSE;
@@ -948,6 +950,10 @@ value_changed_cb (GtkAdjustment   *adj,
     Axis *ax = &self->axes[a];
 
     if (ax->adj != adj)
+      continue;
+
+    /* A list view rounds the value to whole pixels after its layout. That is the child, not a foreign write. */
+    if (fabs (gtk_adjustment_get_value (adj) - ax->written) < 1)
       continue;
 
     stop_fling (self, a);
