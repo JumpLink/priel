@@ -32,8 +32,9 @@ physics as a table in the spec, from AOSP's `OverScroller` with Spongy as test o
    `behaviour/`, not a new public constant.
 4. **Velocity.** Least squares over 100 ms with the stopped rule (`EBB_VELOCITY_LSQ`). Say how
    this interacts with the Adwaita preset for the swipe tracker, which keeps the mean.
-5. **Accumulation.** GTK's rule as `gtkscrolledwindow.c:3414-3433`: same sign, `|v| ≥ 0.33 |last|`,
-   `last × min((v − 0.33 last) / (0.67 last), 6)`, capped by the maximum fling.
+5. **Accumulation.** Android's flywheel (`OverScroller.java:425-431`), capped by the maximum fling.
+   Changed 2026-11-27 from GTK's rule (`gtkscrolledwindow.c:3414-3433`), which settles under equal
+   flicks: Pascal wants to wind a fling up. The spec's "Accumulation" section is the authority.
 6. **End of the content.** iOS rubber band through `ebb_rubber_band`, `c = 0.55`, `d` the view
    dimension, with the content **displaced**, one translation. No stretch, no scale. Spring back
    by `AdwSpringAnimation` with the navigation spring, clamp decided and reasoned. The stock

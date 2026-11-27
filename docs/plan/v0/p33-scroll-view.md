@@ -23,8 +23,10 @@ behind a switch, nothing else), `po/`, `docs/results/`.
   the Adwaita preset lives in `src/`.
 - Fling vectors against AOSP `OverScroller` (and Spongy as oracle) as a core test: distance and
   duration at fixed velocities, the minimum and maximum, a stopped finger.
-- Accumulation vectors from `gtkscrolledwindow.c:3414-3433`: same sign adds, opposite sign does
-  not, below 0.33 does not, the cap holds.
+- Accumulation vectors for Android's flywheel, from the spec's "Accumulation" section
+  (`OverScroller.java:425-431`, `AbsListView.java:4899-4924`): same direction while the old fling
+  runs adds, opposite direction or a finished fling does not, a finger below 50 px/s drops it, the
+  ±8000 px/s cap holds.
 - Rubber band: `ebb_rubber_band` with the iOS multiplier; displacement is a translation of one
   node; a settle by `AdwSpringAnimation`.
 - `GtkListView` with 1,000 rows, a `GtkListBox`, a `GtkTextView` and a viewport scroll, focus
