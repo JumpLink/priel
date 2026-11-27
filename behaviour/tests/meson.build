@@ -9,6 +9,13 @@ foreach name : [ 'spring', 'velocity', 'rubber-band', 'decision' ]
   test('ebb ' + name, exe, suite: 'core')
 endforeach
 
+foreach name : [ 'fling', 'fling-accumulate' ]
+  test('ebb ' + name.replace('-', ' '),
+    executable('test-ebb-' + name, name + '.c', dependencies: [ ebb_dep, gtk_dep ]),
+    suite: 'core',
+  )
+endforeach
+
 # AdwSpringAnimation needs a widget, so this one needs a display.
 conformance = executable('test-ebb-spring-conformance',
   'spring-conformance.c',
