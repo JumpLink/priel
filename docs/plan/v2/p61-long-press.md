@@ -65,7 +65,7 @@ property; `Ebb*` never appears in a public header (AGENTS.md, hard rule).
 meson test -C build --suite behaviour
 ./dev/headless-run --size 360x740 -- build/demo/prototypes/priel-long-press-demo --self-test
 ! grep -rn '500\|750\|1000' behaviour/ebb-long-press.c
-! grep -rn 'Ebb' src/*.h
+d=$(mktemp -d) && meson install -C build --destdir "$d" --quiet && ! grep -rn 'Ebb' "$d" --include='*.h'   # installed headers only
 ./dev/check-symbols.sh
 ```
 
