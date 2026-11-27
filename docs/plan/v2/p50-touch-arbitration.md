@@ -1,6 +1,6 @@
 # P50 — The touch arbitration map
 
-Status: written 2026-11-27, waiting for sign-off (`docs/design/touch-arbitration.md`)
+Status: done 2026-11-27, signed off
 Executor: `paid-opus` + Fable · Needs: — · Unblocks: P51, P53, P55, P57, P59, P61, P62, P63
 
 **Goal.** `docs/design/touch-arbitration.md`: one document that says, for every touch a Priel

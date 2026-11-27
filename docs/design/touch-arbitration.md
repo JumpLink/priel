@@ -732,4 +732,4 @@ written under.
     depended on the tree above would make one pager behave in two ways. The alternative, as
     `AdwCarousel` does, costs the back swipe on a pager's first page.
 
-Signed off:
+Signed off: 2026-11-27 Pascal, in chat: "P50 unterschrieben, alles wie empfohlen" (decisions 12 to 16 as recommended)
