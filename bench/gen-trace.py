@@ -60,6 +60,12 @@ def main():
     body, _ = segment(0, (80, 400), (280, 400), 120)
     write(d, 'flick', S, 'fast horizontal flick, 200 px in 120 ms', body, displacement=200, velocity=200 / 0.12)
 
+    # Fling: the vertical twin of the flick (docs/design/scroll-view.md, "The device criterion"), the
+    # finger moving up from y = 500 to y = 300 at x = 180, 200 px in 120 ms.
+    body, _ = segment(0, (180, 500), (180, 300), 120)
+    write(d, 'fling', S, 'fast vertical flick, 200 px in 120 ms', body, axis='vertical', displacement=200,
+          velocity=200 / 0.12)
+
     # Hesitation: drag, stop for 300 ms, drag on.
     a, t = segment(0, (60, 400), (140, 400), 240)
     b, t = segment(t, (140, 400), (140, 400), 304, skip_first=True)

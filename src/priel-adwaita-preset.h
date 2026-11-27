@@ -21,3 +21,8 @@ const char *const *priel_adwaita_haptic_names (void);
  */
 void priel_adwaita_preset (bool       vertical,
                            EbbPreset *preset);
+
+/* The scroll view's values, from docs/design/scroll-view.md: Android's fling and flywheel, iOS's
+ * band constant, and the press times. Borrowed, not Adwaita (docs/design/adwaita-vocabulary.md,
+ * "Scrolling"). */
+void priel_adwaita_scroll_preset (EbbScrollPreset *preset);

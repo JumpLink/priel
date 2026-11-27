@@ -44,3 +44,22 @@ priel_adwaita_preset (bool       vertical,
     .touchpad_orientation_factor = 1.2,
   };
 }
+
+void
+priel_adwaita_scroll_preset (EbbScrollPreset *preset)
+{
+  *preset = (EbbScrollPreset){
+    .rubber_band_c = 0.55,
+    .fling_friction = 0.015,
+    .fling_ppi = 160,
+    .fling_min_velocity = 50,
+    .fling_max_velocity = 8000,
+    .flywheel_check_ms = 40,
+    .velocity_estimator = EBB_VELOCITY_LEAST_SQUARES,
+    .velocity_window_ms = 100,
+    .velocity_idle_gap_ms = 40,
+    .velocity_from_release = false,
+    .press_delay_ms = 100,
+    .press_flash_ms = 64,
+  };
+}

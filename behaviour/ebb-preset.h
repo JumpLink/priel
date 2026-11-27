@@ -48,3 +48,21 @@ typedef struct
   double touchpad_base_distance;
   double touchpad_orientation_factor;
 } EbbPreset;
+
+/* The thresholds of a scroll view: a fling, its flywheel, the velocity estimate and the press
+ * delay. No values here either; the Adwaita preset lives in src/. */
+typedef struct
+{
+  double               rubber_band_c;
+  double               fling_friction;
+  double               fling_ppi;
+  double               fling_min_velocity;
+  double               fling_max_velocity;
+  double               flywheel_check_ms;
+  EbbVelocityEstimator velocity_estimator;
+  double               velocity_window_ms;
+  double               velocity_idle_gap_ms;
+  bool                 velocity_from_release;
+  double               press_delay_ms;
+  double               press_flash_ms;
+} EbbScrollPreset;

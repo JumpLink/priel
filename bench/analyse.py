@@ -19,6 +19,10 @@
 #                     the release), that is the content velocity; a critically damped settle changes
 #                     velocity within one frame, so a frame difference cannot measure it. Without it
 #                     (a coasting swipe) the content velocity is the first frame after the release.
+#   coast_500, coast_1000, coast_2000
+#                     px the content travelled between a release (the `end` row) and the second
+#                     row at least 500, 1000 and 2000 ms later: |value there - value at the end row|.
+#                     One sample per release; a capture that ends sooner gives none.
 #   catch_jump        px, the discontinuity at the handover: |the position the tracker adopts at claim
 #                     - the position last rendered by the spring|, from the `claim` column. The spring
 #                     moving between touch-down and claim is intended (M10) and is not measured. Rows
@@ -111,6 +115,15 @@ def metrics(rows):
             touch.append(r)
         if down:
             prev = r
+    for ms in (500, 1000, 2000):
+        coast = []
+        for i, r in enumerate(rows):
+            if r['event'] != 'end' or r['value'] is None:
+                continue
+            later = [q for q in rows[i + 1:] if q['t'] - r['t'] >= ms and q['value'] is not None]
+            if len(later) >= 2:
+                coast.append(abs(later[1]['value'] - r['value']))
+        m[f'coast_{ms}'] = coast
     m['tracking_error'] = track
     m['handoff'] = handoff
     m['catch_jump'] = jump
