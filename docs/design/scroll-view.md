@@ -62,7 +62,8 @@ touchpad scroll in the same view keeps GTK's curve and GTK's glow (see "End of t
 | Rounding | The displacement is rounded to whole logical pixels before it is applied | `adw-bottom-sheet.c:630`. Text in a list stays sharp while it moves |
 | Clip | `gtk_widget_set_overflow (view, GTK_OVERFLOW_HIDDEN)` | The displaced window must not paint over the view's neighbours |
 | The gap | The view draws nothing there. What shows is whatever is behind the view | Same rule as the refresh view's gap. No new colour |
-| Rubber band | displacement `= ebb_rubber_band (0.55 × overdrag, 1 / D)`, which is `0.55·x·D / (D + 0.55·x)` | Brief. `D` is the view's size on that axis, read each frame. The first pixel moves 0.55 px and the displacement never reaches `D` |
+| Rubber band | displacement `= ebb_rubber_band (0.55 × x, 1 / D)`, which is `0.55·x·D / (D + 0.55·x)`, for an overdrag of `x` px | Brief. `D` is the view's size on that axis, read each frame. The first pixel moves 0.55 px and the displacement never reaches `D` |
+| Sign | The pane moves the way the finger pulled: towards the end when the overdrag is before the start, towards the start when it is past the end | The content gives way, it does not come closer |
 | `D` | The view's width for the horizontal axis, its height for the vertical | Brief: the view dimension |
 | Direction | Physical. The content moves with the finger in both text directions | Stock drags are physical too (`:978-1017`). Only `edge-reached` and `edge-overshot` name left and right by direction, as stock |
 
@@ -71,7 +72,7 @@ Rubber band, *computed* (overdrag in px, displacement before rounding):
 | `D` | 8 | 50 | 100 | 200 | 400 | 740 |
 |---|---|---|---|---|---|---|
 | 294 (the reference height) | 4.34 | 25.15 | 46.33 | 80.05 | 125.84 | 170.70 |
-| 360 | 4.35 | 25.55 | 47.71 | 84.26 | 136.55 | 191.01 |
+| 360 | 4.35 | 25.55 | 47.71 | 84.26 | 136.55 | 191.03 |
 | 740 (the 6T, full height) | 4.37 | 26.51 | 51.19 | 95.76 | 169.58 | 262.58 |
 
 The inverse is `x = d·D / (0.55 (D − d))`. A touch that catches a spring back at displacement `d`
@@ -146,7 +147,7 @@ adjustment moves the other way.
 |---|---|---|
 | Which axis may scroll | Its scrollbar policy is not `never` and its adjustment has `upper − page-size > lower` | Public API only. Stock also counts an `external` axis whose content fits (`:917-930`). Here content that fits does not move, so a short list under a `PrielRefreshView` leaves the pull to it |
 | Begin, nothing may scroll | Deny at once | Stock `:948-957`. Every later rule is then stock |
-| Begin on a scrollbar | Deny when the picked widget is a `GtkScrollbar` or inside one | Stock, same lines |
+| Begin on a scrollbar | Deny when the event's target is one of the internal window's scrollbars (`gtk_scrolled_window_get_hscrollbar`, `_get_vscrollbar`) or a descendant of one | Stock, same lines. The scrollbar's own drag must work |
 | Begin while a fling, a bounce or a spring back runs | Stop it where it is, claim at once, no threshold | A touch on a moving list catches it. The claim cancels the row's gestures, so the catch is not a tap. Spongy `spongy.c:763` |
 | Threshold | `GtkSettings:gtk-dnd-drag-threshold`, read at begin (8 px by default) | The stock source (`:992-994`). Android's `TOUCH_SLOP` is 8 dp too (`ViewConfiguration.java:181`) |
 | Decision moment | The first event where `max (|dx|, |dy|)` reaches the threshold | One rule for one and two axes |
@@ -204,7 +205,7 @@ Reduced motion and animations off change nothing here: it is a delay, not a moti
 **Finding.** GTK has no public delay for `:active` under a touch. The view writes a state flag on
 widgets it does not own. The mechanism is public and Spongy runs the same on the device
 (`spongy-gtk.c:189-228`, `:273-332`), but it is the one place where the view reaches into its
-child. It is decision 4 for sign-off.
+child. It is decision 5 for sign-off.
 
 ## Fling
 
@@ -215,7 +216,7 @@ as the research note's licence rule says.
 | Decision | Value | Reason |
 |---|---|---|
 | Constants | `DECELERATION_RATE = log 0.78 / log 0.9`, `INFLEXION = 0.35`, `START_TENSION = 0.5`, `END_TENSION = 1.0`, `P1 = START_TENSION × INFLEXION`, `P2 = 1 − END_TENSION × (1 − INFLEXION)`, 100 samples | `OverScroller.java:584-591` |
-| Table | For `alpha = i / 100`, bisect `x` until `3x(1−x)((1−x)·P1 + x·P2) + x³` is within `1E-5` of `alpha`, carrying the lower bound over from the previous sample. Then `SPLINE_POSITION[i] = 3x(1−x)((1−x)·START_TENSION + x) + x³`, and `SPLINE_POSITION[100] = 1` | `:592-627`. Built once |
+| Table | For `alpha = i / 100`, bisect `x` until `3x(1−x)((1−x)·P1 + x·P2) + x³` is within `1E-5` of `alpha`, carrying the lower bound over from the previous sample. Then `SPLINE_POSITION[i] = 3x(1−x)((1−x)·START_TENSION + x) + x³`, and `SPLINE_POSITION[100] = 1` | `:592`, `:599-629`. Built once, in `double` |
 | Physical coefficient | `9.80665 × 39.37 × ppi × 0.84`, `ppi = 160` | `:639`. One logical pixel stands for one dp, so the density is 1. Spongy does the same (`spongy-gtk.c:97-112`) |
 | Friction | 0.015 | `ViewConfiguration.java:262`. A parameter of `ebb_fling_init`, set in the preset, not public |
 | Deceleration | `l = ln (INFLEXION × |v| / (friction × coefficient))` | `:778-779` |
@@ -237,17 +238,28 @@ values 0.33, 1.0 and 6.0 (`:184-186`):
 ```
 if last ≠ 0 and sign (v) = sign (last) and |v| ≥ floor × |last|:
     v += last × min ((v − floor × last) / (ceil × last − floor × last), max)
-v = clamp (v, −8000, 8000)
+return v
 ```
+
+The view clamps the result to ±8000 px/s. The function does not, so its vectors stay GTK's.
 
 `last` is the velocity the interrupted fling would have at the moment of the new release, read
 from its curve with `ebb_fling_velocity_at`. The touch that caught the list stopped the movement
-but not this clock. Once the old fling's duration has passed, `last` is 0 and nothing is added.
-This is the wind-up Pascal asked for: two flicks in a row carry further than twice one flick.
+but not this clock. Once the old fling's duration has passed, `last` is 0 and nothing is added. A
+fling that ended in a bounce or was stopped by a foreign write leaves no `last` either.
 
-AOSP has its own rule, the flywheel (`OverScroller.java:425`): it adds the old velocity as it is.
-GTK's is used because the brief names it and because it scales with how hard the second flick is.
-A slow drag after a fast fling adds nothing, and a flick as fast as the first doubles it.
+What the rule feels like, *computed*: the factor is 1 when the new flick is as fast as the list
+still moves, so that flick doubles. It grows up to 6 for a flick much faster than the list, and it
+is 0 for a flick at a third of the list's speed. Equal flicks therefore do not add up without end.
+A 2000 px/s flick repeated 200 ms after each release leaves at 4359, 3200, 3780, 3478, 3636 px/s
+and settles near 3600 px/s, which is 1800 px a flick instead of 647. With 300 ms between releases
+it settles near 3770 px/s. A harder second flick is what winds up: 2500 px/s on the same coast
+leaves at 5605 px/s (3874 px), 3000 px/s at 6851 px/s (5491 px), and 4000 px/s reaches the cap.
+
+AOSP has its own rule, the flywheel (`OverScroller.java:425`): it adds the old velocity as it is,
+so equal flicks climb to the cap (2000, 3272, 4502, 5839, 7224, 8000 px/s at 200 ms). GTK's is
+used because the brief names it. It rewards a harder flick and never runs away under a steady
+one. It is decision 4 for sign-off, because "winding up" is exactly what it shapes.
 
 ## End of the content
 
@@ -257,8 +269,8 @@ A slow drag after a fast fling adds nothing, and a flick as fast as the first do
 | Release while displaced | M4: `AdwSpringAnimation` (1, 1, 1000), from the displacement to 0, **clamp TRUE**, epsilon 0.001 | Navigation spring. An inward release faster than `31.6 × displacement` px/s would cross 0 and open a gap on the other side of the content, where there is none. The vocabulary clamps wherever an overshoot would show something that is not there |
 | Its initial velocity | Finger velocity × the rubber band's slope at the release, `0.55·D² / (D + 0.55·x)²` | The band's speed, not the finger's. The spring continues what the eye saw |
 | A fling reaches the end | The value stops at the end. M5: the same spring from 0 to 0, initial velocity the fling's velocity at that tick, **clamp FALSE**, epsilon 0.0001 | The spring is critically damped, so the displacement is `v·t·e^(−31.6t)`: out and back, never across 0. Clamped it would end at once (`adw-spring-animation.c:195-199`), and the bounce is the motion |
-| Bounce size, *computed* | Peak `v / 86` px at 31.6 ms: 12 px at 1000 px/s, 23 at 2000, 47 at 4000, 93 at 8000. Over after 291 ms | `v / (e × √1000)`. No cap is needed, the maximum fling bounds it |
-| Bounce epsilon | 0.0001, the bottom sheet's (`adw-bottom-sheet.c`, vocabulary) | The value is in pixels. With 0.001 the animation ends after 218 ms with `v × 0.000218` px left, a 2 px step at 8000 px/s. With 0.0001 at most 0.23 px are left, which rounds to 0 |
+| Bounce size, *computed* | Peak `v / 86` px at 31.6 ms: 11.6 px at 1000 px/s, 23.3 at 2000, 46.5 at 4000, 93.1 at 8000. Over after 291 ms | `v / (e × √1000)`. No cap is needed, the maximum fling bounds it. The size tells how hard the list arrived |
+| Bounce epsilon | 0.0001, the bottom sheet's (`adw-bottom-sheet.c`, vocabulary) | The value is in pixels. With 0.001 the animation ends after 218 ms with `v × 0.000218` px left, a 1.75 px step at 8000 px/s. With 0.0001 it ends after 291 ms with at most 0.23 px left, which rounds to 0 |
 | Stock glow | Drawn only by the internal window, only for touchpad and wheel, and then the displacement is 0 | A touch cannot reach the glow at all: the view writes clamped values. A scroll event zeroes the displacement first |
 | `edge-overshot` | Emitted by the view once each time a displacement leaves 0, with the edge | Stock emits it for its own overshoot (`:3346`). Apps that load more at the end keep working |
 
@@ -316,8 +328,11 @@ Reasons, by row:
 
 The spline grows with `v^1.74`, GTK with `v`. They cross at 1408 px/s. Below that the AOSP curve
 stops shorter than GTK for the same release velocity, and a slow push settles sooner. Above it the
-list keeps going. With the estimator's effect (a flick GTK reads as 1000 px/s is read as up to
-2000) the real flick travels further from about 700 px/s of GTK reading on.
+list keeps going. The estimator moves that point for a real flick. Where the finger still
+accelerates at the release, GTK's mean reads up to half of what least squares reads, and for such
+a flick the list travels further than stock from about 280 px/s of GTK reading on (*computed*:
+`194.3 × (2g / 1000)^1.7364 = g / 4`). For a flick at constant speed, as the traces are, both
+estimators read the same and 1408 px/s stands.
 
 Spline samples for the test: `SPLINE_POSITION` at 1, 2, 10, 25, 50, 75, 90, 99 is 0.028561,
 0.057052, 0.274002, 0.583811, 0.858411, 0.971068, 0.995811, 0.99996 (to `1E-5`).
@@ -344,11 +359,11 @@ Accumulation, for the core test `ebb fling accumulate` (`v`, `last` → result):
 | 600 | 2000 | 600 | below the floor |
 | 2000 | −1000 | 2000 | other direction |
 | −2000 | −1500 | −4246.3 | signs mirror |
-| 4000 | 3000 | 8000 | capped by the maximum fling |
+| 4000 | 3000 | 8492.5 | factor 1.50. The view clamps it to 8000 |
 
-A wind-up in full: a 2000 px/s flick, a second one released 200 ms later (`last` 1272.0) leaves at
-4358.6 px/s and travels 2503.7 px instead of 647.4. A third, 200 ms after that (`last` 3625.1),
-would reach 8891 px/s and is capped at 8000, 7186.4 px.
+A wind-up in full, for the display test `scroll view touches`: a 2000 px/s flick, then a second
+one released 200 ms later (`last` 1272.0) leaves at 4358.6 px/s and travels 2503.7 px instead of
+647.4. A third, 200 ms after that (`last` 3625.1), leaves at 3199.6 px/s and travels 1463.8 px.
 
 ### Other friction values
 
@@ -376,16 +391,27 @@ estimate is the trace's velocity.
 
 New metrics in `bench/analyse.py`, documented in its header comment with the others:
 
-- `coast_500`, `coast_1000`, `coast_2000`: for each `end` event, the absolute difference between
-  the `value` column in the frame row that carries the `end` and in the first frame row whose
-  `frame_time_us` is at least 500, 1000 and 2000 ms later. One sample per release. A capture
-  that ends before that frame gives no sample, and an assert on an empty metric fails.
+- `coast_500`, `coast_1000`, `coast_2000`: px. For each row whose `event` is `end`, the absolute
+  difference between its `value` and the `value` of the second row whose `frame_time_us` is at
+  least 500, 1000 and 2000 ms later. One sample per release. A capture that ends before that row
+  gives no sample, and an assert on a metric without samples fails.
 
-The baseline row is the fling's time zero (see "Fling", Time), so a frame at or after `T` has
-coasted at least the curve's distance at `T`. The check, on the 6T and under `dev/headless-run`:
+Why these rows: the probe writes one row per frame, and the `end` row is the first frame after the
+release. The fling's time zero is that same frame (see "Fling", Time), and it still shows the last
+finger position, so the `end` row is the baseline whichever tick callback runs first. In a later
+frame the probe may read the value before the view's tick has written it. The second row at or
+after `T` has therefore coasted at least the curve's distance at `T`, and at most two frames more.
+
+The scene's value is the vertical adjustment's value minus the pane's translation, so a band or a
+bounce counts as movement. The view logs the velocity it starts the fling with as the object data
+`priel-release-velocity`, as `src/priel-refresh-view.c:458` does, and the demo's release function
+reads it for the `handed` column.
+
+The check, under `dev/headless-run` and on the 6T:
 
 ```
-priel-demo --scene=1 --probe=/tmp/p.csv --trace=bench/traces/fling.trace   # as P31 ran it, scroll view on
+./dev/headless-run --size 360x740 -- build/demo/priel-demo --scene=1 \
+       --probe=/tmp/p.csv --replay=bench/traces/fling.trace
 python3 -I bench/analyse.py /tmp/p.csv \
   --assert handoff=0.9..1.1 \
   --assert coast_500=436.5.. \
@@ -394,10 +420,12 @@ python3 -I bench/analyse.py /tmp/p.csv \
 ```
 
 The bounds are the AOSP row for 1666.667 px/s, less the table's rounding. Stock GTK on the same
-trace reaches at most 360.3, 409.0 and 416.5, and less in practice because its estimator reads the
-flick lower. `handoff` proves the release velocity arrives in the curve: the spline's first sample
-moves at 0.9988 of it. The list must be longer than 472 px past its start, which the long list
-preset is.
+trace reaches at most 360.3, 409.0 and 416.5. `handoff` proves that the release velocity arrives in
+the curve. The fling ends after 809 ms, so the last two bounds are exact and only the first has the
+two frames of slack (the list moves at about 250 px/s there, so at most 8 px). The list must be
+longer than 472 px beyond its position at the release, which the long list preset is. `--scene=1`
+must have the scroll view switched on, and `--replay` must not quit before 2 s after the release:
+P33 gives the replay that tail if it has none.
 
 ## Meeting the others
 
@@ -407,7 +435,7 @@ Nothing here adds a second rule. The table is that rule applied.
 
 | Touch | Result | Why |
 |---|---|---|
-| Pull down at the top, inside a `PrielRefreshView` that is eligible | The refresh view claims. Its gap opens, the scroll view does not displace | It is the ancestor and decides on the same event at the same 8 px. Its claim cancels the scroll view's drag |
+| Pull down at the top, inside a `PrielRefreshView` that is eligible | The refresh view claims. Its gap opens, the scroll view does not displace | It is the ancestor and decides no later: it measures `hypot (dx, dy)` against the same 8 px, the scroll view the larger axis. Its claim cancels the scroll view's drag (`gtkwidget.c:2360`) |
 | Pull down at the top, refresh view `refreshing` or disabled, or none there | The scroll view claims and the band stretches at the top | The refresh view steps out and "every touch scrolls" |
 | Both at once | While `refreshing`, the refresh view's gap is outside the scroll view and the displacement inside. They add, and each closes on its own spring | Two nodes, two translations, no shared state |
 | Pull up at the end, or any drag along a scrollable axis | The scroll view claims at 8 px | Nobody else wants it |
@@ -416,7 +444,7 @@ Nothing here adds a second rule. The table is that rule applied.
 | A scroll view in a scroll view, other axis | The outer one denies, the inner one claims, on the same event | Each by its own axis |
 | A scroll view in a scroll view, same axis | The outer one claims | Ancestor first, as two stock scrolled windows |
 | A bounce at the top | Never arms a refresh | The refresh view arms from a touch, and a bounce is none |
-| A touch that catches a bounce or a spring back at the top | The scroll view has claimed at touch-down. The refresh view must not take it at 8 px | Needs the follow-up below: the refresh view is not eligible while a `PrielScrollView` in its walk is not settled |
+| A touch that catches a fling, a bounce or a spring back at the top | The scroll view keeps it. A pull down stretches the band and arms no refresh | The scroll view claimed at touch-down, and a claim takes the sequence from every other gesture in the pick stack, ancestors included (`gtkwidget.c:2405-2432`) |
 
 The refresh view finds the top of the list by walking to a `GtkScrolledWindow` and reading its
 adjustment (`src/priel-refresh-view.c:219-233`). The internal window is one, so the walk works
@@ -523,9 +551,8 @@ vocabulary's parameters.
 The seam (`src/priel-scroll-view-private.h`) can hold an overdrag on an axis without a touch
 (negative before the start, positive past the end, 0 lets go without a spring), start a fling with
 a given finger velocity, and report per axis the displacement, the running motion (none, drag,
-fling, spring back, bounce) and the fling's velocity. It also has
-`priel_scroll_view_is_settled ()`, TRUE when nothing is displaced and nothing runs, for the refresh
-view. How a test file reaches it is P33's code, as in P14.
+fling, spring back, bounce) and the fling's velocity. How a test file reaches it is P33's code, as
+in P14.
 
 ## Documentation paragraph
 
@@ -563,10 +590,9 @@ fling to the end leaves the displacement at 0 on every frame.
 
 These are outside this file and are in the P32 report.
 
-1. **Refresh view eligibility.** `PrielRefreshView` must not be eligible while a `PrielScrollView`
-   in its walk is not settled (`priel_scroll_view_is_settled ()`). Without it a touch that catches
-   a bounce at the top is taken away at 8 px. One condition in `src/priel-refresh-view.c:219-233`
-   and one line in `refresh-view.md`, with P33.
+1. **Refresh view text.** `refresh-view.md` calls its child "usually a `GtkScrolledWindow`". With
+   P33 that line names the scroll view as well. The refresh view's code does not change: its walk
+   finds the internal window, and the scroll view's early claim needs no help from it.
 2. **`EbbScrollPreset`** and `priel_adwaita_scroll_preset ()`, with P33. `EbbPreset` and the swipe
    tracker's values do not change.
 3. **`bench/traces/fling.trace`**, its generator entry and the three `coast_*` metrics in
@@ -601,16 +627,20 @@ These are outside this file and are in the P32 report.
 3. **Friction 0.015**, Android's. Below 1408 px/s a fling stops shorter than GTK's for the same
    release velocity, above it much further, and the least-squares estimate raises the release
    velocity of a real flick. 0.0107 is the prepared alternative.
-4. **Press feedback by state flags** on the child's widgets: 100 ms delay, 64 ms flash for a quick
+4. **Accumulation by GTK's rule**, as the brief says. Equal flicks settle near 1.8 times the
+   finger's speed (about 2.8 times one flick's distance), and a harder flick multiplies. Android's
+   flywheel, which climbs to the cap under equal flicks, is the alternative.
+5. **Press feedback by state flags** on the child's widgets: 100 ms delay, 64 ms flash for a quick
    tap.
-5. **The bounce**: a fling that reaches the end runs out `v / 86` px and returns in 291 ms. It is
+6. **The bounce**: a fling that reaches the end runs out `v / 86` px and returns in 291 ms. It is
    removed under reduced motion and with animations off, and then the end has no cue.
-6. **Spring back clamped**, bounce not clamped, both on the navigation spring.
-7. **Content that fits does not move.** No band on a list shorter than the view.
-8. **Rule 11 on a vertical twin** of `flick.trace`, with the bounds 436.5, 471.6 and 471.6 px.
-9. **API subset**: no `min-content-*`, `max-content-*`, `has-frame`, `window-placement` in v0.
+7. **Spring back clamped**, bounce not clamped, both on the navigation spring.
+8. **Content that fits does not move.** No band on a list shorter than the view.
+9. **Rule 11 on a vertical twin** of `flick.trace`, with the bounds 436.5, 471.6 and 471.6 px.
+10. **API subset**: no `min-content-*`, `max-content-*`, `has-frame`, `window-placement` in v0.
 
-The device review of P33 decides 3 and 5 by feel on the 6T. A change of friction is one number in
-the preset and one regenerated vector table.
+The device review of P33 decides 3, 4 and 6 by feel on the 6T. A change of friction is one number
+in the preset and one regenerated vector table. A change of the accumulation rule is one function
+in `behaviour/` and its vector table.
 
 Signed off:
