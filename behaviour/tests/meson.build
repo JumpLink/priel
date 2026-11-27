@@ -57,3 +57,9 @@ if haptics_enabled
     suite: 'core',
   )
 endif
+
+# EbbLongPress through its seam. The real gesture runs in demo/prototypes/long-press-demo.
+test('ebb long press',
+  executable('test-ebb-long-press', 'long-press.c', dependencies: [ ebb_dep, gtk_dep ]),
+  suite: 'core',
+)
