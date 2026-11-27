@@ -47,6 +47,9 @@ typedef struct
    * orientation. */
   double touchpad_base_distance;
   double touchpad_orientation_factor;
+
+  /* A scroll run with no end event is over after this much quiet, ms (EbbOverscroll). */
+  double scroll_pause_ms;
 } EbbPreset;
 
 /* The thresholds of a scroll view: a fling, its flywheel, the velocity estimate and the press

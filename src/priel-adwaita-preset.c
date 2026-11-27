@@ -42,6 +42,8 @@ priel_adwaita_preset (bool       vertical,
     .velocity_idle_gap_ms = 150,
     .touchpad_base_distance = vertical ? 300 : 400,
     .touchpad_orientation_factor = 1.2,
+    /* adw-carousel.c SCROLL_TIMEOUT_DURATION: the pause that ends a wheel gesture. */
+    .scroll_pause_ms = 150,
   };
 }
 

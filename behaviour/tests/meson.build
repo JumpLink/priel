@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Pascal Garber
 # SPDX-License-Identifier: MIT
 
-foreach name : [ 'spring', 'velocity', 'rubber-band', 'decision' ]
+foreach name : [ 'spring', 'velocity', 'rubber-band', 'decision', 'overscroll' ]
   exe = executable('test-ebb-' + name,
     name + '.c',
     dependencies: [ ebb_dep, gtk_dep ],
