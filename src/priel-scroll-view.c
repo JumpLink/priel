@@ -79,6 +79,7 @@ typedef struct
   /* The displacement of the internal window along this axis, px, down and right positive. */
   double disp;
   int    over_sign;
+  double held;
 
   gboolean flinging;
   EbbFling fling;
@@ -416,6 +417,7 @@ settle_axis (PrielScrollView *self,
 {
   Axis *ax = &self->axes[a];
 
+  ax->held = 0;
   if (ax->disp == 0)
     return;
   start_spring (self, a, PRIEL_SCROLL_MOTION_SPRING_BACK, velocity * band_slope (self, a, fabs (current_overdrag (self, a))));
@@ -501,6 +503,7 @@ stop_all (PrielScrollView *self,
           gboolean         clear_disp)
 {
   for (int a = 0; a < 2; a++) {
+    self->axes[a].held = 0;
     stop_fling (self, a);
     drop_caught (self, a);
     stop_anim (self, a);
@@ -766,6 +769,7 @@ drag_begin_cb (GtkGestureDrag  *gesture,
     ebb_velocity_reset (&ax->velocity);
     ebb_velocity_add (&ax->velocity, time, 0);
     drop_caught (self, a);
+    ax->held = 0;
 
     if (catching && ax->flinging) {
       ax->caught = TRUE;
@@ -1022,8 +1026,17 @@ size_allocate (GtkWidget *widget,
 {
   PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
   GskTransform    *transform = NULL;
-  double           dx = round (self->axes[H].disp);
-  double           dy = round (self->axes[V].disp);
+  double           dx, dy;
+
+  /* A held overdrag is stored as the overdrag, so it follows a size the test seam did not know yet. */
+  for (int a = 0; a < 2; a++) {
+    Axis *ax = &self->axes[a];
+
+    if (ax->held != 0)
+      ax->disp = -direction (self, a) * (ax->held < 0 ? -1 : 1) * band (self, a, fabs (ax->held));
+  }
+  dx = round (self->axes[H].disp);
+  dy = round (self->axes[V].disp);
 
   if (dx != 0 || dy != 0)
     transform = gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (dx, dy));
@@ -1676,6 +1689,7 @@ priel_scroll_view_hold_overdrag (PrielScrollView *self,
 
   stop_fling (self, orientation);
   stop_anim (self, orientation);
+  ax->held = overdrag;
   if (overdrag != 0)
     write_value (self, orientation, overdrag < 0 ? value_low (ax) : value_high (ax));
   set_overdrag (self, orientation, overdrag);

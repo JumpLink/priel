@@ -179,6 +179,26 @@ foreach state : [ 'rest', 'uncovering', 'uncovering-boxed', 'pulling', 'armed', 
   endforeach
 endforeach
 
+# PrielScrollView in every state against its stock-widget reference (plan P33,
+# docs/design/scroll-view.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh.
+scroll_view_reftest = executable('scroll-view-reftest',
+  'scroll-view-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+scroll_view_dir = meson.current_source_dir() / 'reftests' / 'scroll-view'
+foreach state : [ 'rest', 'scrolled', 'end', 'displaced-top', 'displaced-bottom', 'fits' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest scroll-view: ' + state + ' ' + dir, scroll_view_reftest,
+      args: [ scroll_view_dir / state + '.ui', meson.current_build_dir() / 'scroll-view-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
 # PrielRefreshView on injected touch (plan P21): the arm distance, one pixel short, the list.
 if inject.found() and find_program('python3').found()
   test('refresh view display',
