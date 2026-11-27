@@ -85,7 +85,7 @@ the same under all four.
 | C7 | drags sideways on a strip that scrolls sideways inside a vertical list or a pager page | the inner scroll view. The outer one steps out on the same event | drag threshold | the row's swipe, the pager, the back swipe. A scroll view asks whether the axis has range, never whether there is distance left (`axis_may_scroll`, `src/priel-scroll-view.c:231`) | the pager's switcher and keys |
 | C8 | swipes a row towards a side that has an enabled action | `PrielSwipeBin` | tracker threshold, at least as much sideways as up or down | the pager, the sidebar gesture, the back swipe, the row's click and long press. The scroll view stepped out at the drag threshold (`src/priel-scroll-view.c:821-825`) | the row's menu (`menu-model`), `swipe.start` and `swipe.end`, the app's shortcut |
 | C9 | swipes a row of a pushed page towards the end, the direction that pops | `AdwNavigationView`'s back swipe | tracker threshold | the row's start action, which does not open for this touch (`back_swipe_claims`, `src/priel-swipe-bin.c:355-364`). 0001 row R1 | the row's menu for the start action. Back has the Back button, Alt+Left, the Back key |
-| C10 | swipes sideways on a pager page, on a row with no action that way or off any row | `PrielViewPager` | tracker threshold | the back swipe and the sidebar gesture, for as long as the pager has a page that way | the pager's switcher and keys, which P51 point 10 guarantees |
+| C10 | swipes sideways on a pager page, on a row with no action that way or off any row | `PrielViewPager` | tracker threshold | the back swipe and the sidebar gesture, for as long as the pager has a page that way | the pager's switcher and keys, which P51 point 3 guarantees |
 | C11 | swipes towards the end on the pager's first page | the back swipe on a pushed page, the sidebar gesture from its strip on a root page, else nobody | tracker threshold | the pager, which has no page that way and steps out | as C9 and C12 |
 | C12 | swipes in from the start edge, sidebar collapsed and closed, root page | `PrielSidebarGesture` | tracker threshold, the touch started inside the gesture's swipe area | a row's start action, which does not open for a touch that starts there. 0001 row R2 | the sidebar's toggle button and the app's key for it. The row's menu for the start action |
 | C13 | swipes in from the start edge, same tree, pushed page | the back swipe. It is the deeper tracker | tracker threshold | the sidebar gesture, the row's start action (0001 row R1) | the sidebar's toggle button |
@@ -217,8 +217,9 @@ reaches the page change on a row **only where the row has no action on that side
 edge strip, no longer distance and no velocity.
 
 Against the trackers above it, the pager claims for as long as it has a page that way. On its
-first or last page it steps out in that direction and does not overshoot while a tracker above it
-can act, so a back swipe works from the pager's first page (C11).
+first or last page it has nothing to do in the outward direction, so it steps out and does not
+overshoot there. A back swipe therefore works from the pager's first page (C11). The answer does
+not depend on what sits above the pager, so the same pager behaves the same in every tree.
 
 **Reason.** This is what the bubble phase does unaided. The row is asked first, a side without an
 action is denied (`swipe-bin.md` M14, `/swipe-bin-motion/m14-openable`), and the pager is asked on
@@ -443,12 +444,290 @@ touches four rows here and the vectors that name them, and nothing else.
 
 ## The arbitration vectors
 
+One row per case. A build phase lifts the rows that name its widget into a display test, and P65
+builds the trees into the demo's arbitration scene.
+
+How to read the trace column. A name in code type is a file in `bench/traces/`. Anything else is
+written out and comes from `bench/gen-trace.py` (`segment` and `line`) on the 360x740 surface the
+existing traces use. "A → B, 300 ms" is one segment. "Rest 700 ms" is repeated samples at one
+point. "Tap" is a trace of one line. "Then" continues the same touch, and "second touch" starts
+the next touch id. A command that starts with `--` is an option of `bench/inject`. All rows are
+written for a left-to-right layout, and each tracker row is run a second time mirrored, with the
+x coordinates reflected and the text direction set to right-to-left.
+
+"Today" in the last column names a test that already asserts the row. A phase number names the
+phase that lifts it.
+
+### Scrolling
+
+| # | Row | The tree under the finger | Trace | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V1 | C6 | `PrielScrollView` › list › `PrielSwipeBin` row | `vertical-scroll` | the scroll view | the row has not moved and is not activated | today, `/scroll-view/drag-scrolls`, `/swipe-bin/vertical-drag-scrolls` |
+| V2 | C8 | the same, root page | `slow-drag` | the row | the list has not scrolled | today, `/swipe-bin/slow-drag-past-arm-commits`, `/scroll-view/sideways-is-not-the-views` |
+| V3 | C8 | the same, list scrolled | `diagonal` | the row | the scroll view stepped out at the drag threshold | P65 |
+| V4 | C6 | the same, list scrolled | (100,300) → (220,460), 400 ms | the scroll view | the row's offset is 0 for the whole touch | P65 |
+| V5 | point 1 | the same, list scrolled | (100,300) → (260,460), 400 ms, an exact tie | the scroll view | as V4 | P65 |
+| V6 | C5 | eligible `PrielRefreshView` › scroll view at the top › row | `pull-72px` | the refresh view | one request. The scroll view's displacement is 0 | today, `/refresh-view/pull-72-refreshes-once`, `/scroll-view/pull-at-top-arms-the-refresh` |
+| V7 | C6 | the same, refresh view disabled | `pull-72px` | the scroll view | the band stretches, no request | today, `/scroll-view/pull-with-refresh-off-stretches-the-band` |
+| V8 | C6 | the same, enabled, list scrolled down | `pull-72px` | the scroll view | no request | today, `/refresh-view/scrolled-list-is-not-pulled` |
+| V9 | C5 | as V6, the row without a start action | `diagonal` | nobody | no request, gap 0 | today, `/refresh-view/diagonal-is-not-a-pull` |
+| V10 | C3 | scroll view › list | `fling-wind-up` | the scroll view, at touch-down of the second touch | the second flick adds to the first | today, `/scroll-view/wind-up-adds` |
+| V11 | C3 | scroll view › list of activatable rows | `fling`, then a second touch 150 ms after the lift, a tap at (180,400) | the scroll view | the list stops. No row is activated and none looks pressed | P65 |
+| V12 | C3 | scroll view › list of `PrielContextBin` rows | `fling`, then a second touch 150 ms after the lift, rest 700 ms at (180,400) | the scroll view | no menu opens, no haptic | P65 |
+| V13 | C3 | as V6, list scrolled a little | (180,300) → (180,500), 120 ms, then a second touch during the bounce at the top, (180,200) → (180,320), 400 ms | the scroll view | no request, gap 0 | P65 |
+| V14 | C7 | vertical scroll view › row › horizontal scroll view | `slow-drag` on the strip | the inner scroll view | the outer one has not scrolled | P65 |
+| V15 | C7 | pager › page › horizontal scroll view at the end of its range | (300,400) → (60,400), 600 ms | the inner scroll view | its band stretches. The pager has not moved | P52 |
+| V16 | C6 | vertical scroll view › vertical scroll view | `vertical-scroll` on the inner one | the outer scroll view | finding 8 | P65 |
+| V17 | C4 | scroll view with `overlay-scrolling` off | `--drag 354 300 354 500` | the scrollbar | the list scrolls although `allow-mouse-drag` is off | P65 |
+
+### Trackers
+
+| # | Row | The tree under the finger | Trace | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V18 | C8 | root page › list › row without a start action | `slow-drag` | nobody | nothing moves | today, `/swipe-bin/side-without-action-moves-nothing`, `/swipe-bin-motion/m14-openable` |
+| V19 | C9, R1 | pushed page › list › row with a start action | `slow-drag` | the back swipe | the row's offset is 0. The page pops | today for the tracker, `/tracker-display/disabled-direction-pops`. P65 for the widget |
+| V20 | C8 | the same, row with an end action | (300,400) → (60,400), 600 ms | the row | the page has not moved | P65 |
+| V21 | C10 | pager on its second page › list › row without a start action | `slow-drag` | the pager | the row's offset is 0 | P52 |
+| V22 | C8 | root page › pager on its second page › row with a start action | `slow-drag` | the row | the pager has not moved | P52 |
+| V23 | C10, R4 | pushed page › pager on its second page › row with a start action | `slow-drag` | the pager | the row and the navigation view have not moved | P52 |
+| V24 | C11 | pushed page › pager on its first page, off any row | `slow-drag` | the back swipe | the pager has not moved | P52 |
+| V25 | C11 | root page without a sidebar › pager on its first page | `slow-drag` | nobody | the pager does not overshoot | P52 |
+| V26 | C12, R2 | root page, sidebar collapsed and closed › row with a start action | (10,400) → (210,400), 300 ms | the sidebar gesture | the row's offset is 0 | P60 |
+| V27 | C8 | the same | `slow-drag`, which starts outside the swipe area | the row | the sidebar stays closed | P60 |
+| V28 | C13, R1 | pushed page, sidebar collapsed and closed › row with a start action | (10,400) → (210,400), 300 ms | the back swipe | the sidebar stays closed | P60 |
+| V29 | C14 | sidebar open over the content | (250,400) → (40,400), 300 ms | the sidebar gesture | the sidebar closes | P60 |
+| V30 | C14 | the same | tap at (340,400) | `AdwOverlaySplitView`'s click | the sidebar closes. The row under the dim layer is not activated | P60 |
+| V31 | R3 | root page without a sidebar › row with a start action | (10,400) → (210,400), 300 ms | the row | on the headless compositor, which has no system strip | P65 |
+| V32 | C8 | row, the finger rests in mid-swipe | `hesitation` | the row, from its first claim | no menu opens during the rest | P65 |
+
+### Long press
+
+| # | Row | The tree under the finger | Trace | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V33 | C16 | scroll view › `PrielContextBin` › activatable row | rest 700 ms at (180,400), lift | the context bin | the menu is open. The row is not activated. One `long-press` | today, `/context-bin/release-activates-nothing` |
+| V34 | C16 | the same | (180,400) → (184,404), 700 ms | the context bin | movement inside the drag threshold does not cancel | P65 |
+| V35 | C6 | the same | rest 300 ms at (180,500), then → (180,300), 400 ms | the scroll view | no menu, no haptic | today, `/context-bin/scroll-opens-nothing` |
+| V36 | C16 | scroll view › context bin › `PrielSwipeBin` row | rest 700 ms at (60,400), then → (300,400), 600 ms | the context bin | the row's offset is 0. The list has not scrolled | P65 |
+| V37 | C15 | context bin › row › control with `EbbLongPress` | rest 700 ms on the control | `EbbLongPress` | no menu. One `long-press`, not two. The control's click does not fire | P61 |
+| V38 | C16 | the same | rest 700 ms on the row beside the control | the context bin | the control's second action has not fired | P61 |
+| V39 | C17 | selection list, rows without a context bin | rest 700 ms at (180,400), lift | the selection gesture | the mode is on with that row selected. One `long-press`, no `selection` | P54 |
+| V40 | C18 | the same | rest 700 ms at (180,300), then → (180,500), 600 ms | the selection gesture | the list has not scrolled. Every row passed is selected, one `selection` each | P54 |
+| V41 | C19 | the same, mode already on | `vertical-scroll` | the scroll view | the selection has not changed | P54 |
+| V42 | C16 | selection list, rows inside a context bin | rest 700 ms at (180,400), lift | the context bin | the menu is open. The mode is off | P54 |
+
+### Text, header and viewer
+
+| # | Row | The tree under the finger | Trace | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V43 | C20 | scroll view › bubble with a selectable label under `EbbTextGuard` | `vertical-scroll`, starting on the text | the scroll view | no selection | P62 |
+| V44 | C20 | the same, the bubble inside a context bin | rest 700 ms on the text | the context bin | the menu offers "Select all" and "Copy" | P62 |
+| V45 | C20 | the same | two taps on one word, 150 ms apart | nobody | no selection | P62 |
+| V46 | C20 | the same | `--drag 100 400 250 400` | the label | the text between is selected, as without a guard | P62 |
+| V47 | C21 | scroll view › list with a pinned header, scrolled | (180,100) → (180,400), 400 ms, starting on the header | the scroll view | the list scrolls. No request | P56 |
+| V48 | C21 | eligible refresh view › the same, at the top | `pull-72px`, shifted to start on the header | the refresh view | the header's distance to the first row stays 0 | P56 |
+| V49 | C21 | as V47 | tap on the header | nobody, or the header's own control | the row under the header is not activated | P56 |
+| V50 | C22 | `PrielMediaViewer`, fit size, a next picture exists | (300,400) → (60,400), 600 ms | paging | the picture has not moved down | P58 |
+| V51 | C23 | the same | (180,300) → (180,540), 400 ms | dismiss | the picture has not moved sideways | P58 |
+| V52 | point 1 | the same | `vertical-scroll` | nobody | nothing moves | P58 |
+| V53 | point 1 | the same | (100,300) → (260,460), 400 ms, an exact tie | dismiss | | P58 |
+| V54 | C24 | the same, zoomed in | `slow-drag` | the pan | the page has not changed | P58 |
+| V55 | C25 | the same, fit size | two touches at (140,400) and (220,400), moved apart to (80,400) and (280,400), 300 ms | the pinch | no paging, no dismiss | P58 |
+
+### Cancel and haptics
+
+The bench cannot inject a cancel (finding 3). These rows reach one from inside the app, which is
+the same handler.
+
+| # | Row | The tree under the finger | Trace | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V56 | point 7, loser | as V6, the pull starts on an activatable row | `pull-72px` | the refresh view | from the claim on, the row does not look pressed, and it is not activated at the lift | P65 |
+| V57 | point 7, owner | scroll view › `PrielSwipeBin` row | (60,400) → (200,400), 300 ms, then rest 1000 ms. The test makes the row insensitive at 600 ms | the row, until the cancel | the row returns to offset 0 on M12. No commit, no haptic | today, `/swipe-bin-motion/m12-cancel` |
+| V58 | point 7, owner | as V7 | (180,200) → (180,300), 300 ms, then rest 1000 ms. The test makes the scroll view insensitive at 600 ms | the scroll view, until the cancel | the band returns on M4, no fling | P65 |
+| V59 | point 7, owner | as V6 | the trace of V58, with the refresh view made insensitive | the refresh view, until the cancel | the gap returns to 0 on M15. No request | today, `/refresh-view-motion/m15-cancel` |
+| V60 | point 8 | as V6, on a `PrielSwipeBin` row | `pull-72px` | the refresh view | one `armed` and one `commit`, both the refresh view's. None from the row | P65 |
+| V61 | point 8 | scroll view › `PrielSwipeBin` row | (60,400) → (260,400), 400 ms, then → (100,400), 300 ms, then → (260,400), 300 ms | the row | one `armed` for the touch | P65 |
+
+### Pointer and keys
+
+| # | Row | The tree under the pointer | Input | Owner | Also assert | Checked |
+|---|---|---|---|---|---|---|
+| V62 | point 6 | pager › scroll view, scrolled to the top › `PrielSwipeBin` row | `--scroll 180 400` | the scroll view | the list scrolls. No page change, no row offset | P63 |
+| V63 | point 6 | scroll view › list | `fling`, then `--scroll 180 400` | the scroll view | the fling stops with the first step | P65 |
+| V64 | point 6 | scroll view › `PrielSwipeBin` row, `allow-mouse-drag` off everywhere | `--drag 60 400 300 400` | nobody | nothing moves | today, `/mouse-drag/property` |
+| V65 | point 6 | the same, `allow-mouse-drag` on for the row only | `--drag 60 400 300 400` | the row | as V2, without a haptic | today, `/mouse-drag/property` |
+| V66 | point 6 | the same | `--drag 180 600 180 300` | nobody | the list has not scrolled, because the scroll view's own property is off | P65 |
+| V67 | point 6 | as V6, `allow-mouse-drag` on for the refresh view | `--drag 180 200 180 300` | the refresh view | one request, no haptic | P63 |
+| V68 | C16 | as V33 | `--click 273 180 400` | the context bin | the menu opens on the press | today, `/context-bin/inputs` |
+| V69 | C9 | pushed page, a context menu open | `--keys 0xffe9+0xff51`, which is Alt+Left | the context bin | the menu closes and the page stays. A second chord pops the page | today, `/context-bin/back/alt-left` |
+
 ## Accessibility
+
+The last column of the claimant table names the other path for each row. This table says where
+that path comes from, because a path the app may forget is not a path.
+
+| Gesture | Its other path | Exists by construction |
+|---|---|---|
+| scrolling | keys, the scrollbar, the wheel | yes, stock |
+| pull to refresh | the app's refresh action | no. `refresh-view.md` § "Accessibility" requires it of the app |
+| row swipe | `menu-model`, `swipe.start` and `swipe.end` | the two accessible actions yes, the menu when the app sets it (`swipe-bin.md` § "Accessibility") |
+| paging | the switcher and the keys | P51 point 3 requires both |
+| back swipe | the Back button, Alt+Left, the Back key | yes, stock |
+| sidebar swipe | a toggle button | no, defect D4 |
+| context menu | secondary click, the Menu key, Shift+F10, `menu.popup` | yes (`context-bin.md` § "Input") |
+| entering selection mode | a header-bar button | P53 owes it |
+| the extending drag | a tap per row, Shift+click, Shift+arrow | P53 owes them |
+| the second action of `EbbLongPress` | a menu item or a key | no, defect D1 |
+| selecting text by touch | "Select all" and "Copy" in a menu | no, defect D2 |
+| the viewer's paging and dismiss | buttons, arrow keys, Escape, Back | P57 point 11 requires a key for each |
+| the viewer's pinch | a double tap, keys | by key yes (P57), by pointer no, defect D3 |
+
+Defects, each with the phase that owes the fix.
+
+| # | Defect | Owed by |
+|---|---|---|
+| D1 | `EbbLongPress` is a behaviour and cannot add a menu item. An app can ship a second action that nothing but a resting finger reaches. The helper must fire something a menu item and a key can fire as well, and its documentation must say that the app owes both | P61 |
+| D2 | Under the guard a touch cannot select part of a text, and a selectable `GtkLabel` opens no menu on a long press by itself. Without a `PrielContextBin` around the bubble a touch cannot copy at all. The guard's documentation must require the bin with "Select all" and "Copy", and the demo must show it | P62 |
+| D3 | A pointer has no pinch. P57 names keys for zooming and no pointer path. It needs visible zoom buttons or Ctrl with the wheel, whichever libadwaita's own viewers use | P57 |
+| D4 | `AdwOverlaySplitView` brings no toggle button. On VibeOS a quick swipe from the edge is the system's (C1), so the button is the only quick path there. The gesture's documentation must require it | P59 |
+
+A screen reader user reaches every owner's action through the paths above. No rule in this file
+depends on seeing the content move.
 
 ## What this document is not
 
+- **No look.** It draws nothing and names no colour, radius or duration.
+- **No value.** Every distance and time is a setting or a number in a widget's own spec. Where
+  this file needs one, it cites the place. The numbers in the vector table are trace coordinates
+  and belong to the bench.
+- **No API.** It adds no property, signal or function. Where a rule needs a widget to know
+  something, the widget finds it out the way `back_swipe_claims` does, from the tree.
+- **No spec for the widgets P51 to P63 write.** It says who gets the touch. What the owner then
+  shows is that widget's spec.
+- **No change to decision 0001.** "The 0001 clause" says what follows from each of its rules. P16
+  decides between them.
+- **No rule for a second finger on a widget that already owns a touch.** Each spec has its own
+  rows for that (`swipe-bin.md` M10 and M11, `refresh-view.md` M12 and M13). The one case with two
+  fingers that this file rules is the pinch (C25).
+- **No rule for drag and drop.** No Priel widget starts a drag today. The first one that does
+  brings its row to this file.
+
 ## Follow-ups for other phases
+
+| Phase | What it takes from here |
+|---|---|
+| P16, P66 | "The 0001 clause". A change of rule touches R1 to R4 and the vectors that name them. The device review runs C1 and C2, which no bench trace reaches |
+| P51, P52 | The pager is a tracker in the bubble phase. It can act only in a direction that has a page and does not overshoot at its ends (point 2). It never revises a claim (point 1). The documentation says that a row with actions on both sides cannot be paged by a drag on it. The wheel pages only behind a property (point 6). Vectors V15, V21 to V25 |
+| P53, P54 | The selection gesture is the outermost member of the long-press family (point 3). The extending drag needs no arbitration of its own, because the touch is already owned (C18). Haptics as point 8. The documentation shows the "Select" menu item for rows inside a context bin. Vectors V39 to V42 |
+| P55, P56 | The header is a descendant of the scroll view and travels with the pane (point 4, finding 6). Vectors V47 to V49 |
+| P57, P58 | Paging and dismiss are two trackers on one diagonal, the dismiss only downward. A zoomed picture belongs to the scrolling family. The pinch claims when the second finger lands before any claim. Defect D3. Vectors V50 to V55 |
+| P59, P60 | Finding 4 changes the brief's premise. No platform detection and no strip of its own (point 5). The row's automatic check learns the sidebar gesture (R2, finding 7), in `src/priel-swipe-bin.c` with a test and one sentence in `swipe-bin.md`. Defect D4. Vectors V26 to V30 |
+| P61 | The order of the three long presses and the one haptic (points 3 and 8). Defect D1. Vectors V37 and V38 |
+| P62 | The guard never claims. A touch selects through the menu, not by a long press and not by a double tap. Pointer and keys stay as stock. Defect D2. Vectors V43 to V46 |
+| P63 | The scroll that may arm a refresh (point 6) and the pointer map. It measures the carousel's pause into `adwaita-vocabulary.md` and cites it. It extends `bench/inject` by the inputs of finding 3. Vectors V62 and V67 |
+| P64, P65 | The vector table is the arbitration scene's list of cases. The trees it needs are in its third column |
 
 ## Findings
 
+1. **Stock `GtkScrolledWindow` draws the sideways boundary elsewhere.** A view that scrolls on one
+   axis steps out only when the travel across is more than twice the travel along
+   (`gtkgesturepan.c:142`, `:191`). In between it claims at the drag threshold
+   (`gtkscrolledwindow.c:991-997`). On a stock list a row swipe therefore needs a flatter drag
+   than on `PrielScrollView`, and V3 ends with the scroll view as owner. A view that scrolls both
+   ways has no pan gesture and claims every drag. The rule of this file holds on both, since each
+   gesture decides by its own test. Point 1's diagonal is what Priel's gestures do, checkable
+   today at `src/priel-scroll-view.c:816-825`. Nothing in `scroll-view.md` needs to change.
+2. **Stock `GtkScrolledWindow` stops a fling at touch-down without claiming.**
+   `scrolled_window_drag_begin_cb` cancels the deceleration and leaves the touch pending
+   (`gtkscrolledwindow.c:939-957`). The list stops, and the same touch can still activate the row
+   or open its menu. C3, V11 and V12 hold on `PrielScrollView` only
+   (`src/priel-scroll-view.c:784-790`). On a stock list the rest of the procedure applies
+   unchanged from step 2.
+3. **`bench/inject` cannot produce four inputs this file rules.** Each is listed with what waits
+   for it. None of them is a row of the vector table.
+
+   | Missing input | What waits for it | Until then |
+   |---|---|---|
+   | a touch cancel from the compositor | C1 and C2, and the system cancel of point 7 | V57 to V59 reach the same handlers from inside the app. The device review in P66 runs the real one |
+   | an upward wheel step. `--scroll` sends three steps down | the wheel that arms a refresh (point 6) | P63 adds a direction to `--scroll` |
+   | a smooth two-finger scroll outside `--self-test` | every touchpad row of the pointer map | P63 adds it as an option |
+   | a drag with another button than the primary | the middle-button row of the pointer map | P63 adds a button to `--drag` |
+4. **libadwaita already has the sidebar gesture.** `AdwOverlaySplitView` has
+   `enable-show-gesture` and `enable-hide-gesture`, both on by default, since 1.4. The P59 brief
+   assumes that no gesture exists. P59 measures the stock gesture first and specifies only what it
+   lacks.
+5. **VibeOS gives an app nothing to detect it by.** Its session reports
+   `XDG_CURRENT_DESKTOP=GNOME`, and no D-Bus name of its own was found. Point 5 is written so that
+   no detection is needed. VibeOS's own Files app shows the cost of the other way. Its drawer
+   listens on a strip that lies wholly inside the system's (VibeOS, `apps/files/src/fm-drawer.c`),
+   so a quick swipe never reaches it.
+6. **A pinned header outside the scrolled window breaks the pull.** The refresh view decides "at
+   the top" by walking from the picked widget up to itself and asking every `GtkScrolledWindow` on
+   the way (`src/priel-refresh-view.c:218-233`). A header laid over the scroll view as a sibling
+   is picked first, and the walk passes no scrolled window. A pull that starts on the header of a
+   scrolled list would then arm a refresh, and a drag on it would not scroll. Point 4 therefore
+   requires the header to be a descendant. Checkable from P56 on, with V47.
+7. **The row's automatic check knows one navigation gesture.** `back_swipe_claims` asks the
+   navigation view and nothing else (`src/priel-swipe-bin.c:355-364`). Row R2 needs it to ask the
+   sidebar gesture as well. Until P60 does that, a row with a start action claims an edge swipe on
+   a root page, which is what rule 1 explicit and rule 3 give.
+8. **Two scroll views on one axis leave the inner one without touch.** `scroll-view.md` rules that
+   the outer one claims, and a scroll view asks whether the axis has range, not whether distance
+   is left. The inner view never scrolls by touch while the outer one has range. Stock GTK does
+   the same. This file does not change the rule. An app must not nest two scroll views on one
+   axis, and the `PrielScrollView` documentation should say so.
+9. **Decision 0001's "Notes per rule" are four empty headings.** The thumb test moved to P16, and
+   its notes are what R1 to R4 will be checked against.
+10. **The system strip and rule 2's strip are almost the same strip.** The compositor's is 90
+    device pixels wide (`EDGE_W`, VibeOS `extension/back.js`), 30 px at the 6T's scale, and rule
+    2's is the swipe border.
+    Under rule 2 on VibeOS the leading strip would belong to the system nearly everywhere, so
+    rules 1 and 2 differ on that device only for a finger that rests first.
+
 ## Decisions for sign-off
+
+The rulings of this file, for Pascal to confirm or change. The first eleven follow from the code
+and the specs as they are. The last five are choices, each with the recommendation this file was
+written under.
+
+1. One touch has one owner, the first gesture that claims it. A gesture claims only what it can
+   act on, and it decides once.
+2. Kind ranks before depth. The order is the system strip, a claim at touch-down, the refresh
+   view, the scroll views from the outside in, the trackers from the inside out, the long-press
+   family from the inside out, the click.
+3. The axis lock is the diagonal at the gesture's own threshold, a tie is vertical, and no claim
+   is revised when the finger turns.
+4. The pinned header travels with the refresh gap and with the displaced pane, scrolls and pulls
+   like the list under it, and never lets a touch through to a hidden row.
+5. `PrielSidebarGesture` behaves the same on every platform and detects none. On VibeOS the quick
+   edge swipe is the system's back, and a rested finger opens the sidebar.
+6. A scroll arms a refresh only if the list was at its top when the scroll began. The kinetic tail
+   never arms.
+7. A gesture that never claimed shows nothing when it loses. An owner that is cancelled returns
+   its content on its own cancel row, with velocity 0, and commits nothing.
+8. Only the owner fires a haptic, at most one per threshold crossing per touch.
+9. A pointer takes part only where a widget's property turns it on. The wheel never swipes, pages
+   only behind a property, and a middle-button drag does nothing.
+10. `scroll-view.md` stays as it is. `swipe-bin.md` gains one sentence in P60 (decision 12).
+11. Defects D1 to D4 go to P61, P62, P57 and P59.
+12. **The pager against a row.** The row wins wherever it has an action on that side, and the
+    pager gets every other sideways drag. Recommended, because it needs no new value and matches
+    what the bubble phase does. The alternative is an app-set switch that lets the pager win on
+    rows, which is a new property and belongs to P51 if Pascal wants it.
+13. **The three long presses.** Innermost first, so the menu outranks selection mode on a row
+    that has both, and the menu carries a "Select" item. Recommended, because it is GNOME's
+    reading and a wrong menu costs one tap. The alternative is Android's reading, selection
+    first, which leaves the menu without a touch path.
+14. **Text under the guard** is selected through "Select all" and "Copy" in the row's menu, not
+    by a long press and not by a double tap. Recommended, because the long press is taken
+    (decision 13) and a selectable label claims a touch on the press, which is the fault the
+    guard exists to remove. The cost is that a touch cannot select part of a text.
+15. **Row R2.** Under rule 1 automatic the row also yields its start side to the sidebar gesture,
+    for a touch that starts inside the gesture's swipe area. Recommended, because rule 1 says that
+    navigation outranks row actions and the sidebar is navigation. The alternative leaves the edge
+    swipe to the row and opens the sidebar only off rows with a start action.
+16. **The pager's ends.** The pager does not overshoot at its first and last page. Recommended,
+    because an overshoot would claim a drag that the back swipe can act on, and an overshoot that
+    depended on the tree above would make one pager behave in two ways. The alternative, as
+    `AdwCarousel` does, costs the back swipe on a pager's first page.
+
+Signed off:

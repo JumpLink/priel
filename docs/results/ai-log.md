@@ -27,3 +27,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P22 | `paid-sonnet` | 0, five review notes from Pascal during the phase (icons missing uninstalled, store built from the wrong switch so presets 0 and 1 showed 12 rows, mouse drag cannot scroll the list, start with every feature on, swiping-back has no seam) | none yet |
 | P32 | `paid-opus` with Fable | 0 | none yet |
 | P33 | `paid-sonnet` | 0 | none yet |
+| P50 | `paid-opus` with Fable | 0 | none yet |
