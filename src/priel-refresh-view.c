@@ -246,13 +246,17 @@ at_top (PrielRefreshView *self,
 {
   GtkWidget *w = gtk_widget_pick (GTK_WIDGET (self), x, y, GTK_PICK_DEFAULT);
 
+  /* A GtkScrollable covers the scrollers that are not a GtkScrolledWindow (PrielScrollView,
+   * libspongy's view, an app's own): each scrolls its child through the child's adjustment. */
   for (; w && w != GTK_WIDGET (self); w = gtk_widget_get_parent (w)) {
-    if (GTK_IS_SCROLLED_WINDOW (w)) {
-      GtkAdjustment *adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (w));
+    GtkAdjustment *adj = NULL;
 
-      if (gtk_adjustment_get_value (adj) > gtk_adjustment_get_lower (adj))
-        return FALSE;
-    }
+    if (GTK_IS_SCROLLED_WINDOW (w))
+      adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (w));
+    else if (GTK_IS_SCROLLABLE (w))
+      adj = gtk_scrollable_get_vadjustment (GTK_SCROLLABLE (w));
+    if (adj && gtk_adjustment_get_value (adj) > gtk_adjustment_get_lower (adj))
+      return FALSE;
   }
   return TRUE;
 }

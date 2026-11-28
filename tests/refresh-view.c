@@ -155,6 +155,109 @@ test_scrolled_list_is_not_pulled (void)
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
+/* The least a scroller that is not a GtkScrolledWindow does, as libspongy's view does: it gives
+ * its GtkScrollable child its own size and leaves the scrolling to the child's adjustment. */
+#define TEST_TYPE_SCROLLER (test_scroller_get_type ())
+G_DECLARE_FINAL_TYPE (TestScroller, test_scroller, TEST, SCROLLER, GtkWidget)
+
+struct _TestScroller
+{
+  GtkWidget parent_instance;
+};
+
+G_DEFINE_FINAL_TYPE (TestScroller, test_scroller, GTK_TYPE_WIDGET)
+
+static void
+test_scroller_measure (GtkWidget *widget          G_GNUC_UNUSED,
+                       GtkOrientation orientation G_GNUC_UNUSED,
+                       int for_size               G_GNUC_UNUSED,
+                       int                       *minimum,
+                       int                       *natural,
+                       int                       *minimum_baseline,
+                       int                       *natural_baseline)
+{
+  *minimum = *natural = 0;
+  *minimum_baseline = *natural_baseline = -1;
+}
+
+static void
+test_scroller_size_allocate (GtkWidget *widget,
+                             int        width,
+                             int        height,
+                             int        baseline)
+{
+  gtk_widget_allocate (gtk_widget_get_first_child (widget), width, height, baseline, NULL);
+}
+
+static void
+test_scroller_dispose (GObject *object)
+{
+  GtkWidget *child;
+
+  while ((child = gtk_widget_get_first_child (GTK_WIDGET (object))))
+    gtk_widget_unparent (child);
+  G_OBJECT_CLASS (test_scroller_parent_class)->dispose (object);
+}
+
+static void
+test_scroller_class_init (TestScrollerClass *klass)
+{
+  G_OBJECT_CLASS (klass)->dispose = test_scroller_dispose;
+  GTK_WIDGET_CLASS (klass)->measure = test_scroller_measure;
+  GTK_WIDGET_CLASS (klass)->size_allocate = test_scroller_size_allocate;
+}
+
+static void
+test_scroller_init (TestScroller *self)
+{
+  gtk_widget_set_vexpand (GTK_WIDGET (self), TRUE);
+}
+
+static void
+setup_row_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+              GtkListItem                      *item,
+              gpointer data                     G_GNUC_UNUSED)
+{
+  GtkWidget *label = gtk_label_new ("Row");
+
+  gtk_widget_set_size_request (label, -1, 48);
+  gtk_list_item_set_child (item, label);
+}
+
+/* A scroller that is not a GtkScrolledWindow (PrielScrollView, libspongy's view) scrolls a
+ * GtkScrollable child through its adjustment. Scrolled away from the top, a drag downwards is the
+ * list's, never a pull: on the 6T, with libspongy, every drag back up refreshed. */
+static void
+test_foreign_scroller_below_top_is_not_pulled (void)
+{
+  Fixture             f;
+  const char *const   strings[] = { NULL };
+  GtkStringList      *model = gtk_string_list_new (strings);
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GtkWidget          *scroller = g_object_new (TEST_TYPE_SCROLLER, NULL);
+  GtkWidget          *list;
+  GtkAdjustment      *adj = gtk_adjustment_new (0, 0, 0, 0, 0, 0);
+
+  for (int i = 0; i < 200; i++)
+    gtk_string_list_append (model, "Row");
+  g_signal_connect (factory, "setup", G_CALLBACK (setup_row_cb), NULL);
+  list = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (G_LIST_MODEL (model))), factory);
+  gtk_scrollable_set_vadjustment (GTK_SCROLLABLE (list), adj);
+  gtk_widget_set_parent (list, scroller);
+
+  fixture_init (&f);
+  priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (f.view), scroller);
+  spin (200);
+  gtk_adjustment_set_value (adj, 300);
+  spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (adj), ==, 300);
+  inject ("pull-144px");
+  settle (&f);
+  g_assert_cmpuint (f.requests, ==, 0);
+  g_assert_cmpint (priel_refresh_view_get_gap (PRIEL_REFRESH_VIEW (f.view)), ==, 0);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
 static void
 test_drag_up_scrolls (void)
 {
@@ -206,6 +309,7 @@ main (int   argc,
   g_test_add_func ("/refresh-view/pull-143-does-not", test_pull_143_does_not);
   g_test_add_func ("/refresh-view/release-early-does-not", test_release_early_does_not);
   g_test_add_func ("/refresh-view/scrolled-list-is-not-pulled", test_scrolled_list_is_not_pulled);
+  g_test_add_func ("/refresh-view/foreign-scroller-below-top-is-not-pulled", test_foreign_scroller_below_top_is_not_pulled);
   g_test_add_func ("/refresh-view/drag-up-scrolls", test_drag_up_scrolls);
   g_test_add_func ("/refresh-view/diagonal-is-not-a-pull", test_diagonal_is_not_a_pull);
   g_test_add_func ("/refresh-view/disabled-view-ignores-the-pull", test_disabled_view_ignores_the_pull);
