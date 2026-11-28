@@ -11,6 +11,10 @@
 #include <stdio.h>
 #include <priel.h>
 
+#include "priel-probe.h"
+#include "priel-scroll-view-private.h"
+#include "spongy-gtk.h"
+
 typedef struct
 {
   int      scene;
@@ -23,9 +27,11 @@ typedef struct
   gboolean reduced_motion;
   gboolean no_animations;
   gboolean scroll_view;
+  char    *engine;
+  gboolean self_test;
 } Options;
 
-static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE };
+static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE };
 
 static const GOptionEntry entries[] = {
   { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with preset <n> (0 to 6)"), "n" },
@@ -34,7 +40,9 @@ static const GOptionEntry entries[] = {
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
   { "reduced-motion", 0, 0, G_OPTION_ARG_NONE, &options.reduced_motion, N_ ("Ask for reduced motion"), NULL },
   { "no-animations", 0, 0, G_OPTION_ARG_NONE, &options.no_animations, N_ ("Switch animations off"), NULL },
-  { "scroll-view", 0, 0, G_OPTION_ARG_NONE, &options.scroll_view, N_ ("Put the list in a scroll view, whatever the preset"), NULL },
+  { "scroll-view", 0, 0, G_OPTION_ARG_NONE, &options.scroll_view, N_ ("Same as --engine=priel"), NULL },
+  { "engine", 0, 0, G_OPTION_ARG_STRING, &options.engine, N_ ("Scroll the list with <name>: priel, spongy or gtk, whatever the preset"), "name" },
+  { "self-test", 0, 0, G_OPTION_ARG_NONE, &options.self_test, N_ ("Check the engine, a touch scroll and the switch between engines, then quit"), NULL },
   { "size", 0, 0, G_OPTION_ARG_STRING, &options.size, N_ ("Default window size <w>x<h>"), "w>x<h" },
   { "probe", 0, 0, G_OPTION_ARG_FILENAME, &options.probe, N_ ("Record per-frame measurements to <file>"), "file" },
   { "replay", 0, 0, G_OPTION_ARG_FILENAME, &options.replay, N_ ("Replay touch <trace>, then quit"), "trace" },
@@ -136,12 +144,128 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
                          GVariantDict *dict G_GNUC_UNUSED,
                          gpointer data      G_GNUC_UNUSED)
 {
+  PrielDemoEngine engine;
+
+  if (options.engine && !priel_demo_engine_from_name (options.engine, &engine)) {
+    g_printerr ("priel-demo: unknown engine '%s' (priel, spongy or gtk)\n", options.engine);
+    return 1;
+  }
   if (!priel_demo_state_possible (options.scene, options.state)) {
     g_printerr ("priel-demo: unknown scene or state\n");
     return 1;
   }
 
   return -1;
+}
+
+/* ---- self-test ---- */
+
+static int self_test_failures;
+
+static void
+check (gboolean    ok,
+       const char *what,
+       const char *engine)
+{
+  g_print ("%s: %s (%s)\n", ok ? "ok" : "FAIL", what, engine);
+  if (!ok)
+    self_test_failures++;
+}
+
+static void
+spin (int ms)
+{
+  gint64 end = g_get_monotonic_time () + (gint64) ms * 1000;
+
+  while (g_get_monotonic_time () < end)
+    g_main_context_iteration (NULL, FALSE);
+}
+
+static gboolean
+scroller_is (GtkWidget      *scroller,
+             PrielDemoEngine engine)
+{
+  switch (engine) {
+  case PRIEL_DEMO_ENGINE_PRIEL:
+    return PRIEL_IS_SCROLL_VIEW (scroller);
+  case PRIEL_DEMO_ENGINE_SPONGY:
+    return SPONGY_IS_SCROLL_VIEW (scroller);
+  default:
+    return GTK_IS_SCROLLED_WINDOW (scroller);
+  }
+}
+
+static void
+replay_done_cb (gpointer data)
+{
+  *(gboolean *) data = TRUE;
+}
+
+/* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
+ * options asked for goes first, then the others by the switch the preferences use. */
+static void
+run_self_test (PrielDemoWindow *window)
+{
+  g_autofree char  *trace = g_build_filename (TRACE_DIR, "vertical-scroll.trace", NULL);
+  PrielDemoSwitches sw;
+  PrielDemoEngine   first;
+
+  for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (window)) && gtk_widget_get_width (GTK_WIDGET (window)) > 0); i++)
+    spin (10);
+  spin (500);
+
+  priel_demo_window_get_switches (window, &sw);
+  first = priel_demo_switches_get_engine (&sw);
+  sw.long_list = TRUE;
+  priel_demo_window_set_switches (window, &sw);
+  spin (300);
+
+  for (guint k = 0; k < 3; k++) {
+    PrielDemoEngine engine = (first + k) % 3;
+    const char     *name = priel_demo_engine_name (engine);
+    GtkWidget      *scroller;
+    GtkAdjustment  *adjustment;
+    gboolean        done = FALSE;
+    g_autoptr (GError) error = NULL;
+
+    priel_demo_window_get_switches (window, &sw);
+    priel_demo_switches_set_engine (&sw, engine);
+    priel_demo_window_set_switches (window, &sw);
+    spin (500);
+
+    scroller = priel_demo_window_get_scroller (window);
+    check (scroller_is (scroller, engine), "the list sits in the engine's scroller", name);
+    check (priel_demo_window_get_n_messages (window) == 1000, "the long list is in", name);
+    adjustment = priel_demo_window_get_vadjustment (window);
+    check (adjustment && gtk_adjustment_get_upper (adjustment) > gtk_adjustment_get_page_size (adjustment),
+           "the list is taller than the view", name);
+    gtk_adjustment_set_value (adjustment, 0);
+    spin (200);
+
+    if (!priel_probe_replay (trace, replay_done_cb, &done, &error)) {
+      check (FALSE, error->message, name);
+      continue;
+    }
+    for (int i = 0; i < 2000 && !done; i++)
+      spin (10);
+    spin (1500);
+    check (done, "the injected finger finished", name);
+    check (gtk_adjustment_get_value (adjustment) > 100, "a finger drag scrolled the list", name);
+  }
+
+  priel_demo_window_show_preferences (window);
+  spin (500);
+  check (TRUE, "preferences open", "-");
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static gboolean
+self_test_cb (gpointer data)
+{
+  run_self_test (data);
+  g_print ("%s: %d failure(s)\n", self_test_failures ? "FAIL" : "PASS", self_test_failures);
+
+  return G_SOURCE_REMOVE;
 }
 
 static void
@@ -164,11 +288,14 @@ activate_cb (GApplication *app)
     g_object_set (settings, "gtk-enable-animations", FALSE, NULL);
 
   window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
-  if (options.scroll_view) {
+  if (options.scroll_view || options.engine) {
     PrielDemoSwitches sw;
+    PrielDemoEngine   engine = PRIEL_DEMO_ENGINE_PRIEL;
 
+    if (options.engine)
+      priel_demo_engine_from_name (options.engine, &engine);
     priel_demo_window_get_switches (PRIEL_DEMO_WINDOW (window), &sw);
-    sw.scroll_view = TRUE;
+    priel_demo_switches_set_engine (&sw, engine);
     priel_demo_window_set_switches (PRIEL_DEMO_WINDOW (window), &sw);
   }
   if (options.size && sscanf (options.size, "%dx%d", &width, &height) == 2 && width > 0 && height > 0)
@@ -184,6 +311,9 @@ activate_cb (GApplication *app)
   }
   if (options.replay)
     priel_demo_window_replay (PRIEL_DEMO_WINDOW (window), options.replay);
+
+  if (options.self_test)
+    g_idle_add (self_test_cb, window);
 
   if (options.quit_after > 0)
     g_timeout_add_seconds (options.quit_after, quit_cb, app);
@@ -232,6 +362,7 @@ main (int    argc,
       char **argv)
 {
   g_autoptr (AdwApplication) app = NULL;
+  int status;
 
   textdomain ("priel");
   app = adw_application_new ("eu.jumplink.PrielDemo", G_APPLICATION_DEFAULT_FLAGS);
@@ -240,5 +371,7 @@ main (int    argc,
   g_signal_connect (app, "startup", G_CALLBACK (startup_cb), NULL);
   g_signal_connect (app, "activate", G_CALLBACK (activate_cb), NULL);
 
-  return g_application_run (G_APPLICATION (app), argc, argv);
+  status = g_application_run (G_APPLICATION (app), argc, argv);
+
+  return status ? status : (self_test_failures ? 1 : 0);
 }

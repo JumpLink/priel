@@ -36,6 +36,10 @@ void        priel_probe_set_release_func (PrielProbe           *self,
                                           PrielProbeReleaseFunc func,
                                           gpointer              user_data);
 
+/* Names what is under test (the scroll engine); it is the `engine` column of every row. */
+void priel_probe_set_label (PrielProbe *self,
+                            const char *label);
+
 void priel_probe_set_claim_func (PrielProbe         *self,
                                  PrielProbeClaimFunc func,
                                  gpointer            user_data);

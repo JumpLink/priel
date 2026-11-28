@@ -15,6 +15,7 @@
 #include <priel.h>
 
 #include "priel-scroll-view-private.h"
+#include "spongy-gtk.h"
 
 typedef struct
 {
@@ -116,7 +117,7 @@ priel_demo_preset (int                n,
     return FALSE;
 
   *switches = (PrielDemoSwitches){ presets[n].swipe, presets[n].pull, presets[n].context,
-                                   presets[n].long_list, FALSE, presets[n].scroll };
+                                   presets[n].long_list, FALSE, presets[n].scroll, FALSE };
 
   return TRUE;
 }
@@ -208,36 +209,96 @@ scroll_free (gpointer data)
   g_free (scroll);
 }
 
+PrielDemoEngine
+priel_demo_switches_get_engine (const PrielDemoSwitches *switches)
+{
+  if (switches->scroll_view)
+    return PRIEL_DEMO_ENGINE_PRIEL;
+
+  return switches->spongy ? PRIEL_DEMO_ENGINE_SPONGY : PRIEL_DEMO_ENGINE_GTK;
+}
+
+void
+priel_demo_switches_set_engine (PrielDemoSwitches *switches,
+                                PrielDemoEngine    engine)
+{
+  switches->scroll_view = engine == PRIEL_DEMO_ENGINE_PRIEL;
+  switches->spongy = engine == PRIEL_DEMO_ENGINE_SPONGY;
+}
+
+static const char *const engine_names[] = { "priel", "spongy", "gtk" };
+
+gboolean
+priel_demo_engine_from_name (const char      *name,
+                             PrielDemoEngine *engine)
+{
+  for (guint i = 0; name && i < G_N_ELEMENTS (engine_names); i++) {
+    if (g_str_equal (name, engine_names[i])) {
+      *engine = i;
+      return TRUE;
+    }
+  }
+
+  return FALSE;
+}
+
+const char *
+priel_demo_engine_name (PrielDemoEngine engine)
+{
+  return engine_names[engine];
+}
+
 static GtkAdjustment *
 scroller_vadjustment (PrielDemoWindow *self)
 {
   if (PRIEL_IS_SCROLL_VIEW (self->scroller))
     return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (self->scroller));
+  if (SPONGY_IS_SCROLL_VIEW (self->scroller))
+    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (self->scroller));
   return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->scroller));
 }
 
-/* The list's scroller from the switch: a PrielScrollView, or the stock window P31 compares. */
+static void
+scroller_set_child (GtkWidget *scroller,
+                    GtkWidget *child)
+{
+  if (PRIEL_IS_SCROLL_VIEW (scroller))
+    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
+  else if (SPONGY_IS_SCROLL_VIEW (scroller))
+    spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), child);
+  else
+    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), child);
+}
+
+/* The list's scroller from the switches: a PrielScrollView, libspongy's SpongyScrollView, or the
+ * stock window P31 compares. */
 static void
 make_scroller (PrielDemoWindow *self)
 {
   if (self->scroller) {
-    if (PRIEL_IS_SCROLL_VIEW (self->scroller))
-      priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (self->scroller), NULL);
-    else
-      gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (self->scroller), NULL);
+    scroller_set_child (self->scroller, NULL);
     g_clear_object (&self->scroller);
   }
 
-  if (self->switches.scroll_view) {
+  switch (priel_demo_switches_get_engine (&self->switches)) {
+  case PRIEL_DEMO_ENGINE_PRIEL:
     self->scroller = g_object_ref_sink (priel_scroll_view_new ());
     priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (self->scroller), GTK_POLICY_NEVER);
     priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (self->scroller), GTK_POLICY_AUTOMATIC);
     priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (self->scroller), self->switches.mouse_drag);
-  } else {
+    break;
+  case PRIEL_DEMO_ENGINE_SPONGY:
+    self->scroller = g_object_ref_sink (spongy_scroll_view_new ());
+    break;
+  case PRIEL_DEMO_ENGINE_GTK:
+  default:
     self->scroller = g_object_ref_sink (gtk_scrolled_window_new ());
     gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (self->scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    break;
   }
   gtk_widget_set_vexpand (self->scroller, TRUE);
+  if (self->probe)
+    priel_probe_set_label (self->probe, priel_demo_engine_name (priel_demo_switches_get_engine (&self->switches)));
 }
 
 static void
@@ -334,11 +395,7 @@ rebuild (PrielDemoWindow *self)
   g_signal_connect (self->list, "activate", G_CALLBACK (list_activate_cb), self);
   clamp = adw_clamp_scrollable_new ();
   adw_clamp_scrollable_set_child (ADW_CLAMP_SCROLLABLE (clamp), self->list);
-  if (PRIEL_IS_SCROLL_VIEW (self->scroller)) {
-    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (self->scroller), clamp);
-  } else {
-    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (self->scroller), clamp);
-  }
+  scroller_set_child (self->scroller, clamp);
 
   if (self->switches.pull) {
     self->refresh_view = priel_refresh_view_new ();
@@ -807,7 +864,7 @@ probe_activate_cb (GSimpleAction *action G_GNUC_UNUSED,
   if (!priel_probe_is_recording (self->probe)) {
     g_autoptr (GDateTime) now = g_date_time_new_now_local ();
     g_autofree char *stamp = g_date_time_format (now, "%Y%m%d-%H%M%S");
-    g_autofree char *name = g_strdup_printf ("probe-%s.csv", stamp);
+    g_autofree char *name = g_strdup_printf ("probe-%s-%s.csv", priel_demo_engine_name (priel_demo_switches_get_engine (&self->switches)), stamp);
     g_autofree char *path = g_build_filename (g_get_user_data_dir (), "recordings", name, NULL);
 
     if (!priel_demo_window_start_recording (self, path, &error))
@@ -889,12 +946,13 @@ priel_demo_window_replay (PrielDemoWindow *self,
 typedef struct
 {
   PrielDemoWindow *window;
-  AdwSwitchRow    *swipe, *pull, *context, *scroll_view, *long_list, *mouse_drag;
+  AdwSwitchRow    *swipe, *pull, *context, *long_list, *mouse_drag;
+  AdwComboRow     *engine;
   gboolean         loading;
 } Preferences;
 
 static void
-preferences_changed_cb (AdwSwitchRow *row G_GNUC_UNUSED,
+preferences_changed_cb (GObject *row      G_GNUC_UNUSED,
                         GParamSpec *pspec G_GNUC_UNUSED,
                         Preferences      *prefs)
 {
@@ -905,7 +963,7 @@ preferences_changed_cb (AdwSwitchRow *row G_GNUC_UNUSED,
   sw.swipe = adw_switch_row_get_active (prefs->swipe);
   sw.pull = adw_switch_row_get_active (prefs->pull);
   sw.context = adw_switch_row_get_active (prefs->context);
-  sw.scroll_view = adw_switch_row_get_active (prefs->scroll_view);
+  priel_demo_switches_set_engine (&sw, adw_combo_row_get_selected (prefs->engine));
   sw.long_list = adw_switch_row_get_active (prefs->long_list);
   sw.mouse_drag = adw_switch_row_get_active (prefs->mouse_drag);
   priel_demo_window_set_switches (prefs->window, &sw);
@@ -952,7 +1010,7 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   g_object_get (gtk_settings_get_default (), "gtk-interface-reduced-motion", &motion, NULL);
 
   adw_dialog_set_title (dialog, _ ("Preferences"));
-  adw_preferences_group_set_description (priel, _ ("Switched off, a widget is taken out of the list. With all four off, the list is GNOME’s widgets alone."));
+  adw_preferences_group_set_description (priel, _ ("Switched off, a widget is taken out of the list. With all three off and the scroll engine on GTK, the list is GNOME’s widgets alone."));
   adw_preferences_group_set_title (conditions, _ ("Conditions"));
 
   prefs->window = self;
@@ -962,9 +1020,15 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   prefs->context = add_switch (priel, _ ("Context Menu"),
                                _ ("Also the pointer and keyboard path to the swipe actions"),
                                self->switches.context);
-  prefs->scroll_view = add_switch (priel, _ ("Scroll View"),
-                                   _ ("Fling, wind-up and rubber band under a finger"),
-                                   self->switches.scroll_view);
+  prefs->engine = ADW_COMBO_ROW (adw_combo_row_new ());
+  adw_preferences_row_set_title (ADW_PREFERENCES_ROW (prefs->engine), _ ("Scroll Engine"));
+  adw_action_row_set_subtitle (ADW_ACTION_ROW (prefs->engine),
+                               _ ("What scrolls the list: fling, wind-up and rubber band under a finger"));
+  adw_combo_row_set_model (prefs->engine,
+                           G_LIST_MODEL (gtk_string_list_new ((const char *const[]){
+                               _ ("Priel"), _ ("Spongy (VibeOS)"), _ ("GTK"), NULL })));
+  adw_combo_row_set_selected (prefs->engine, priel_demo_switches_get_engine (&self->switches));
+  adw_preferences_group_add (priel, GTK_WIDGET (prefs->engine));
   prefs->long_list = add_switch (conditions, _ ("Long List"), _ ("1,000 messages instead of twelve"),
                                  self->switches.long_list);
   prefs->mouse_drag = add_switch (conditions, _ ("Drag with Mouse"),
@@ -977,7 +1041,7 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   g_signal_connect (prefs->swipe, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->pull, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->context, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
-  g_signal_connect (prefs->scroll_view, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->engine, "notify::selected", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->long_list, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->mouse_drag, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (reduced, "notify::active", G_CALLBACK (reduced_motion_cb), NULL);
@@ -990,6 +1054,18 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
 }
 
 /* ---- switches ---- */
+
+GtkWidget *
+priel_demo_window_get_scroller (PrielDemoWindow *self)
+{
+  return self->scroller;
+}
+
+GtkAdjustment *
+priel_demo_window_get_vadjustment (PrielDemoWindow *self)
+{
+  return scroller_vadjustment (self);
+}
 
 guint
 priel_demo_window_get_n_messages (PrielDemoWindow *self)
@@ -1174,7 +1250,7 @@ priel_demo_window_init (PrielDemoWindow *self)
 
   gtk_widget_init_template (GTK_WIDGET (self));
 
-  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, TRUE, FALSE, TRUE };
+  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE };
   self->deleted = g_array_new (FALSE, TRUE, sizeof (Deleted));
   g_array_set_clear_func (self->deleted, deleted_clear);
 
@@ -1203,6 +1279,7 @@ priel_demo_window_init (PrielDemoWindow *self)
   self->probe = priel_probe_new (GTK_WIDGET (self), probe_value_cb, self);
   priel_probe_set_release_func (self->probe, probe_release_cb, self);
   priel_probe_set_claim_func (self->probe, probe_claim_cb, self);
+  priel_probe_set_label (self->probe, priel_demo_engine_name (priel_demo_switches_get_engine (&self->switches)));
 
   rebuild (self);
 }

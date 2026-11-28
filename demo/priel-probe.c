@@ -45,6 +45,7 @@ struct _PrielProbe
   GArray             *rows;
   guint               first_unresolved;
   char               *path;
+  char               *label;
 
   gboolean    has_event;
   guint32     event_ms;
@@ -202,7 +203,7 @@ gboolean
 priel_probe_stop (PrielProbe *self,
                   GError    **error)
 {
-  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value,handed,claim\n");
+  g_autoptr (GString) csv = g_string_new ("frame,frame_time_us,presentation_us,event_time_ms,event,x,y,value,handed,claim,engine\n");
   g_autofree char *path = NULL;
   gboolean         ok;
 
@@ -235,7 +236,7 @@ priel_probe_stop (PrielProbe *self,
     g_string_append_c (csv, ',');
     if (!isnan (row->claim))
       g_string_append (csv, g_ascii_formatd (vbuf, sizeof vbuf, "%.3f", row->claim));
-    g_string_append_c (csv, '\n');
+    g_string_append_printf (csv, ",%s\n", self->label ? self->label : "");
   }
 
   path = g_steal_pointer (&self->path);
@@ -244,6 +245,14 @@ priel_probe_stop (PrielProbe *self,
   ok = g_file_set_contents (path, csv->str, csv->len, error);
 
   return ok;
+}
+
+void
+priel_probe_set_label (PrielProbe *self,
+                       const char *label)
+{
+  g_free (self->label);
+  self->label = g_strdup (label);
 }
 
 void
@@ -264,6 +273,7 @@ priel_probe_free (PrielProbe *self)
     if (!priel_probe_stop (self, &error))
       g_warning ("probe: %s", error->message);
   }
+  g_free (self->label);
   g_free (self);
 }
 
