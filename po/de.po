@@ -505,23 +505,45 @@ msgstr "In _Dateien anzeigen"
 
 #: demo/priel-demo-window.c:876
 msgid ""
-"Switched off, a widget is taken out of the list. With all four off, the "
-"list is GNOME’s widgets alone."
+"Switched off, a widget is taken out of the list. With all three off and the "
+"scroll engine on GTK, the list is GNOME’s widgets alone."
 msgstr ""
-"Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle vier aus, "
-"besteht die Liste nur aus GNOME-Widgets."
+"Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle drei aus "
+"und die Scroll-Engine auf GTK, besteht die Liste nur aus GNOME-Widgets."
 
 #: demo/main.c:40
-msgid "Put the list in a scroll view, whatever the preset"
-msgstr "Die Liste in eine Scroll-Ansicht setzen, egal welches Preset"
+msgid "Same as --engine=priel"
+msgstr "Wie --engine=priel"
+
+#: demo/main.c:41
+msgid "Scroll the list with <name>: priel, spongy or gtk, whatever the preset"
+msgstr ""
+"Die Liste mit <name> scrollen: priel, spongy oder gtk, egal welches Preset"
+
+#: demo/main.c:42
+msgid ""
+"Check the engine, a touch scroll and the switch between engines, then quit"
+msgstr ""
+"Engine, einen Touch-Scroll und den Wechsel zwischen Engines prüfen, dann "
+"beenden"
 
 #: demo/priel-demo-window.c:884
-msgid "Scroll View"
-msgstr "Scroll-Ansicht"
+msgid "Scroll Engine"
+msgstr "Scroll-Engine"
 
 #: demo/priel-demo-window.c:885
-msgid "Fling, wind-up and rubber band under a finger"
-msgstr "Wischschwung, Aufschaukeln und Gummiband unter dem Finger"
+msgid "What scrolls the list: fling, wind-up and rubber band under a finger"
+msgstr ""
+"Was die Liste scrollt: Wischschwung, Aufschaukeln und Gummiband unter dem "
+"Finger"
+
+#: demo/priel-demo-window.c:886
+msgid "Spongy (VibeOS)"
+msgstr "Spongy (VibeOS)"
+
+#: demo/priel-demo-window.c:887
+msgid "GTK"
+msgstr "GTK"
 
 #: demo/priel-demo-window.c:877
 msgid "Conditions"
