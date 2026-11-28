@@ -204,11 +204,25 @@ test_pull_with_refresh_off_stretches_the_band (void)
 static void
 test_fling_bounce_at_top_never_arms (void)
 {
-  Fixture f;
+  Fixture  f;
+  double   peak = 0;
+  gboolean reached = FALSE;
 
   fixture_init (&f, TRUE);
+  gtk_adjustment_set_value (f.vadj, 150);
+  spin (100);
+  /* A finger velocity downwards moves the content towards its top. */
   priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, 4000);
-  spin (600);
+  for (int i = 0; i < 200; i++) {
+    peak = MAX (peak, fabs (displacement (&f)));
+    reached |= gtk_adjustment_get_value (f.vadj) == 0;
+    g_assert_cmpint (priel_refresh_view_get_gap (PRIEL_REFRESH_VIEW (f.refresh)), ==, 0);
+    spin (4);
+  }
+  g_assert_true (reached);
+  g_assert_cmpfloat (peak, >, 1);
+  g_assert_cmpfloat (displacement (&f), ==, 0);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, 0);
   g_assert_cmpuint (f.requests, ==, 0);
   g_assert_false (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.refresh)));
   g_assert_cmpint (priel_refresh_view_get_gap (PRIEL_REFRESH_VIEW (f.refresh)), ==, 0);
