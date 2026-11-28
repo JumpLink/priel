@@ -489,6 +489,42 @@ the units Ebb works in:
   290 ms, from 48 px at 300 px/s 286 ms, from 126 px at rest 277 ms, from 126 px at 1000 px/s
   273 ms, from 180 px at rest 268 ms, from 20 px at 2000 px/s 284 ms, from 340 px at rest 189 ms.
 
+What the pager's mechanism rests on, read and *measured* on 2026-11-28:
+
+- `set_visible_child` (`adw-view-stack.c:945-1058`) returns early for the page that is already
+  visible, records the old page as `last_visible_child` (`:1012`), notifies `visible-child`,
+  `visible-child-name` and the model's selection, sets `transition-running` TRUE and plays the
+  animation. `transition_done_cb` (`:933-943`) then sets the old page child-visible FALSE
+  (`:935`) and notifies `transition-running` FALSE. `adw_view_stack_set_enable_transitions`
+  (`:2547-2563`) sets that animation's duration to 0 when FALSE (`:2563`), so the callback still
+  runs, one frame later.
+- `stack_remove` (`:1184-1225`, public `adw_view_stack_remove`, `:2261-2283`) sets the visible
+  child to NULL when the visible page is removed, and selects no other.
+- *Measured:* turning the stack in the middle of a slide and showing the old page beside the new
+  one fails unless the parent shows the old page again from `notify::transition-running`. With
+  `enable-transitions` FALSE the old page is unmapped one frame after the call. With the app's
+  TRUE restored right after the call the new page crossfades and the old one is hidden when the
+  fade ends. Turning the stack only once the slide has ended needs neither repair.
+- `gtk_widget_allocate` (`gtkwidget.h:301`) takes a transform, so a parent can move a child
+  without the child's layout knowing. `gtk_widget_set_child_visible (widget, FALSE)` takes the
+  focus and the default away from the widget and its descendants (`gtkwidget.c:7070`) and unmaps
+  it (`:7080`).
+- An `AdwAnimation` emits `done` from its tick callback (`adw-animation.c:180-198`, `:717`), so
+  in the update phase of a frame, before that frame is painted. With animations off or its widget
+  unmapped it emits `done` inside `adw_animation_play` (`:229-231`).
+- `AdwNavigationView` installs its page changes as widget actions, `navigation.push` and
+  `navigation.pop` (`adw-navigation-view.c:2115`, `:2117`). Under reduced motion it crossfades
+  only a transition that no gesture drives (`:898-899`): a finger still slides the page.
+- `ebb_settle_direction`, further vectors at extent 360, touch: (126, −300) → 0,
+  (300, −1500) → 0. Touchpad: (200, −600) → 1. An answer of −1 from a positive offset lands on
+  the page on the other side of where the swipe began, as `AdwSwipeTracker`'s projection does
+  (`adw-swipe-tracker.c:441-470`).
+- *Measured,* the navigation spring as above, from a positive offset to −1, the page on the
+  other side: from 20 px at −300 px/s 294 ms, from 20 px at −2000 px/s 289 ms, from 200 px at
+  −2000 px/s 304 ms.
+- An announcement of Priel's is made at `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM`, the polite
+  priority `AdwToastOverlay` uses, see "Pulling, uncovering, progress".
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
