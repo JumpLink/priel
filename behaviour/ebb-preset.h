@@ -72,4 +72,9 @@ typedef struct
   bool                 velocity_from_release;
   double               press_delay_ms;
   double               press_flash_ms;
+
+  /* How far off the written value a scrollable child's own layout may land and still count as its
+   * rounding rather than a position of its own, px. Up to this much is carried by whatever moves
+   * the content, so the content keeps the position it was given. */
+  double child_quantise_px;
 } EbbScrollPreset;

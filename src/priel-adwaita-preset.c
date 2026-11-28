@@ -64,5 +64,6 @@ priel_adwaita_scroll_preset (EbbScrollPreset *preset)
     .velocity_from_release = false,
     .press_delay_ms = 100,
     .press_flash_ms = 64,
+    .child_quantise_px = 2,
   };
 }

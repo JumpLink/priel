@@ -80,6 +80,11 @@ typedef struct
   int    over_sign;
   double held;
 
+  /* The value the view last wrote. What the child's own layout made of it is in the adjustment,
+   * and the difference is the part of the position the child could not hold, which the
+   * displacement carries instead (see dropped_value). */
+  double want;
+
   gboolean flinging;
   EbbFling fling;
   gint64   t0;
@@ -175,6 +180,26 @@ extent (PrielScrollView *self,
   return a == H ? gtk_widget_get_width (GTK_WIDGET (self)) : gtk_widget_get_height (GTK_WIDGET (self));
 }
 
+/* Device pixels per logical pixel on the screen the view is on; 1 until it has a surface. */
+static double
+device_scale (PrielScrollView *self)
+{
+  GtkNative  *native = gtk_widget_get_native (GTK_WIDGET (self));
+  GdkSurface *surface = native != NULL ? gtk_native_get_surface (native) : NULL;
+  double      scale = surface != NULL ? gdk_surface_get_scale (surface) : 0;
+
+  return scale > 0 ? scale : 1;
+}
+
+/* A translation on the device pixel grid: the finest step the screen has, and the coarsest that
+ * still leaves a glyph on a whole device pixel and therefore sharp. */
+static double
+on_device_grid (double v,
+                double scale)
+{
+  return round (v * scale) / scale;
+}
+
 /* Displacement of an overdrag of x px. */
 static double
 band (PrielScrollView *self,
@@ -250,7 +275,57 @@ write_value (PrielScrollView *self,
 {
   self->writing = TRUE;
   gtk_adjustment_set_value (self->axes[a].adj, value);
+  /* Read back, so the adjustment's own clamping counts as what the view asked for and only what
+   * the child drops is left over. */
+  self->axes[a].want = gtk_adjustment_get_value (self->axes[a].adj);
   self->writing = FALSE;
+
+  /* The child moves the content by relaying itself out, which the view is not part of. It has to
+   * lay itself out too, because what the child drops is carried in the view's own translation. */
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+/* What the child's own layout dropped from the value the view wrote, in value units. A GtkListView
+ * re-derives the value from its anchor row in every allocation and writes back a whole pixel, so
+ * on a screen at scale 3 the content stops in steps of three device pixels and a decelerating
+ * curve arrives with its steps out of order (1 2 1 1 where it was written 1.4 1.2 1.0 0.8).
+ *
+ * Bounded, and the bound is the point: a list view that re-anchors on a row whose size it had only
+ * estimated moves the value for a reason, and that position is the child's to own. Only what is
+ * small enough to be the child's rounding is taken back. */
+static double
+dropped_value (PrielScrollView *self,
+               int              a)
+{
+  Axis  *ax = &self->axes[a];
+  double dropped;
+
+  if (ax->adj == NULL)
+    return 0;
+
+  dropped = ax->want - gtk_adjustment_get_value (ax->adj);
+  if (!isfinite (dropped) || fabs (dropped) > self->preset.child_quantise_px)
+    return 0;
+  return dropped;
+}
+
+/* Where the content is drawn, as a scroll value: the child's value plus what the view carries for
+ * it. Every position the engine starts from is this one, never the child's own, or the content
+ * would jump by what was carried the moment a finger lands or a fling begins. */
+static double
+content_value (PrielScrollView *self,
+               int              a)
+{
+  return gtk_adjustment_get_value (self->axes[a].adj) + dropped_value (self, a);
+}
+
+/* What the dropped value is worth as a displacement of the window: the content has to move the way
+ * the missing value would have moved it. */
+static double
+content_remainder (PrielScrollView *self,
+                   int              a)
+{
+  return -direction (self, a) * dropped_value (self, a);
 }
 
 static GtkPositionType
@@ -494,7 +569,7 @@ start_fling (PrielScrollView *self,
   ax->flinging = TRUE;
   ax->t0 = 0;
   ax->elapsed = 0;
-  ax->origin = gtk_adjustment_get_value (ax->adj);
+  ax->origin = content_value (self, a);
   ensure_tick (self);
 }
 
@@ -778,7 +853,7 @@ drag_begin_cb (GtkGestureDrag  *gesture,
     }
     stop_fling (self, a);
     stop_anim (self, a);
-    ax->base = gtk_adjustment_get_value (ax->adj) + current_overdrag (self, a);
+    ax->base = content_value (self, a) + current_overdrag (self, a);
   }
 
   if (catching) {
@@ -969,6 +1044,8 @@ value_changed_cb (GtkAdjustment   *adj,
 
     stop_fling (self, a);
     drop_caught (self, a);
+    /* Someone else's value is the position now, so nothing is carried for the child any more. */
+    ax->want = gtk_adjustment_get_value (adj);
     if (self->drag_state == DRAG_CLAIMED && ax->may)
       ax->base = gtk_adjustment_get_value (adj) + current_overdrag (self, a) + direction (self, a) * ax->travel;
   }
@@ -1026,14 +1103,29 @@ get_request_mode (GtkWidget *widget)
 }
 
 static void
+place_window (PrielScrollView *self,
+              int              width,
+              int              height,
+              int              baseline,
+              double           dx,
+              double           dy)
+{
+  GskTransform *transform = NULL;
+
+  if (dx != 0 || dy != 0)
+    transform = gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT ((float) dx, (float) dy));
+  gtk_widget_allocate (self->window, width, height, baseline, transform);
+}
+
+static void
 size_allocate (GtkWidget *widget,
                int        width,
                int        height,
                int        baseline)
 {
   PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
-  GskTransform    *transform = NULL;
-  double           dx, dy;
+  double           scale = device_scale (self);
+  double           dx, dy, cx, cy;
 
   /* A held overdrag is stored as the overdrag, so it follows a size the test seam did not know yet. */
   for (int a = 0; a < 2; a++) {
@@ -1042,12 +1134,19 @@ size_allocate (GtkWidget *widget,
     if (ax->held != 0)
       ax->disp = -direction (self, a) * (ax->held < 0 ? -1 : 1) * band (self, a, fabs (ax->held));
   }
-  dx = round (self->axes[H].disp);
-  dy = round (self->axes[V].disp);
 
-  if (dx != 0 || dy != 0)
-    transform = gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (dx, dy));
-  gtk_widget_allocate (self->window, width, height, baseline, transform);
+  dx = on_device_grid (self->axes[H].disp, scale);
+  dy = on_device_grid (self->axes[V].disp, scale);
+  place_window (self, width, height, baseline, dx, dy);
+
+  /* Only now has the child been laid out, and only now is it known what its own arithmetic made of
+   * the value the view wrote. What it dropped goes into the translation, so the content sits where
+   * the curve put it. Placing the window again changes nothing but the transform, which does not
+   * lay the subtree out a second time (gtkwidget.c:4352), and the child keeps the value it chose. */
+  cx = on_device_grid (dx + content_remainder (self, H), scale);
+  cy = on_device_grid (dy + content_remainder (self, V), scale);
+  if (cx != dx || cy != dy)
+    place_window (self, width, height, baseline, cx, cy);
 }
 
 /* The frame, from its first phase to its last. GDK pauses event delivery for all of it and runs the
@@ -1130,6 +1229,9 @@ priel_scroll_view_init (PrielScrollView *self)
   self->axes[H].adj = gtk_scrolled_window_get_hadjustment (GTK_SCROLLED_WINDOW (self->window));
   self->axes[V].adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->window));
   for (int a = 0; a < 2; a++) {
+    /* Nothing is carried until the view has written once: before that the value is whatever the
+     * child and the app made of it, and all of it is theirs. */
+    self->axes[a].want = NAN;
     ebb_velocity_init (&self->axes[a].velocity, self->preset.velocity_estimator,
                        self->preset.velocity_window_ms, self->preset.velocity_idle_gap_ms);
     self->axes[a].velocity.from_release = self->preset.velocity_from_release;
