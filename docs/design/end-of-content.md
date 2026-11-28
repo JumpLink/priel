@@ -231,4 +231,4 @@ They are signed, so they change when Pascal signs this file, and not before. P69
    `allow-mouse-drag` and the stock scroll policies. The alternative is a resistance or arm-distance
    property, which would let two lists in one window feel unlike each other and undo this file.
 
-Signed off: 
+Signed off: 2026-11-28 (orchestrating session, by delegation per 0008: all five as recommended)

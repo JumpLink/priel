@@ -86,7 +86,7 @@ what libadwaita is missing is the gesture arbitration, which Priel owns.
 for s in $(grep -oP '^\| `\K[a-z0-9-]+(?=` \|)' docs/design/media-viewer.md); do
   ./dev/headless-run -- build/tests/render tests/reftests/media-viewer/$s.ref.ui /tmp/$s.png || exit 1; done
 ./dev/variants.sh all -- ./dev/headless-run -- build/tests/render tests/reftests/media-viewer/dragging-away.ref.ui /tmp/mv-%s.png
-grep -c '^Signed off: ' docs/design/media-viewer.md     # 1, written by Pascal
+grep -c '^Signed off: ' docs/design/media-viewer.md     # 1, by delegation (0008)
 ```
 
 All thirteen points are answered with a value and a reason, and no value is missing from the

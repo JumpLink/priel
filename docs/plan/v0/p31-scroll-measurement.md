@@ -66,6 +66,6 @@ hand)` issue, research option c). Pascal acknowledges a no-go.
 ./dev/gates.sh core
 grep -cE '^\| .* \| (C|D) \|' docs/results/*.md                          # ≥ 4 each, the 2×2
 grep -cE '^Status: (go|no-go|fix-elsewhere)$' docs/decisions/0007-scroll-view-go-no-go.md   # 1
-grep -c '^Signed off: ' docs/decisions/0007-scroll-view-go-no-go.md      # 1, written by Pascal
+grep -c '^Signed off: ' docs/decisions/0007-scroll-view-go-no-go.md      # 1, by delegation (0008)
 ! grep -rn 'spongy' src/ behaviour/ meson.build | grep -v '^demo/'      # the A/B stays in demo/
 ```

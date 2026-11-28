@@ -87,7 +87,7 @@ for s in $(grep -oP '^\| `\K[a-z0-9-]+(?=` \|)' docs/design/sidebar-gesture.md);
   ./dev/headless-run -- build/tests/render tests/reftests/sidebar-gesture/$s.ref.ui /tmp/$s.png || exit 1; done
 ./dev/variants.sh all -- ./dev/headless-run -- build/tests/render tests/reftests/sidebar-gesture/half-open.ref.ui /tmp/sg-%s.png
 grep -qE '^## Retirement' docs/design/sidebar-gesture.md
-grep -c '^Signed off: ' docs/design/sidebar-gesture.md     # 1, written by Pascal
+grep -c '^Signed off: ' docs/design/sidebar-gesture.md     # 1, by delegation (0008)
 ```
 
 All fourteen points are answered with a value and a reason, and no value is missing from the

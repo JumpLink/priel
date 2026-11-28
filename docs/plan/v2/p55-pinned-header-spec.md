@@ -1,6 +1,6 @@
 # P55 — `PrielPinnedHeader`: look and motion, specified
 
-Status: written 2026-11-28, waiting for sign-off (`docs/design/pinned-header.md`)
+Status: done 2026-11-28, signed by delegation (0008)
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P56
 
 **Goal.** `docs/design/pinned-header.md`, complete enough that P56 chooses nothing — a boxed-list
@@ -84,7 +84,7 @@ for s in $(grep -oP '^\| `\K[a-z0-9-]+(?=` \|)' docs/design/pinned-header.md); d
   ./dev/headless-run -- build/tests/render tests/reftests/pinned-header/$s.ref.ui /tmp/$s.png || exit 1; done
 ./dev/variants.sh all -- ./dev/headless-run -- build/tests/render tests/reftests/pinned-header/handover.ref.ui /tmp/ph-%s.png
 grep -qE '^## Retirement' docs/design/pinned-header.md
-grep -c '^Signed off: ' docs/design/pinned-header.md     # 1, written by Pascal
+grep -c '^Signed off: ' docs/design/pinned-header.md     # 1, by delegation (0008)
 ```
 
 All thirteen points are answered with a value and a reason, and no value is missing from the

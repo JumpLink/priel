@@ -162,9 +162,7 @@ asking before the code exists.
 
 | Phase | What | Blocks |
 |---|---|---|
-| 50 | sign-off on the arbitration map — it decides what the finger does in six widgets | everything |
-| 51, 53, 55, 57, 59 | sign-off on each spec | its build phase |
-| 64 | sign-off on the demo revision | 65 |
+| specs | nothing since 2026-11-28: the orchestrating session signs by delegation ([0008](../../decisions/0008-delegated-spec-sign-off.md)) | — |
 | 66 | the eight blocks on the 6T in one sitting, and the sign-off | v2 done |
 | any time | filing A7, A8, A9, G12 or the viewer upstream | nothing here |
 

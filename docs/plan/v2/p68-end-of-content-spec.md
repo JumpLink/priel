@@ -1,6 +1,6 @@
 # P68 — One end of content: the refresh pull and the spring, specified
 
-Status: draft written, Fable revision open
+Status: done 2026-11-28, signed by delegation (0008); no Fable revision, it decides motion, not a look
 Executor: `paid-opus` writes the draft, `paid-opus` + Fable revises it · Needs: P32, P50 ·
 Unblocks: P69
 
@@ -28,7 +28,7 @@ refreshes. Material: `SwipeRefreshLayout` moves the indicator at half the finger
 stretch overscroll is the same at both ends, and the refresh takes the top end's place. Adwaita
 has neither. Give each source with a link or a `file:line`.
 
-## Must decide — at most five decisions, each one Pascal's to sign
+## Must decide — at most five decisions, signed by delegation (0008)
 
 1. **One curve.** Whether the pull at the top of a refresh view follows the scroll view's band, and
    so whether a person feels any difference between the two ends before the refresh arms. Say what
@@ -53,7 +53,7 @@ strip — and what each does, so the rule reads as one concept.
 - `docs/design/end-of-content.md`, **at most 300 lines**, a motion table in the form of
   `scroll-view.md`'s, a `## Findings` and a `## Decisions for sign-off` with at most five entries.
 - The amendments it needs in `refresh-view.md` and `scroll-view.md`, as a list in the spec, not
-  edited in those files: they are signed, and they change when Pascal signs this one.
+  edited in those files: they are signed, and they change when this one is signed.
 - No reference render unless the look changes. The holding gap and the spinner are signed.
 
 ## Authorities

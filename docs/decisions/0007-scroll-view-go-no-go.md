@@ -55,4 +55,4 @@ It does not become a reason to change P32's scope. P32 and P33 must not try to f
 
 Open: written by P31 step 7.
 
-Signed off:
+Signed off: 2026-11-28 (orchestrating session, by delegation per 0008: go, as Pascal decided on 2026-11-27; the stutter stays with P31)

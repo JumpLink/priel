@@ -72,7 +72,7 @@ the table.
 ! grep -inE 'tbd|todo|open question' docs/design/demo.md
 grep -oP '^\| `?\K[0-9]+' docs/design/demo.md | sort -n | uniq -d   # no preset number twice
 for n in 7 8 9 10 11 12 13 14; do grep -q "^| $n " docs/design/demo.md || exit 1; done
-grep -c '^Signed off: ' docs/design/demo.md     # 1, written by Pascal
+grep -c '^Signed off: ' docs/design/demo.md     # 1, by delegation (0008)
 ```
 
 All nine points are answered. Every new preset names its widget, its states, its strings and its

@@ -46,7 +46,8 @@ with the failing output quoted.
    `core` (no display), `display` (injected input), `a11y`, `visual` (reftests),
    `introspection`, `bench` (never gates a commit). **A skipped test is a failure** unless the
    phase names the skip. A doc phase passes on `! grep -inE 'tbd|todo|open question' <file>`
-   plus Pascal's `Signed off: <date>` line.
+   plus a `Signed off: <date>` line, written by the orchestrating session by
+   delegation ([0008](../../decisions/0008-delegated-spec-sign-off.md)); Pascal signs the reviews.
 5. **Variants** come from the vocabulary file's last table. `--dark` is not high contrast and
    `GTK_TEXT_DIR` does not exist.
 6. **Nothing reaches the real desktop:** every GUI, test and screenshot runs under
@@ -155,8 +156,7 @@ widget blocks follow v0 and v1 is decided in the concept (werkstatt,
 |---|---|---|
 | 16 | the swipe review on the 6T, including 08's arbitration rule and the haptics retest | 26 |
 | 23, 28 | sign-off on a review, with the device in hand | 26, 29 |
-| 31 | `sudo` for input-boost, the phone, the blind rating; sign 0007 | nothing: 0007 is go |
-| 32 | sign-off on the scroll spec | 33 |
+| 31 | `sudo` for input-boost, the phone, the blind rating | nothing: 0007 is go |
 | 25, 29 | baselines, frozen tolerances, the verdict | everything after v0 |
 | before going public | the moment of the flip ([0004](../../decisions/0004-curlew-distribution.md)) | 26 |
 | any time | the libspongy conversation; filing anything upstream | nothing in v0 |

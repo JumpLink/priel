@@ -1,7 +1,7 @@
 # P69 — One end of content, built
 
 Status: open
-Executor: `paid-sonnet` · Needs: P68 signed, P67 · Unblocks: P66
+Executor: `paid-sonnet` · Needs: P68, P67 · Unblocks: P66
 
 **Goal.** `PrielRefreshView` and `PrielScrollView` behave at their ends exactly as the signed
 `docs/design/end-of-content.md` says, and the amendments it lists are made in `refresh-view.md`
