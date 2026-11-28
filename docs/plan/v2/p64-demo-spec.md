@@ -1,6 +1,6 @@
 # P64 — The demo's eight new presets, specified
 
-Status: open
+Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
 Executor: `paid-opus` + Fable · Needs: P51, P53, P55, P57, P59 · Unblocks: P65
 
 **Goal.** `docs/design/demo.md` revised so that P65 chooses nothing: eight new presets, one per P1

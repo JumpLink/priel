@@ -1,6 +1,6 @@
 # P58 — `PrielMediaViewer`
 
-Status: open
+Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
 Executor: `paid-sonnet` · Needs: P50, P57, P06, P09, P12 · Unblocks: P65
 
 **Goal.** The viewer VibeOS Software wrote by hand (`software/src/sw-viewer.h`), in the shape

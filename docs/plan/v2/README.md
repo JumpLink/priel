@@ -82,6 +82,8 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | [67](p67-prototype-scroll-views.md) | Every touch-scrolled demo list in `PrielScrollView` | S | P33, 52, 61, 63 | no stock scrolling left in the prototypes |
 | [68](p68-end-of-content-spec.md) | One end of content, specified | O, F | P32, 50 | `docs/design/end-of-content.md` |
 | [69](p69-end-of-content.md) | One end of content, built | S | 67, 68 | refresh pull and band as one |
+| [70](p70-spongy-comparison.md) | The demo's list on Priel, libspongy or stock, switchable | S | 67 | a felt and measured comparison |
+| [71](p71-contacts-screen.md) | One real screen: contacts, every block in it | S | 54, 56, 69, 70 | the demo opens on an app, not a catalogue |
 
 The "Needs" column is authoritative. The tracks:
 
@@ -97,6 +99,7 @@ viewer        50 → 57 → 58
 sidebar       50 → 59 → 60
 demo          51 + 53 + 55 + 57 + 59 → 64 → 65    65 also needs every build phase
 device notes  67, 68 → 69 → 66                     from Pascal's 6T notes of 2026-11-28
+feel first    67 → 70 → 71 → 6T, then 57, 59, 64 resume or change
 review        65 → 66 (Pascal, batched)
 ```
 
@@ -157,6 +160,13 @@ So the four specs each carry a **Retirement** section: what Priel deletes, what 
 change, and whether a deprecation cycle or a type alias carries the app across. A block that
 cannot describe its own retirement is a block whose API is shaped wrong, and that is the point of
 asking before the code exists.
+
+## Feel first (2026-11-28)
+
+Pascal on the 6T: the demo is a catalogue and feels nowhere near the VibeOS apps, which scroll with
+libspongy. So P57, P58, P59, P60, P64 and P65 are paused. P70 puts libspongy beside Priel in the
+same list, P71 builds one real screen from every block, and both go to the device after each
+step. What Pascal feels there decides whether the paused phases resume as written.
 
 ## What needs Pascal
 
