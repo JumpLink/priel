@@ -1,6 +1,6 @@
 # P53 — Selection mode: look and motion, specified
 
-Status: open
+Status: written 2026-11-28, waiting for sign-off (`docs/design/selection-mode.md`)
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P54
 
 **Goal.** `docs/design/selection-mode.md`, complete enough that P54 chooses nothing — a long press

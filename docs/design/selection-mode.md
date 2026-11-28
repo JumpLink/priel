@@ -205,7 +205,7 @@ reads it back from the list.
 | A row that cannot be selected | an item whose `GtkListItem:selectable` is FALSE is skipped | a row that is not selectable or not sensitive is skipped |
 | All, none | `list.select-all`, `list.unselect-all` | `gtk_list_box_select_all`, `gtk_list_box_unselect_all` |
 | Leaving | `gtk_selection_model_unselect_all` | `gtk_list_box_set_selection_mode (none)`, which unselects (`gtklistbox.c:1203-1216`) |
-| `n-selected` | the size of `gtk_selection_model_get_selection`, read again on `selection-changed`, `items-changed` and `notify::model` | the length of `gtk_list_box_get_selected_rows`, read again on `selected-rows-changed` |
+| The count, `n-selected` | the size of `gtk_selection_model_get_selection`, read again on `selection-changed`, `items-changed` and `notify::model` | the length of `gtk_list_box_get_selected_rows`, read again on `selected-rows-changed` |
 | The selection changed by the app | a selection that becomes non-empty turns `active` on | cannot happen in `none` |
 | A plain tap or click in the mode | the gesture's click toggles and claims, so the row's own click does nothing | the same. The stock click would replace the selection for a pointer |
 | Movement keys in the mode | stock, and with the action disabled they move the focus and select nothing, *measured* | a handler on `move-cursor` stops the emission and emits it again with `modify` TRUE. Then every movement key moves the focus and nothing else, *measured* |
