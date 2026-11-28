@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- boxed-separate: look only. .boxed-list-separate, 120 px in: every row is its own card -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="height-request">30</property>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">30</property><property name="value">0</property></object></property>
+        <property name="child">
+<object class="GtkBox"><style><class name="pinned-strip"/></style><child><object class="GtkLabel"><property name="label">Harbour</property><property name="xalign">0</property><style><class name="heading"/></style></object></child></object>
+        </property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="vexpand">true</property><style><class name="undershoot-top"/></style>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">294</property><property name="value">150</property></object></property>
+        <property name="child">
+<object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">24</property><property name="margin-top">24</property><property name="margin-bottom">24</property><property name="margin-start">12</property><property name="margin-end">12</property>
+<child><object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">6</property>
+<child><object class="GtkLabel"><property name="label">Harbour</property><property name="xalign">0</property><style><class name="heading"/></style></object></child>
+<child><object class="GtkListBox"><property name="selection-mode">none</property><property name="can-focus">false</property><style><class name="boxed-list-separate"/></style>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Berths</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Tide tables</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Harbour dues</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Slipway</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+</object></child></object></child>
+<child><object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">6</property>
+<child><object class="GtkLabel"><property name="label">Ferry</property><property name="xalign">0</property><style><class name="heading"/></style></object></child>
+<child><object class="GtkListBox"><property name="selection-mode">none</property><property name="can-focus">false</property><style><class name="boxed-list-separate"/></style>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Timetable</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Tickets</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Bicycles</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Freight</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Delays</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Winter service</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+</object></child></object></child>
+<child><object class="GtkBox"><property name="orientation">vertical</property><property name="spacing">6</property>
+<child><object class="GtkLabel"><property name="label">Island</property><property name="xalign">0</property><style><class name="heading"/></style></object></child>
+<child><object class="GtkListBox"><property name="selection-mode">none</property><property name="can-focus">false</property><style><class name="boxed-list-separate"/></style>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Paths</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Bird hides</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Lighthouse</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Shops</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+<child><object class="GtkListBoxRow"><property name="height-request">50</property><property name="child"><object class="GtkLabel"><property name="label">Doctor</property><property name="xalign">0</property><property name="margin-start">12</property></object></property></object></child>
+</object></child></object></child>
+</object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>

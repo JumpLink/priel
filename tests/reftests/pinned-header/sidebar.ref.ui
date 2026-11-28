@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- sidebar: a .navigation-sidebar list on a sidebar pane, held in B -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style><class name="sidebar-pane"/></style>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="height-request">42</property>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">42</property><property name="value">0</property></object></property>
+        <property name="child">
+<object class="GtkBox"><property name="css-name">listview</property><property name="orientation">vertical</property><style><class name="navigation-sidebar"/><class name="pinned"/></style>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">B</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+</object>
+        </property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="vexpand">true</property><style><class name="undershoot-top"/></style>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">294</property><property name="value">192</property></object></property>
+        <property name="child">
+<object class="GtkBox"><property name="css-name">listview</property><property name="orientation">vertical</property><style><class name="navigation-sidebar"/></style>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">A</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Anke Petersen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Arne Jacobs</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">B</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Birte Hansen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Bosse Lührs</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Brar Nissen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Britta Claasen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Broder Ipsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">C</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Carsten Thode</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Christine Wulf</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Claas Detlefsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">D</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Dirk Paulsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Dörte Feddersen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Dagmar Sievers</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Detlef Ketelsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Dora Lorenzen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Dierk Momsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">E</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Eike Carstens</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Elke Thomsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Enno Friedrichs</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+<child><object class="GtkBox"><property name="css-name">row</property><child><object class="GtkLabel"><property name="label">Erk Bahnsen</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+</object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>

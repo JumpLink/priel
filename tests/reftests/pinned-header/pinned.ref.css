@@ -1,0 +1,5 @@
+/* SPDX-FileCopyrightText: 2026 Pascal Garber */
+/* SPDX-License-Identifier: MIT */
+/* pinned: the rules of docs/design/pinned-header.md, "CSS nodes and stylesheet", on stock nodes */
+.pinned { padding: 0; margin: 0; border: none; border-radius: 0; box-shadow: none; }
+.pinned-strip { padding: 6px 12px; }
