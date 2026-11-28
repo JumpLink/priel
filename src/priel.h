@@ -11,6 +11,8 @@
 #include "priel-macros.h"
 #include "priel-refresh-view.h"
 #include "priel-scroll-view.h"
+#include "priel-selection-check.h"
+#include "priel-selection-gesture.h"
 #include "priel-swipe-action.h"
 #include "priel-swipe-bin.h"
 #include "priel-view-pager.h"

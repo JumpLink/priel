@@ -668,3 +668,24 @@ msgstr "Wird aktualisiert"
 #, c-format
 msgid "Page %u"
 msgstr "Seite %u"
+
+#. Translators: Read by screen readers when a list enters selection mode. %u is the number of selected items and can be 0
+#: src/priel-selection-gesture.c:352
+#, c-format
+msgid "Selection mode, %u item selected"
+msgid_plural "Selection mode, %u items selected"
+msgstr[0] "Auswahlmodus, %u Element ausgewählt"
+msgstr[1] "Auswahlmodus, %u Elemente ausgewählt"
+
+#. Translators: Read by screen readers when the number of selected items changes while a list is in selection mode. %u can be 0
+#: src/priel-selection-gesture.c:360
+#, c-format
+msgid "%u item selected"
+msgid_plural "%u items selected"
+msgstr[0] "%u Element ausgewählt"
+msgstr[1] "%u Elemente ausgewählt"
+
+#. Translators: Read by screen readers when a list leaves selection mode
+#: src/priel-selection-gesture.c:367
+msgid "Selection mode ended"
+msgstr "Auswahlmodus beendet"

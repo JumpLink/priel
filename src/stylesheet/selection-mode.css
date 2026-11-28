@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* docs/design/selection-mode.md, "CSS nodes and stylesheet". */
+selection-check > revealer > checkbutton:dir(ltr) { margin-right: 12px; }
+selection-check > revealer > checkbutton:dir(rtl) { margin-left: 12px; }
+
+row.has-selection-check > box.header:dir(ltr) { margin-left: 0; }
+row.has-selection-check > box.header:dir(rtl) { margin-right: 0; }
+
+row.has-selection-check > box.header > .prefixes > selection-check > revealer > checkbutton:dir(ltr) {
+  margin-left: 12px;
+  margin-right: 0;
+}
+row.has-selection-check > box.header > .prefixes > selection-check > revealer > checkbutton:dir(rtl) {
+  margin-right: 12px;
+  margin-left: 0;
+}
+
+row.has-selection-check > box.header > .prefixes > selection-check + *:dir(ltr) { margin-left: 6px; }
+row.has-selection-check > box.header > .prefixes > selection-check + *:dir(rtl) { margin-right: 6px; }
