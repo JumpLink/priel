@@ -1,6 +1,6 @@
 # P56 — `PrielPinnedHeader`
 
-Status: open
+Status: done on wip/p56, awaiting review
 Executor: `paid-sonnet` · Needs: P50, P55 with a feasible mechanism, P09 · Unblocks: P65
 
 **Goal.** Block G12: the sticky section header that contacts, browser and settings each wrote by
