@@ -7,7 +7,9 @@
 
 #include <glib/gi18n.h>
 
+#include "demo-clock.h"
 #include "demo-contacts.h"
+#include "demo-settings.h"
 
 /* The constructors and engine setters return and take their own type; the casts hide that from
  * the table, so a row stays one line of plain names. */
@@ -17,6 +19,10 @@
 static const DemoApp apps[] = {
   { "contacts", N_ ("Contacts"), N_ ("People, favourites and recent calls"), "x-office-address-book-symbolic",
     NEW (demo_contacts_new), ENGINE (demo_contacts_set_engine) },
+  { "clock", N_ ("Clock"), N_ ("Alarms, world clocks, timer and stopwatch"), "org.gnome.clocks-symbolic",
+    NEW (demo_clock_new), ENGINE (demo_clock_set_engine) },
+  { "settings", N_ ("Settings"), N_ ("Wi-Fi, display, sound and more"), "emblem-system-symbolic",
+    NEW (demo_settings_new), ENGINE (demo_settings_set_engine) },
 };
 
 guint

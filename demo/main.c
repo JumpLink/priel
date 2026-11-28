@@ -4,6 +4,8 @@
  */
 
 #include "priel-demo-window.h"
+#include "demo-clock.h"
+#include "demo-settings.h"
 
 #include <adwaita.h>
 #include <glib/gi18n.h>
@@ -472,6 +474,134 @@ run_shell_cases (PrielDemoWindow *window,
          "tap: an app of the home page opens", name);
 }
 
+static void
+pop_home (GtkWidget *page)
+{
+  AdwNavigationView *nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (page, ADW_TYPE_NAVIGATION_VIEW));
+
+  for (int i = 0; nav && i < 4 && g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "home") != 0; i++) {
+    adw_navigation_view_pop (nav);
+    spin (600);
+  }
+}
+
+static gboolean
+center_of (GtkWidget *window,
+           GtkWidget *widget,
+           double    *x,
+           double    *y)
+{
+  graphene_rect_t bounds;
+
+  if (!widget || !gtk_widget_compute_bounds (widget, window, &bounds))
+    return FALSE;
+  *x = bounds.origin.x + bounds.size.width / 2;
+  *y = bounds.origin.y + bounds.size.height / 2;
+
+  return TRUE;
+}
+
+/* The clock: a swipe deletes an alarm and undo brings it back, the sheet adds one, a swipe turns the page. */
+static void
+run_clock_cases (PrielDemoWindow *window,
+                 const char      *name)
+{
+  GtkWidget     *clock = priel_demo_window_open_app (window, "clock");
+  DemoClockParts parts;
+  double         x, y;
+  guint          n0;
+  GString       *trace;
+
+  spin (1000);
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  adw_view_stack_set_visible_child_name (parts.stack, "alarms");
+  spin (600);
+  n0 = parts.n_alarms;
+  check (n0 >= 3, "clock: the alarms are in", name);
+
+  if (center_of (GTK_WIDGET (window), find_type (parts.alarm_box, PRIEL_TYPE_SWIPE_BIN), &x, &y)) {
+    trace = trace_new ();
+    trace_line (trace, 230, y, 20, y, 400, 0);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1200);
+  }
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  check (parts.n_alarms == n0 - 1, "clock swipe: an alarm swiped to its end action is deleted", name);
+  gtk_widget_activate_action (clock, "clock.undo", NULL);
+  spin (500);
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  check (parts.n_alarms == n0, "clock swipe: undo brings it back", name);
+
+  gtk_widget_activate_action (clock, "clock.add", NULL);
+  spin (800);
+  check (adw_bottom_sheet_get_open (parts.sheet), "clock: the add button opens the sheet", name);
+  gtk_widget_activate_action (clock, "clock.add-confirm", NULL);
+  spin (800);
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  check (parts.n_alarms == n0 + 1 && !adw_bottom_sheet_get_open (parts.sheet), "clock: the sheet adds an alarm and closes", name);
+
+  spin (1000);
+  trace = trace_new ();
+  trace_line (trace, 300, 640, 60, 640, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1000);
+  check (g_strcmp0 (adw_view_stack_get_visible_child_name (parts.stack), "world") == 0,
+         "clock page swipe: a swipe turns to the world clocks", name);
+  pop_home (clock);
+}
+
+/* Settings: a tap opens Wi-Fi, a pull rescans, the style toggle switches the demo's style. */
+static void
+run_settings_cases (PrielDemoWindow *window,
+                    const char      *name)
+{
+  GtkWidget         *settings = priel_demo_window_open_app (window, "settings");
+  AdwNavigationView *nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (settings, ADW_TYPE_NAVIGATION_VIEW));
+  DemoSettingsParts  parts;
+  double             x, y;
+  guint              refreshes;
+  GString           *trace;
+
+  spin (1500);
+  if (center_of (GTK_WIDGET (window), find_type (settings, ADW_TYPE_ACTION_ROW), &x, &y)) {
+    trace = trace_new ();
+    g_string_append_printf (trace, "0 %d %d\n", (int) x, (int) y);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1200);
+  }
+  check (g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "wifi") == 0,
+         "settings tap: a section row opens its subpage", name);
+
+  spin (1000);
+  demo_settings_get_parts (DEMO_SETTINGS (settings), &parts);
+  refreshes = parts.n_refreshes;
+  trace = trace_new ();
+  trace_line (trace, 180, 200, 180, 520, 1000, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (400);
+  demo_settings_get_parts (DEMO_SETTINGS (settings), &parts);
+  check (parts.n_refreshes > refreshes, "settings pull: a pull at the top scans for networks", name);
+  spin (2000);
+  pop_home (settings);
+
+  priel_demo_window_open_app (window, "settings");
+  demo_settings_show_section (DEMO_SETTINGS (settings), "display");
+  spin (800);
+  demo_settings_get_parts (DEMO_SETTINGS (settings), &parts);
+  if (parts.style_group)
+    adw_toggle_group_set_active_name (ADW_TOGGLE_GROUP (parts.style_group), "dark");
+  spin (300);
+  check (adw_style_manager_get_dark (adw_style_manager_get_default ()), "settings: the style toggle switches to dark", name);
+  if (parts.style_group)
+    adw_toggle_group_set_active_name (ADW_TOGGLE_GROUP (parts.style_group), "system");
+  spin (300);
+  pop_home (settings);
+}
+
 /* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
  * options asked for goes first, then the others by the switch the preferences use. */
 static void
@@ -526,6 +656,8 @@ run_self_test (PrielDemoWindow *window)
 
     run_contacts_cases (window, engine, name);
     run_shell_cases (window, name);
+    run_clock_cases (window, name);
+    run_settings_cases (window, name);
     priel_demo_window_set_catalogue (window, TRUE);
     spin (300);
   }

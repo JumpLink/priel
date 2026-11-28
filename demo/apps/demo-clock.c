@@ -27,10 +27,10 @@ typedef enum {
 
 typedef struct
 {
-  guint     id;
-  int       hour, minute;
-  gboolean  enabled;
-  char     *label;
+  guint    id;
+  int      hour, minute;
+  gboolean enabled;
+  char    *label;
 } Alarm;
 
 typedef struct
@@ -74,16 +74,16 @@ struct _DemoClock
   GArray *cities;
   guint   world_timeout;
 
-  RunState  timer_state;
-  gint64    timer_total, timer_left, timer_deadline;
-  double    timer_fraction;
+  RunState   timer_state;
+  gint64     timer_total, timer_left, timer_deadline;
+  double     timer_fraction;
   GtkWidget *timer_ring, *timer_stack, *timer_digits, *timer_start, *timer_reset;
   GtkWidget *timer_spins[3];
 
-  RunState  sw_state;
-  gint64    sw_acc, sw_start, sw_last_lap;
-  double    sw_fraction;
-  guint     sw_laps;
+  RunState   sw_state;
+  gint64     sw_acc, sw_start, sw_last_lap;
+  double     sw_fraction;
+  guint      sw_laps;
   GtkWidget *sw_ring, *sw_digits, *sw_start_button, *sw_left, *sw_lap_list;
 };
 
@@ -217,9 +217,9 @@ alarm_in_text (int hour,
 }
 
 static void
-alarm_toggled_cb (AdwSwitchRow *row,
+alarm_toggled_cb (AdwSwitchRow     *row,
                   GParamSpec *pspec G_GNUC_UNUSED,
-                  DemoClock         *self)
+                  DemoClock        *self)
 {
   Alarm           *alarm = g_object_get_data (G_OBJECT (row), "alarm");
   g_autofree char *text = NULL;
@@ -301,7 +301,7 @@ update_undo_toast (DemoClock *self);
 
 static void
 toast_dismissed_cb (AdwToast *toast G_GNUC_UNUSED,
-                    DemoClock *self)
+                    DemoClock      *self)
 {
   GAction *undo = g_action_map_lookup_action (G_ACTION_MAP (g_object_get_data (G_OBJECT (self), "actions")), "undo");
 
@@ -348,8 +348,8 @@ delete_cb (GSimpleAction *action G_GNUC_UNUSED,
   guint      id = g_variant_get_uint32 (parameter);
 
   for (guint i = 0; i < self->alarms->len; i++) {
-    Alarm   *alarm = g_ptr_array_index (self->alarms, i);
-    Deleted  deleted;
+    Alarm     *alarm = g_ptr_array_index (self->alarms, i);
+    Deleted    deleted;
     GtkWidget *card = gtk_widget_get_first_child (self->alarm_box);
 
     if (alarm->id != id)
@@ -392,7 +392,7 @@ undo_cb (GSimpleAction *action G_GNUC_UNUSED,
 
 static gboolean
 spin_output_cb (GtkSpinButton *spin,
-                gpointer       data G_GNUC_UNUSED)
+                gpointer data  G_GNUC_UNUSED)
 {
   g_autofree char *text = g_strdup_printf ("%02d", gtk_spin_button_get_value_as_int (spin));
 
@@ -551,7 +551,8 @@ update_world (DemoClock *self)
     g_autofree char *time = g_date_time_format (there, "%H:%M");
     g_autofree char *subtitle = NULL;
     int              minutes = (int) ((g_time_zone_get_offset (city->tz, g_time_zone_find_interval (city->tz, G_TIME_TYPE_UNIVERSAL, g_date_time_to_unix (here))) -
-                          g_time_zone_get_offset (local, g_time_zone_find_interval (local, G_TIME_TYPE_UNIVERSAL, g_date_time_to_unix (here)))) / 60);
+                                       g_time_zone_get_offset (local, g_time_zone_find_interval (local, G_TIME_TYPE_UNIVERSAL, g_date_time_to_unix (here)))) /
+                                      60);
     int              days = g_date_time_get_day_of_year (there) - g_date_time_get_day_of_year (here);
     const char      *day = _ ("Today");
 
@@ -635,12 +636,12 @@ world_page_new (DemoClock *self)
 /* ---- the timer ---- */
 
 static gboolean
-timer_tick_cb (GtkWidget     *widget G_GNUC_UNUSED,
+timer_tick_cb (GtkWidget *widget    G_GNUC_UNUSED,
                GdkFrameClock *clock G_GNUC_UNUSED,
-               gpointer       data)
+               gpointer             data)
 {
-  DemoClock *self = data;
-  gint64     left = self->timer_deadline - g_get_monotonic_time ();
+  DemoClock       *self = data;
+  gint64           left = self->timer_deadline - g_get_monotonic_time ();
   g_autofree char *text = NULL;
 
   if (left <= 0) {
@@ -718,8 +719,8 @@ pill_button (const char *label,
 static GtkWidget *
 timer_page_new (DemoClock *self)
 {
-  GtkWidget *box, *overlay, *spins, *buttons;
-  int        initial[3] = { 0, 5, 0 };
+  GtkWidget       *box, *overlay, *spins, *buttons;
+  int              initial[3] = { 0, 5, 0 };
   static const int max[3] = { 23, 59, 59 };
 
   self->timer_fraction = 1;
@@ -787,9 +788,9 @@ sw_update (DemoClock *self)
 }
 
 static gboolean
-sw_tick_cb (GtkWidget     *widget G_GNUC_UNUSED,
+sw_tick_cb (GtkWidget *widget    G_GNUC_UNUSED,
             GdkFrameClock *clock G_GNUC_UNUSED,
-            gpointer       data)
+            gpointer             data)
 {
   DemoClock *self = data;
 
@@ -801,8 +802,8 @@ sw_tick_cb (GtkWidget     *widget G_GNUC_UNUSED,
 static void
 sw_buttons_update (DemoClock *self)
 {
-  gtk_button_set_label (GTK_BUTTON (self->sw_start_button), self->sw_state == RUN_RUNNING ? _ ("Pause") :
-                        self->sw_state == RUN_PAUSED ? _ ("Resume") : _ ("Start"));
+  gtk_button_set_label (GTK_BUTTON (self->sw_start_button), self->sw_state == RUN_RUNNING ? _ ("Pause") : self->sw_state == RUN_PAUSED ? _ ("Resume")
+                                                                                                                                       : _ ("Start"));
   gtk_widget_set_visible (self->sw_left, self->sw_state != RUN_IDLE);
   gtk_button_set_label (GTK_BUTTON (self->sw_left), self->sw_state == RUN_RUNNING ? _ ("Lap") : _ ("Reset"));
 }
@@ -920,9 +921,9 @@ build_pages (DemoClock *self)
 }
 
 void
-demo_clock_set_engine (DemoClock       *self,
-                       PrielDemoEngine  engine,
-                       gboolean         mouse_drag)
+demo_clock_set_engine (DemoClock      *self,
+                       PrielDemoEngine engine,
+                       gboolean        mouse_drag)
 {
   if (self->scrollers[0] && self->engine == engine && self->mouse_drag == mouse_drag)
     return;

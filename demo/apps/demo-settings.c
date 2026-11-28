@@ -153,7 +153,7 @@ subpage_new (DemoSettings *self,
              GtkWidget   **scroller_out,
              gboolean      refreshable)
 {
-  GtkWidget *toolbar = adw_toolbar_view_new (), *header = adw_header_bar_new (), *scroller, *overlay, *inner;
+  GtkWidget         *toolbar = adw_toolbar_view_new (), *header = adw_header_bar_new (), *scroller, *overlay, *inner;
   AdwNavigationPage *page = adw_navigation_page_new (toolbar, title);
 
   adw_navigation_page_set_tag (page, tag);
@@ -254,8 +254,8 @@ static void
 network_activated_cb (AdwActionRow *row,
                       DemoSettings *self)
 {
-  Network   *network = g_object_get_data (G_OBJECT (row), "network");
-  AdwDialog *dialog;
+  Network         *network = g_object_get_data (G_OBJECT (row), "network");
+  AdwDialog       *dialog;
   g_autofree char *heading = NULL;
 
   if (network->connected) {
@@ -310,7 +310,7 @@ wifi_fill (DemoSettings *self)
 static gboolean
 refresh_done_cb (gpointer data)
 {
-  DemoSettings *self = data;
+  DemoSettings            *self = data;
   static const char *const extra[] = { "Sielwall-Gast", "Waddenpost", "Nordwind 2.4", "Kaap Hoorn" };
 
   self->refresh_timeout = 0;
@@ -347,9 +347,9 @@ refreshing_changed_cb (DemoSettings *self)
 }
 
 static void
-wifi_switch_cb (AdwSwitchRow *row,
+wifi_switch_cb (AdwSwitchRow     *row,
                 GParamSpec *pspec G_GNUC_UNUSED,
-                DemoSettings      *self)
+                DemoSettings     *self)
 {
   self->wifi_on = adw_switch_row_get_active (row);
   gtk_widget_set_visible (self->wifi_list, self->wifi_on);
@@ -360,7 +360,7 @@ wifi_switch_cb (AdwSwitchRow *row,
 static AdwNavigationPage *
 wifi_page_new (DemoSettings *self)
 {
-  GtkWidget *column = column_new (), *group, *toggle, *hint;
+  GtkWidget         *column = column_new (), *group, *toggle, *hint;
   AdwNavigationPage *page;
 
   group = group_new (column, NULL);
@@ -392,11 +392,11 @@ wifi_page_new (DemoSettings *self)
 /* ---- display ---- */
 
 static void
-style_changed_cb (AdwToggleGroup *group,
+style_changed_cb (AdwToggleGroup   *group,
                   GParamSpec *pspec G_GNUC_UNUSED,
-                  gpointer           data G_GNUC_UNUSED)
+                  gpointer data     G_GNUC_UNUSED)
 {
-  const char *name = adw_toggle_group_get_active_name (group);
+  const char    *name = adw_toggle_group_get_active_name (group);
   AdwColorScheme scheme = ADW_COLOR_SCHEME_DEFAULT;
 
   if (g_strcmp0 (name, "light") == 0)
@@ -476,9 +476,9 @@ display_page_new (DemoSettings *self)
 static AdwNavigationPage *
 sound_page_new (DemoSettings *self)
 {
-  GtkWidget *column = column_new (), *group, *row;
+  GtkWidget        *column = column_new (), *group, *row;
   const char *const tones[] = { N_ ("Tide"), N_ ("Foghorn"), N_ ("Gull"), N_ ("Lighthouse"), NULL };
-  GtkStringList *list = gtk_string_list_new (NULL);
+  GtkStringList    *list = gtk_string_list_new (NULL);
 
   group = group_new (column, _ ("Volume"));
   scale_row (group, _ ("Media"), "audio-volume-high-symbolic", 70);
@@ -563,7 +563,7 @@ info_row (GtkWidget  *group,
 static AdwNavigationPage *
 about_page_new (DemoSettings *self)
 {
-  GtkWidget *column = column_new (), *group, *name, *button, *overlay;
+  GtkWidget         *column = column_new (), *group, *name, *button, *overlay;
   AdwNavigationPage *page;
 
   group = group_new (column, NULL);
