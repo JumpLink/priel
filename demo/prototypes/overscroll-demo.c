@@ -49,7 +49,7 @@ static void
 activate (GApplication *app, gpointer d G_GNUC_UNUSED)
 {
   GtkWidget *list = gtk_list_box_new ();
-  GtkWidget *sw = gtk_scrolled_window_new ();
+  GtkWidget *sw = priel_scroll_view_new ();
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
   for (int i = 0; i < 100; i++) {
@@ -59,9 +59,10 @@ activate (GApplication *app, gpointer d G_GNUC_UNUSED)
     g_free (t);
   }
   gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (sw), list);
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (sw), GTK_POLICY_NEVER);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (sw), list);
   gtk_widget_set_vexpand (sw, TRUE);
-  A.vadj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (sw));
+  A.vadj = priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (sw));
 
   A.view = g_object_new (PRIEL_TYPE_REFRESH_VIEW, "child", sw, NULL);
   gtk_widget_set_vexpand (A.view, TRUE);

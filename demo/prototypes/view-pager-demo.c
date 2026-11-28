@@ -60,7 +60,7 @@ static GtkWidget *
 make_page (int index)
 {
   GtkWidget *list = gtk_list_box_new ();
-  GtkWidget *scrolled = gtk_scrolled_window_new ();
+  GtkWidget *scrolled = priel_scroll_view_new ();
 
   gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
   for (int i = 0; i < 40; i++) {
@@ -69,7 +69,8 @@ make_page (int index)
     gtk_list_box_append (GTK_LIST_BOX (list), gtk_label_new (t));
     g_free (t);
   }
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), list);
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scrolled), GTK_POLICY_NEVER);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scrolled), list);
   gtk_widget_set_vexpand (scrolled, TRUE);
   return scrolled;
 }
