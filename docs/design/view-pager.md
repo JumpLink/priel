@@ -882,4 +882,4 @@ and the row's as well, so a distance for pages alone is a second preset for the 
 A change of 3 is the repair from `notify::transition-running` that the vocabulary records as
 *measured*.
 
-Signed off:
+Signed off: 2026-11-28 Pascal, in chat: "P51 und P53 unterschrieben, alles wie empfohlen" (decisions 1 to 13 as recommended)

@@ -870,4 +870,4 @@ These are outside this file and are in the P53 report:
 The device review of P66 checks 8 and 9 by feel on the 6T, and the look of decision 6 under a
 finger that is still down. A change of the 100 ms or of the 10 px a frame is one constant each.
 
-Signed off: 
+Signed off: 2026-11-28 Pascal, in chat: "P51 und P53 unterschrieben, alles wie empfohlen" (decisions 1 to 14 as recommended)

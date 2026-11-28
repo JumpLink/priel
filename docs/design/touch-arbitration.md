@@ -371,7 +371,7 @@ crossing per touch.
 |---|---|---|---|
 | the long-press time | `long-press` | the member of the family that claimed, when its effect shows (`src/priel-context-bin.c:194`) | the members its claim cancelled, or any member on the timer alone |
 | entering selection mode on a row, which also selects it | `long-press`, once | `PrielSelectionGesture` | no `selection` for that first row |
-| the extending drag reaches a further row | `selection`, once per row | `PrielSelectionGesture` | |
+| the extending drag reaches a further row | `selection`, at most once per row, never within 100 ms of this touch's last haptic (amended 2026-11-28 by `selection-mode.md` decision 9, signed) | `PrielSelectionGesture` | |
 | the arm distance, the first time in this touch | `armed` | the owner (`src/priel-swipe-bin.c:676`, `src/priel-refresh-view.c:411`) | a second crossing in the same touch |
 | a committing release | `commit` | the owner (`src/priel-swipe-bin.c:750`, `src/priel-refresh-view.c:473`) | a cancel |
 | a zoom limit, if P57 takes it | `limit`, once per touch and limit | `PrielMediaViewer` | |
