@@ -1,6 +1,6 @@
 # P71 — One real screen: contacts, with every Priel block in it
 
-Status: open
+Status: done
 Executor: `paid-sonnet` · Needs: P54, P56, P69, P70 · Unblocks: P66
 
 **Goal.** Pascal, 2026-11-28: the demo is a catalogue, and nothing in it feels like a phone app.

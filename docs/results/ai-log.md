@@ -41,3 +41,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P56 | `paid-sonnet` | 0 | none yet |
 | P69 | `paid-sonnet` | 0 | none yet |
 | P70 | `paid-sonnet` | 0 | none yet |
+| P71 | `paid-sonnet` | 0 | none yet |
