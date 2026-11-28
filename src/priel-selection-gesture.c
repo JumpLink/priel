@@ -678,6 +678,14 @@ retreat (PrielSelectionGesture *self,
         toggle_row (self, c);
     }
   }
+  /* The list view's own anchor moved with each toggle and its range select counts from it: put it
+   * back on the gesture's anchor with two toggles that leave the row as it was. */
+  if (self->is_view) {
+    self->in_call = TRUE;
+    view_action (self, keep, FALSE);
+    view_action (self, keep, FALSE);
+    self->in_call = FALSE;
+  }
   set_anchor (self, keep);
 }
 
@@ -775,7 +783,7 @@ move_to (PrielSelectionGesture *self,
          double                 y,
          gint64                 time_ms)
 {
-  double th = 0;
+  int th = 0;
 
   if (!self->owned || !self->list)
     return;
