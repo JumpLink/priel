@@ -22,6 +22,7 @@ Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.ST
 SIZES = [2, 12, 1, 3, 400, 6, 9, 1, 30]
 CLASSES = sys.argv[2].split(',') if len(sys.argv) > 2 else ['rich-list']
 FOCUS_RULE = not os.environ.get('P55_NO_FOCUS_RULE')
+REBIND = not os.environ.get('P55_NO_REBIND')
 STARTS = [sum(SIZES[:i]) for i in range(len(SIZES))]
 
 
@@ -38,6 +39,10 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
         hf = lv.get_header_factory()
         hf.connect_after('bind', lambda f, o: self.live.__setitem__(o.get_child(), o))
         hf.connect('unbind', lambda f, o: self.live.pop(o.get_child(), None))
+        if REBIND:
+            # headers bound before the wrapper listened are bound again
+            lv.set_header_factory(None)
+            lv.set_header_factory(hf)
         lv.set_parent(self)
         for p in ('hadjustment', 'vadjustment', 'hscroll-policy', 'vscroll-policy'):
             self.bind_property(p, lv, p, GObject.BindingFlags.BIDIRECTIONAL)
@@ -152,11 +157,6 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
                 k = k.get_next_sibling()
             self.kids = max(self.kids, n)
 
-    def do_get_border(self):
-        b = Gtk.Border()
-        b.top = self.height
-        return True, b
-
     def do_snapshot(self, snap):
         w, h = self.get_width(), self.get_height()
         snap.push_clip(Graphene.Rect().init(0, self.strip, w, h - self.strip))
@@ -178,17 +178,20 @@ seen = []
 hf = Gtk.SignalListItemFactory()
 hf.connect('setup', lambda f, o: o.set_child(Gtk.Label(xalign=0)))
 hf.connect('bind', lambda f, o: (o.get_child().set_label('Section %d' % o.get_item().get_string().split()[0].__hash__() if False else 'Section ' + o.get_item().get_string().split()[0]), seen.append((o.get_item().get_string(), o.get_start(), o.get_end(), o.get_n_items()))))
-pin = Pin(Gtk.ListView(model=model, factory=rf, header_factory=hf, css_classes=CLASSES))
-sw = Gtk.ScrolledWindow(child=pin, hscrollbar_policy=Gtk.PolicyType.NEVER, css_classes=['undershoot-top'])
+pin = None
+lv = Gtk.ListView(model=model, factory=rf, header_factory=hf, css_classes=CLASSES)
+sw = Gtk.ScrolledWindow(child=lv, hscrollbar_policy=Gtk.PolicyType.NEVER)
 win = Gtk.Window(child=sw, default_width=360, default_height=294, decorated=False)
 win.present()
 loop = GLib.MainLoop()
 adj = sw.get_vadjustment()
-stat = dict(frames=0, late=0, wrong_label=0, focus_frames=0, focus_under_copy=0)
+stat = dict(frames=0, late=0, wrong_label=0, pinned=0, focus_frames=0, focus_under_copy=0)
 focus = list(range(60, 9, -1)) + list(range(10, 40))
 
 
 def focus_changed(*a):
+    if pin is None:
+        return
     pin.focus_moved = True
     pin.queue_allocate()
 
@@ -227,6 +230,8 @@ def after_paint(clock):
         if row is None or not row.get_child_visible() or round(row.compute_bounds(pin)[1].origin.y) < pin.strip:
             stat['focus_under_copy'] += 1
     stat['frames'] += 1
+    if t and t[2] is not None:
+        stat['pinned'] += 1
     if pin.painted is None or pin.painted[0] != t:
         stat['late'] += 1
     elif t and t[2] is not None and pin.painted[1] != 'Section S%d' % STARTS.index(t[0]):
@@ -267,6 +272,12 @@ def finish():
 
 
 def start():
+    # the list has been on screen for half a second and has bound its headers: wrap it now
+    global pin
+    adj.set_value(1500)
+    sw.set_child(None)
+    pin = Pin(lv)
+    sw.set_child(pin)
     win.get_frame_clock().connect('after-paint', after_paint)
     pin.add_tick_callback(tick)
     return False
