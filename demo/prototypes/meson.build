@@ -72,3 +72,12 @@ if get_option('examples') and get_option('tests')
     ],
   )
 endif
+
+# Plan P54: PrielSelectionGesture and PrielSelectionCheck on a GtkListView and a boxed list.
+if get_option('examples') and get_option('tests')
+  executable('priel-selection-demo',
+    'selection-demo.c',
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep ],
+    include_directories: [ priel_inc, ebb_inc ],
+  )
+endif
