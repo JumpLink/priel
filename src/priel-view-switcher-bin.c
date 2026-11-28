@@ -77,13 +77,13 @@ struct _PrielViewSwitcherBin
   PrielViewPager *pager;
   GtkWidget      *indicator;
 
-  GtkWidget *switcher; /* weak, taken at the start of a slide */
-  gboolean   sliding;
-  gboolean   landed;
-  double     fraction;
+  GtkWidget      *switcher; /* weak, taken at the start of a slide */
+  gboolean        sliding;
+  gboolean        landed;
+  double          fraction;
   graphene_rect_t bounds;
-  gulong     paint_id;
-  GdkFrameClock *paint_clock;
+  gulong          paint_id;
+  GdkFrameClock  *paint_clock;
 };
 
 enum {
@@ -97,8 +97,7 @@ static GParamSpec *props[N_PROPS];
 
 static void priel_view_switcher_bin_buildable_init (GtkBuildableIface *iface);
 
-G_DEFINE_FINAL_TYPE_WITH_CODE (PrielViewSwitcherBin, priel_view_switcher_bin, GTK_TYPE_WIDGET,
-                               G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_view_switcher_bin_buildable_init))
+G_DEFINE_FINAL_TYPE_WITH_CODE (PrielViewSwitcherBin, priel_view_switcher_bin, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_view_switcher_bin_buildable_init))
 
 static GtkWidget *
 find_switcher (GtkWidget *widget)
@@ -177,7 +176,7 @@ clear_paint (PrielViewSwitcherBin *self)
 }
 
 static void
-after_paint_cb (GdkFrameClock        *clock G_GNUC_UNUSED,
+after_paint_cb (GdkFrameClock *clock  G_GNUC_UNUSED,
                 PrielViewSwitcherBin *self)
 {
   clear_paint (self);
@@ -190,7 +189,7 @@ after_paint_cb (GdkFrameClock        *clock G_GNUC_UNUSED,
 void
 priel_view_switcher_bin_slide_begin (PrielViewSwitcherBin *self)
 {
-  GtkWidget *switcher;
+  GtkWidget    *switcher;
   AdwViewStack *stack;
 
   clear_paint (self);
@@ -344,10 +343,10 @@ size_allocate (GtkWidget *widget,
 
     self->fraction = fraction;
     self->bounds = GRAPHENE_RECT_INIT (
-      round (a.origin.x + (b.origin.x - a.origin.x) * fraction),
-      round (a.origin.y + (b.origin.y - a.origin.y) * fraction),
-      round (a.size.width + (b.size.width - a.size.width) * fraction),
-      round (a.size.height + (b.size.height - a.size.height) * fraction));
+        round (a.origin.x + (b.origin.x - a.origin.x) * fraction),
+        round (a.origin.y + (b.origin.y - a.origin.y) * fraction),
+        round (a.size.width + (b.size.width - a.size.width) * fraction),
+        round (a.size.height + (b.size.height - a.size.height) * fraction));
     gtk_widget_set_child_visible (self->indicator, TRUE);
     gtk_widget_allocate (self->indicator, (int) self->bounds.size.width, (int) self->bounds.size.height, -1,
                          gsk_transform_translate (NULL, &self->bounds.origin));
@@ -492,10 +491,10 @@ priel_view_switcher_bin_init (PrielViewSwitcherBin *self)
 }
 
 static void
-add_child (GtkBuildable *buildable,
-           GtkBuilder   *builder G_GNUC_UNUSED,
-           GObject      *child,
-           const char   *type G_GNUC_UNUSED)
+add_child (GtkBuildable       *buildable,
+           GtkBuilder *builder G_GNUC_UNUSED,
+           GObject            *child,
+           const char *type    G_GNUC_UNUSED)
 {
   if (GTK_IS_WIDGET (child))
     priel_view_switcher_bin_set_child (PRIEL_VIEW_SWITCHER_BIN (buildable), GTK_WIDGET (child));

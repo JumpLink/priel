@@ -43,8 +43,7 @@ spin (guint ms)
 }
 
 static void
-on_announce (GtkAccessible *accessible, const char *message,
-             GtkAccessibleAnnouncementPriority priority, gpointer data G_GNUC_UNUSED)
+on_announce (GtkAccessible *accessible, const char *message, GtkAccessibleAnnouncementPriority priority, gpointer data G_GNUC_UNUSED)
 {
   announced.count++;
   g_free (announced.message);
@@ -56,8 +55,8 @@ on_announce (GtkAccessible *accessible, const char *message,
 static void
 fixture_init (Fixture *f, gboolean titled, gboolean underline)
 {
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *switcher = adw_view_switcher_new ();
+  GtkWidget               *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget               *switcher = adw_view_switcher_new ();
   static const char *const titles[] = { "First", "_Second", "Third" };
 
   memset (f, 0, sizeof *f);
@@ -89,7 +88,8 @@ fixture_init (Fixture *f, gboolean titled, gboolean underline)
   gtk_window_set_child (GTK_WINDOW (f->window), box);
   gtk_window_present (GTK_WINDOW (f->window));
   for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (f->pager)) &&
-                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0); i++)
+                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0);
+       i++)
     spin (10);
   spin (300);
 }

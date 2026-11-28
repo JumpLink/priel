@@ -68,8 +68,8 @@
  */
 
 typedef enum {
-  KIND_BACK,    /* back to the page the touch began with */
-  KIND_LAND,    /* on to a neighbour, M4 and M6 */
+  KIND_BACK, /* back to the page the touch began with */
+  KIND_LAND, /* on to a neighbour, M4 and M6 */
 } SettleKind;
 
 struct _PrielViewPager
@@ -80,9 +80,9 @@ struct _PrielViewPager
   gboolean      enabled;
   gboolean      allow_mouse_drag;
 
-  EbbPreset        preset;
-  EbbSwipeTracker *tracker;
-  GtkGesture      *probe_drag;
+  EbbPreset           preset;
+  EbbSwipeTracker    *tracker;
+  GtkGesture         *probe_drag;
   GtkEventController *probe_scroll;
 
   PrielViewPhase phase;
@@ -99,17 +99,17 @@ struct _PrielViewPager
   int        neighbour_dir;
   GtkWidget *target;
 
-  double progress; /* offset over width, -1 to 1, positive towards the page after */
-  double base;     /* the offset a swipe began from, px: a caught settle's */
-  double origin;
-  gboolean origin_pending;
+  double    progress; /* offset over width, -1 to 1, positive towards the page after */
+  double    base;     /* the offset a swipe began from, px: a caught settle's */
+  double    origin;
+  gboolean  origin_pending;
   EbbDevice device;
 
-  AdwAnimation    *anim;
+  AdwAnimation   *anim;
   PrielViewMotion motion;
 
-  GPtrArray *bins;
-  GPtrArray *watched;
+  GPtrArray  *bins;
+  GPtrArray  *watched;
   GListModel *pages;
 };
 
@@ -127,8 +127,7 @@ static GtkBuildableIface *parent_buildable_iface;
 
 static void priel_view_pager_buildable_init (GtkBuildableIface *iface);
 
-G_DEFINE_FINAL_TYPE_WITH_CODE (PrielViewPager, priel_view_pager, GTK_TYPE_WIDGET,
-                               G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_view_pager_buildable_init))
+G_DEFINE_FINAL_TYPE_WITH_CODE (PrielViewPager, priel_view_pager, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_view_pager_buildable_init))
 
 static void spring_to (PrielViewPager *self, double target, double velocity);
 static void update_actions (PrielViewPager *self);
@@ -392,9 +391,9 @@ announce_page (PrielViewPager *self,
 }
 
 static void
-transition_running_cb (AdwViewStack *stack,
+transition_running_cb (AdwViewStack     *stack,
                        GParamSpec *pspec G_GNUC_UNUSED,
-                       PrielViewPager *self)
+                       PrielViewPager   *self)
 {
   if (adw_view_stack_get_transition_running (stack))
     return;
@@ -487,9 +486,7 @@ spring_to (PrielViewPager *self,
   double from = self->progress;
 
   stop_animation (self);
-  self->motion = (PrielViewMotion){ .running = TRUE, .value_from = from, .value_to = target,
-                                    .initial_velocity = velocity, .damping = 1, .mass = 1,
-                                    .stiffness = 1000, .epsilon = 0.001, .clamp = TRUE };
+  self->motion = (PrielViewMotion){ .running = TRUE, .value_from = from, .value_to = target, .initial_velocity = velocity, .damping = 1, .mass = 1, .stiffness = 1000, .epsilon = 0.001, .clamp = TRUE };
 
   if (!gtk_widget_get_mapped (GTK_WIDGET (self)) || pager_width (self) == 0 || fabs (from - target) < 1e-6) {
     apply_progress (self, target);
@@ -704,7 +701,7 @@ probe_drag_begin_cb (GtkGestureDrag *gesture G_GNUC_UNUSED,
 
 static void
 probe_scroll_begin_cb (GtkEventControllerScroll *scroll G_GNUC_UNUSED,
-                       PrielViewPager                 *self)
+                       PrielViewPager                  *self)
 {
   priel_view_pager_prepare_touch (self);
 }
@@ -742,9 +739,9 @@ pages_changed (PrielViewPager *self)
 }
 
 static void
-page_notify_cb (GObject *object G_GNUC_UNUSED,
+page_notify_cb (GObject *object   G_GNUC_UNUSED,
                 GParamSpec *pspec G_GNUC_UNUSED,
-                PrielViewPager *self)
+                PrielViewPager   *self)
 {
   pages_changed (self);
 }
@@ -782,10 +779,10 @@ watch (PrielViewPager *self)
 
 static void
 items_changed_cb (GListModel *model G_GNUC_UNUSED,
-                  guint position G_GNUC_UNUSED,
-                  guint removed G_GNUC_UNUSED,
-                  guint added G_GNUC_UNUSED,
-                  PrielViewPager *self)
+                  guint position    G_GNUC_UNUSED,
+                  guint removed     G_GNUC_UNUSED,
+                  guint added       G_GNUC_UNUSED,
+                  PrielViewPager   *self)
 {
   watch (self);
   pages_changed (self);
@@ -794,7 +791,7 @@ items_changed_cb (GListModel *model G_GNUC_UNUSED,
 static void
 visible_child_cb (AdwViewStack *stack G_GNUC_UNUSED,
                   GParamSpec *pspec   G_GNUC_UNUSED,
-                  PrielViewPager      *self)
+                  PrielViewPager     *self)
 {
   /* M12: anyone but the pager turned the stack. */
   if (!self->landing && self->phase != PRIEL_VIEW_PHASE_REST &&
@@ -912,8 +909,8 @@ direction_changed (GtkWidget                *widget,
 }
 
 static void
-action_cb (GtkWidget *widget,
-           const char *action_name,
+action_cb (GtkWidget          *widget,
+           const char         *action_name,
            GVariant *parameter G_GNUC_UNUSED)
 {
   PrielViewPager *self = PRIEL_VIEW_PAGER (widget);

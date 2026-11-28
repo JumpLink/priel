@@ -22,26 +22,26 @@
 #define ROWS 30
 
 typedef enum {
-  KIND_PLAIN,       /* a scrolling list of labels */
-  KIND_ROWS_START,  /* rows with a start and an end action */
+  KIND_PLAIN,      /* a scrolling list of labels */
+  KIND_ROWS_START, /* rows with a start and an end action */
   KIND_ROWS_NOSTART,
   KIND_HSCROLL,
 } Kind;
 
 typedef struct
 {
-  GtkWidget      *window;
-  GtkWidget      *box;
-  PrielViewPager *pager;
-  AdwViewStack   *stack;
-  GtkWidget      *pages[3];
-  GtkWidget      *lists[3];
-  GtkAdjustment  *vadj;
-  GtkAdjustment  *hadj;
+  GtkWidget         *window;
+  GtkWidget         *box;
+  PrielViewPager    *pager;
+  AdwViewStack      *stack;
+  GtkWidget         *pages[3];
+  GtkWidget         *lists[3];
+  GtkAdjustment     *vadj;
+  GtkAdjustment     *hadj;
   AdwNavigationView *nav;
   AdwNavigationPage *pushed;
-  guint           started;
-  guint           changes;
+  guint              started;
+  guint              changes;
 } Fixture;
 
 static void
@@ -129,10 +129,10 @@ fixture_init (Fixture *f,
               int      start_index,
               gboolean mouse)
 {
-  GSimpleActionGroup *group = g_simple_action_group_new ();
-  GSimpleAction      *sa = g_simple_action_new ("start", NULL);
-  GSimpleAction      *ea = g_simple_action_new ("end", NULL);
-  GtkWidget          *content;
+  GSimpleActionGroup      *group = g_simple_action_group_new ();
+  GSimpleAction           *sa = g_simple_action_new ("start", NULL);
+  GSimpleAction           *ea = g_simple_action_new ("end", NULL);
+  GtkWidget               *content;
   static const char *const names[] = { "a", "b", "c" };
 
   memset (f, 0, sizeof *f);
@@ -182,7 +182,8 @@ fixture_init (Fixture *f,
   gtk_window_fullscreen (GTK_WINDOW (f->window));
   gtk_window_present (GTK_WINDOW (f->window));
   for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (f->pager)) &&
-                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0); i++)
+                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0);
+       i++)
     spin (10);
   spin (500);
   f->changes = 0;
@@ -469,9 +470,9 @@ test_v25_first_page_does_not_overshoot (void)
 }
 
 static void
-on_injected (GObject      *source G_GNUC_UNUSED,
+on_injected (GObject *source      G_GNUC_UNUSED,
              GAsyncResult *result G_GNUC_UNUSED,
-             gpointer      done)
+             gpointer             done)
 {
   *(gboolean *) done = TRUE;
 }

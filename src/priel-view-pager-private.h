@@ -19,7 +19,7 @@ G_BEGIN_DECLS
 
 typedef enum {
   PRIEL_VIEW_PHASE_REST,
-  PRIEL_VIEW_PHASE_DRAG,   /* a swipe, held by a finger or by the seam */
+  PRIEL_VIEW_PHASE_DRAG,    /* a swipe, held by a finger or by the seam */
   PRIEL_VIEW_PHASE_FORWARD, /* M4 */
   PRIEL_VIEW_PHASE_BACK,    /* M5, M10 */
   PRIEL_VIEW_PHASE_THROUGH, /* M6 */

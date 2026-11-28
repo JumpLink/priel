@@ -37,8 +37,7 @@ spin (guint ms)
 }
 
 static void
-on_announce (GtkAccessible *a G_GNUC_UNUSED, const char *m G_GNUC_UNUSED,
-             GtkAccessibleAnnouncementPriority p, gpointer data)
+on_announce (GtkAccessible *a G_GNUC_UNUSED, const char *m G_GNUC_UNUSED, GtkAccessibleAnnouncementPriority p, gpointer data)
 {
   g_assert_cmpint (p, ==, GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM);
   ((Fixture *) data)->announced++;
@@ -54,8 +53,8 @@ static void
 fixture_init (Fixture *f)
 {
   static const char *const names[] = { "a", "b", "c" };
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *switcher = adw_view_switcher_new ();
+  GtkWidget               *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget               *switcher = adw_view_switcher_new ();
 
   memset (f, 0, sizeof *f);
   current = f;
@@ -80,7 +79,8 @@ fixture_init (Fixture *f)
   gtk_window_set_child (GTK_WINDOW (f->window), box);
   gtk_window_present (GTK_WINDOW (f->window));
   for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (f->pager)) &&
-                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0); i++)
+                               gtk_widget_get_width (GTK_WIDGET (f->pager)) > 0);
+       i++)
     spin (10);
   spin (300);
   g_signal_connect (f->stack, "notify::visible-child", G_CALLBACK (on_changed), f);
@@ -147,7 +147,7 @@ test_m1_claim (void)
 static void
 test_m2_follow (void)
 {
-  Fixture f;
+  Fixture         f;
   graphene_rect_t a, b;
 
   fixture_init (&f);
@@ -284,7 +284,7 @@ test_m9_second_touch (void)
 static void
 test_m10_cancel (void)
 {
-  Fixture f;
+  Fixture         f;
   PrielViewMotion m;
 
   fixture_init (&f);

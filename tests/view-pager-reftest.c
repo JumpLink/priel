@@ -25,14 +25,15 @@ static void
 prepare (GtkBuilder *builder,
          gpointer    user_data)
 {
-  const char *state = user_data;
+  const char   *state = user_data;
   AdwViewStack *stack = ADW_VIEW_STACK (gtk_builder_get_object (builder, "stack"));
 
   if (g_str_equal (state, "dragging-previous"))
     adw_view_stack_set_visible_child_name (stack, "b");
   else if (g_str_equal (state, "skipping"))
     adw_view_stack_page_set_visible (adw_view_stack_get_page (stack,
-                                       GTK_WIDGET (gtk_builder_get_object (builder, "child-b"))), FALSE);
+                                                              GTK_WIDGET (gtk_builder_get_object (builder, "child-b"))),
+                                     FALSE);
 }
 
 static void
