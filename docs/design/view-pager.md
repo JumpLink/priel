@@ -877,8 +877,9 @@ These are outside this file and are in the P51 report:
 13. **Retirement by a deprecation cycle of one release,** in which both classes become plain
     bins. An app then removes two wrapper elements and changes nothing else.
 
-The device review of P66 checks 3, 4 and 7 by feel on the 6T. A change of the commit distance is
-one function in `behaviour/` and its vector table. A change of 3 is the repair from
-`notify::transition-running` that the vocabulary records as *measured*.
+The device review of P66 checks 3, 4 and 7 by feel on the 6T. The commit distance is the preset's
+and the row's as well, so a distance for pages alone is a second preset for the pager's tracker.
+A change of 3 is the repair from `notify::transition-running` that the vocabulary records as
+*measured*.
 
 Signed off:

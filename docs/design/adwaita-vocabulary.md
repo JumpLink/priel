@@ -517,6 +517,14 @@ What the pager's mechanism rests on, read and *measured* on 2026-11-28:
   without the child's layout knowing. `gtk_widget_set_child_visible (widget, FALSE)` takes the
   focus and the default away from the widget and its descendants (`gtkwidget.c:7070`) and unmaps
   it (`:7080`).
+- The public calls the pager and the bin use, by header line. `adw-view-stack.h`:
+  `adw_view_stack_page_get_visible` (`:70`), `adw_view_stack_get_visible_child` (`:127`),
+  `adw_view_stack_set_visible_child` (`:129`), `adw_view_stack_get_enable_transitions` (`:151`)
+  and `adw_view_stack_set_enable_transitions` (`:153`). `adw_view_switcher_get_stack`
+  (`adw-view-switcher.h:42`). `adw_carousel_append` takes a widget (`adw-carousel.h:33`).
+  `gtkwidget.h`: `gtk_widget_compute_bounds` (`:489`) and `gtk_widget_set_overflow` (`:531`). A
+  new stack is homogeneous on both axes (`adw-view-stack.c:1651-1652`), so a page that is not
+  visible still counts in its request.
 - An `AdwAnimation` emits `done` from its tick callback (`adw-animation.c:180-198`, `:717`), so
   in the update phase of a frame, before that frame is painted. With animations off or its widget
   unmapped it emits `done` inside `adw_animation_play` (`:229-231`). An unmap while it plays skips
