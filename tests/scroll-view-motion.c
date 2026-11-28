@@ -35,13 +35,13 @@ spin (guint ms)
 }
 
 /* A scrollable child that does to the value what a GtkListView does: re-derive it from the anchor
- * row in every allocation and write the result back. Here the rows are a 4 px grid, so the write
- * lands up to 2 px off what the view asked for -- bounded, sub-row, and indistinguishable by
+ * row in every allocation and write the result back, on a grid of its own. The write lands up to
+ * half a grid step off what the view asked for -- bounded, sub-row, and indistinguishable by
  * distance from a scroll made from outside. A real GtkListView only misses by that much on some
  * hosts (the OnePlus 6T, not this workstation), which is why the symptom needs a child that always
- * does it. */
+ * does it; and its grid is the logical pixel, which on a workstation at scale 1 is the device
+ * pixel too, so a coarser one is needed to see the content move between the child's steps. */
 #define TEST_TYPE_SNAPPING (test_snapping_get_type ())
-#define SNAP_GRID 4.0
 #define SNAP_CONTENT 20000.0
 
 G_DECLARE_FINAL_TYPE (TestSnapping, test_snapping, TEST, SNAPPING, GtkWidget)
@@ -54,6 +54,7 @@ struct _TestSnapping
   GtkAdjustment      *vadj;
   GtkScrollablePolicy hpolicy;
   GtkScrollablePolicy vpolicy;
+  double              grid;
 };
 
 G_DEFINE_FINAL_TYPE_WITH_CODE (TestSnapping, test_snapping, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_SCROLLABLE, NULL))
@@ -75,7 +76,7 @@ test_snapping_size_allocate (GtkWidget   *widget,
   TestSnapping *self = TEST_SNAPPING (widget);
 
   if (self->vadj != NULL) {
-    double snapped = SNAP_GRID * round (gtk_adjustment_get_value (self->vadj) / SNAP_GRID);
+    double snapped = self->grid * round (gtk_adjustment_get_value (self->vadj) / self->grid);
 
     gtk_adjustment_configure (self->vadj, snapped, 0, SNAP_CONTENT, height / 10.0, height * 0.9, height);
   }
@@ -179,14 +180,19 @@ test_snapping_class_init (TestSnappingClass *klass)
 }
 
 static void
-test_snapping_init (TestSnapping *self G_GNUC_UNUSED)
+test_snapping_init (TestSnapping *self)
 {
+  self->grid = 1.0;
 }
 
+/* grid: how coarsely the child rounds the value it is given, px. */
 static GtkWidget *
-make_snapping_child (void)
+make_snapping_child (double grid)
 {
-  return g_object_new (TEST_TYPE_SNAPPING, NULL);
+  TestSnapping *self = g_object_new (TEST_TYPE_SNAPPING, NULL);
+
+  self->grid = grid;
+  return GTK_WIDGET (self);
 }
 
 static GtkWidget *
@@ -491,7 +497,114 @@ test_m3_fling_full_distance_varying (void)
 static void
 test_m3_fling_full_distance_snapping (void)
 {
-  coasts_the_full_distance (make_snapping_child (), 1610);
+  coasts_the_full_distance (make_snapping_child (4.0), 1610);
+}
+
+/* Where the content is drawn, as a scroll value: the child's value, less the view's own
+ * translation. This is the position a finger sees, and the one the demo's probe records. */
+static double
+drawn_value (Fixture *f)
+{
+  graphene_point_t origin;
+  double           value = gtk_adjustment_get_value (f->vadj);
+
+  if (gtk_widget_compute_point (priel_scroll_view_get_window (f->view), GTK_WIDGET (f->view),
+                                &GRAPHENE_POINT_INIT (0, 0), &origin))
+    value -= origin.y;
+  return value;
+}
+
+typedef struct
+{
+  Fixture *f;
+  GArray  *frames;
+} Trace;
+
+/* One sample per frame, after its layout and paint: the sequence of positions the screen showed. */
+static void
+trace_after_paint (GdkFrameClock *clock G_GNUC_UNUSED,
+                   Trace               *trace)
+{
+  double value = drawn_value (trace->f);
+
+  g_array_append_val (trace->frames, value);
+}
+
+/* The end of a fling has to arrive on the screen as finely as it was written. A child that rounds
+ * the value to a grid of its own moves the content in whole grid steps, which near the stop is one
+ * step every few frames instead of a little every frame, and a decelerating curve cut to that grid
+ * arrives with its steps out of order (on the OnePlus 6T at scale 3: 1 2 1 1 where 1.4 1.2 1.0 0.8
+ * was written). What the child rounds away is carried in the view's translation instead, so the
+ * content moves on the device pixel grid -- here, at scale 1, whole pixels. */
+static void
+test_m3_fling_tail_is_finer_than_the_child (void)
+{
+  /* The last stretch before the stop, px: long enough to hold several frames at any frame rate,
+   * short enough that the curve is down to about a pixel a frame. */
+  const double    last_px = 10;
+  Fixture         f;
+  Trace           trace;
+  GdkFrameClock  *clock;
+  EbbScrollPreset preset;
+  double          grid, stop, from, worst = 0;
+  guint           moved = 0;
+
+  /* As coarse a child as the engine still reads as a rounding child: past that bound the value is
+   * the child's own position and nothing is carried for it. */
+  priel_adwaita_scroll_preset (&preset);
+  grid = 2 * preset.child_quantise_px;
+
+  fixture_init (&f, make_snapping_child (grid));
+  gtk_adjustment_set_value (f.vadj, 400);
+  spin (100);
+
+  trace.f = &f;
+  trace.frames = g_array_new (FALSE, FALSE, sizeof (double));
+  clock = gtk_widget_get_frame_clock (GTK_WIDGET (f.view));
+  g_assert_nonnull (clock);
+  g_signal_connect (clock, "after-paint", G_CALLBACK (trace_after_paint), &trace);
+
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -1610);
+  for (int i = 0; i < 300; i++) {
+    spin (10);
+    if (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL) == PRIEL_SCROLL_MOTION_NONE)
+      break;
+  }
+  g_signal_handlers_disconnect_by_func (clock, trace_after_paint, &trace);
+  g_assert_cmpuint (trace.frames->len, >, 20);
+
+  from = g_array_index (trace.frames, double, 0);
+  stop = g_array_index (trace.frames, double, trace.frames->len - 1);
+  g_assert_cmpfloat (stop - from, >, 4 * last_px);
+
+  for (guint i = 1; i < trace.frames->len; i++) {
+    double before = g_array_index (trace.frames, double, i - 1);
+    double now = g_array_index (trace.frames, double, i);
+    double step = now - before;
+
+    /* The content never goes back: what is carried is part of the position, not a correction
+     * applied on top of it. */
+    g_assert_cmpfloat (step, >, -0.001);
+    /* And it lands on the device pixel grid, so a glyph stays sharp while it moves. */
+    g_assert_cmpfloat (fabs (now - round (now)), <, 0.001);
+
+    /* The frames of the last stretch, up to the one that reached the stop. */
+    if (before < stop - last_px || before >= stop)
+      continue;
+    if (step > 0)
+      moved++;
+    worst = MAX (worst, step);
+  }
+
+  g_test_message ("the last %.0f px: %u frames moved, largest step %.1f px of a %.0f px grid",
+                  last_px, moved, worst, grid);
+  /* Without the carry the content moves only when the child's grid lets it, so the last stretch is
+   * a handful of whole-grid steps with the frames between them standing still. */
+  g_assert_cmpuint (moved, >=, (guint) (2 * last_px / grid) + 1);
+  g_assert_cmpfloat (worst, <, grid);
+
+  g_array_unref (trace.frames);
+  fixture_done (&f);
 }
 
 static void
@@ -669,6 +782,7 @@ main (int argc, char **argv)
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-clamped", test_m3_fling_full_distance_clamped);
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-varying", test_m3_fling_full_distance_varying);
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-snapping", test_m3_fling_full_distance_snapping);
+  g_test_add_func ("/scroll-view-motion/m3-fling-tail-finer-than-child", test_m3_fling_tail_is_finer_than_the_child);
   g_test_add_func ("/scroll-view-motion/m5-bounce-peak", test_m5_bounce_peak);
   g_test_add_func ("/scroll-view-motion/m5-animations-off", test_m5_animations_off);
   g_test_add_func ("/scroll-view-motion/foreign-write-stops-fling", test_foreign_write_stops_fling);
