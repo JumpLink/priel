@@ -1,6 +1,6 @@
 # P68 — One end of content: the refresh pull and the spring, specified
 
-Status: open
+Status: draft written, Fable revision open
 Executor: `paid-opus` writes the draft, `paid-opus` + Fable revises it · Needs: P32, P50 ·
 Unblocks: P69
 
