@@ -1,6 +1,6 @@
 # P54 — Selection mode, built
 
-Status: in progress
+Status: done 2026-11-28
 Executor: `paid-sonnet` · Needs: P50, P53, P06, P09 · Unblocks: P65
 
 **Goal.** Block A9, in the shape `docs/design/selection-mode.md` chose: the entry gesture and the
