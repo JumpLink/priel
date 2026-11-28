@@ -304,7 +304,6 @@ detail_page_new (DemoContact *contact)
   number = gtk_label_new (demo_contact_get_number (contact));
   gtk_widget_add_css_class (number, "dimmed");
   gtk_widget_add_css_class (number, "numeric");
-  gtk_label_set_selectable (GTK_LABEL (number), TRUE);
 
   overlay = adw_toast_overlay_new ();
   g_object_set_data_full (G_OBJECT (overlay), "contact", g_object_ref (contact), g_object_unref);
@@ -627,6 +626,10 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   g_object_set_data (G_OBJECT (box), "number", number);
   g_object_set_data (G_OBJECT (box), "time", time);
   gtk_widget_add_css_class (box, "contact");
+  gtk_widget_set_margin_top (box, 6);
+  gtk_widget_set_margin_bottom (box, 6);
+  gtk_widget_set_margin_start (box, 12);
+  gtk_widget_set_margin_end (box, 12);
 
   if (config->kind == KIND_ALL) {
     content = gtk_grid_new ();
@@ -649,10 +652,6 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
     gtk_widget_insert_action_group (outer, "row", G_ACTION_GROUP (group));
   } else {
     outer = content;
-    gtk_widget_set_margin_top (outer, 6);
-    gtk_widget_set_margin_bottom (outer, 6);
-    gtk_widget_set_margin_start (outer, 12);
-    gtk_widget_set_margin_end (outer, 12);
   }
 
   gtk_list_item_set_child (item, outer);
@@ -702,6 +701,8 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_label_set_xalign (GTK_LABEL (label), 0);
   gtk_widget_add_css_class (label, "heading");
   gtk_widget_add_css_class (label, "section");
+  gtk_widget_set_margin_start (label, 12);
+  gtk_widget_set_margin_top (label, 6);
   gtk_list_header_set_child (header, label);
 }
 
