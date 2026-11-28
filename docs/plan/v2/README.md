@@ -84,6 +84,7 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | [69](p69-end-of-content.md) | One end of content, built | S | 67, 68 | refresh pull and band as one |
 | [70](p70-spongy-comparison.md) | The demo's list on Priel, libspongy or stock, switchable | S | 67 | a felt and measured comparison |
 | [71](p71-contacts-screen.md) | One real screen: contacts, every block in it | S | 54, 56, 69, 70 | the demo opens on an app, not a catalogue |
+| [72](p72-scroll-stutter.md) | Why the engine had no momentum, measured on the 6T | O | 70 | the coast survives a scrollable child |
 
 The "Needs" column is authoritative. The tracks:
 

@@ -43,3 +43,10 @@ the top feels free and then hits a wall, the bottom feels elastic all the way.
 **A replay on the device does not work.** `--replay` needs `bench/inject`, and the injector needs
 the RemoteDesktop portal, which the phone's session does not offer ("no RemoteDesktop on this
 display"). Measurements on the device need a finger, as `dev/device.md` already says.
+
+**Corrected in P72.** It does work, under `dev/headless-run` on the phone: the private compositor
+offers RemoteDesktop even though the person's own session does not. What blocked it was
+`headless-run` finding no usable compositor there — the gnome-mobile `mutter` exits on a missing
+plugin path, and `gnome-shell --headless` does the same job. The procedure is `dev/device.md`
+§ 4a; the numbers it produced are in `docs/plan/v2/p72-scroll-stutter.md`. A finger is still the
+verdict, but it is no longer the only instrument.
