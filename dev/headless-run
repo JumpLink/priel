@@ -48,11 +48,11 @@
 # key 0xff0d wait MS …` clicks and types through mutter's RemoteDesktop API; `gjs -m
 # dev/lib/window-shot.js capture OUT.png` grabs the whole monitor to find coordinates or check a step.
 #
-# The compositor: `mutter`, or `gnome-shell` where there is no usable mutter -- it takes the same four
-# options and owns the same bus names. The OnePlus 6T is such a host: VibeOS ships GNOME under
-# /opt/gnome-mobile, whose mutter looks for its plugin under /usr/lib and exits at once, so a
-# measurement there had no compositor at all and `--replay` was written off as impossible on the
-# phone. HEADLESS_RUN_COMPOSITOR overrides the choice.
+# The compositor: `mutter`, else `gnome-shell`, which takes the same four options and owns the same
+# bus names. Each is STARTED to find out, in order, until one opens its Wayland socket: the OnePlus
+# 6T has a mutter that exits at once (VibeOS ships GNOME under /opt/gnome-mobile, whose mutter looks
+# for its plugin under /usr/lib), so picking by presence left that host with no compositor at all and
+# `--replay` was written off as impossible on the phone. HEADLESS_RUN_COMPOSITOR pins one instead.
 set -euo pipefail
 
 SIZE=1920x1200
@@ -86,18 +86,23 @@ case "${PRIEL_VARIANT:-}" in
 esac
 export HEADLESS_RUN_HC="$HC"
 [ $# -gt 0 ] || { echo "usage: headless-run [--size WxH] [--dark] [--scale N] [--window-shot OUT.png] -- <command> [args...]" >&2; exit 2; }
-COMPOSITOR="${HEADLESS_RUN_COMPOSITOR:-}"
-if [ -z "$COMPOSITOR" ]; then
+# Every compositor to try, in order. Presence is not usability -- the OnePlus 6T HAS a mutter and it
+# exits on a missing plugin path -- so the choice is made by starting them, not by `command -v`.
+CANDIDATES=""
+if [ -n "${HEADLESS_RUN_COMPOSITOR:-}" ]; then
+  command -v "$HEADLESS_RUN_COMPOSITOR" >/dev/null ||
+    { echo "headless-run: compositor '$HEADLESS_RUN_COMPOSITOR' not found" >&2; exit 2; }
+  CANDIDATES="$HEADLESS_RUN_COMPOSITOR"
+else
   for c in mutter gnome-shell; do
-    command -v "$c" >/dev/null && { COMPOSITOR="$c"; break; }
+    command -v "$c" >/dev/null && CANDIDATES="${CANDIDATES:+$CANDIDATES }$c"
   done
 fi
-[ -n "$COMPOSITOR" ] || { echo "headless-run: neither mutter nor gnome-shell found" >&2; exit 2; }
-command -v "$COMPOSITOR" >/dev/null || { echo "headless-run: compositor '$COMPOSITOR' not found" >&2; exit 2; }
+[ -n "$CANDIDATES" ] || { echo "headless-run: neither mutter nor gnome-shell found" >&2; exit 2; }
 
 LOG="$(mktemp -t headless-run.XXXXXX.log)"
 export HEADLESS_RUN_SIZE="$SIZE" HEADLESS_RUN_SCHEME="$SCHEME" HEADLESS_RUN_LOG="$LOG" HEADLESS_RUN_SCALE="$SCALE"
-export HEADLESS_RUN_DISPLAY="headless-run-$$" HEADLESS_RUN_COMPOSITOR="$COMPOSITOR"
+export HEADLESS_RUN_DISPLAY="headless-run-$$" HEADLESS_RUN_CANDIDATES="$CANDIDATES"
 export HEADLESS_RUN_LIB="$(dirname "$(readlink -f "$0")")/lib"
 export HEADLESS_RUN_SHOT="$SHOT_OUT" HEADLESS_RUN_SHOT_DELAY="$SHOT_DELAY" HEADLESS_RUN_SHOT_TIMEOUT="$SHOT_TIMEOUT"
 # Platform defaults, not the person's dconf (accent colour, fonts, button layout, ...).
@@ -108,16 +113,25 @@ export GSETTINGS_BACKEND=memory
 set +e
 { dbus-run-session -- bash -c '
   set -u
-  "$HEADLESS_RUN_COMPOSITOR" --headless --wayland --no-x11 --wayland-display="$HEADLESS_RUN_DISPLAY" \
-    --virtual-monitor "$HEADLESS_RUN_SIZE" >"$HEADLESS_RUN_LOG" 2>&1 &
-  M=$!
-  trap "kill $M 2>/dev/null; wait $M 2>/dev/null" EXIT
-  for _ in $(seq 100); do
+  M=""
+  for c in $HEADLESS_RUN_CANDIDATES; do
+    echo "== $c ==" >>"$HEADLESS_RUN_LOG"
+    "$c" --headless --wayland --no-x11 --wayland-display="$HEADLESS_RUN_DISPLAY" \
+      --virtual-monitor "$HEADLESS_RUN_SIZE" >>"$HEADLESS_RUN_LOG" 2>&1 &
+    M=$!
+    trap "kill $M 2>/dev/null; wait $M 2>/dev/null" EXIT
+    for _ in $(seq 100); do
+      [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] && break
+      kill -0 $M 2>/dev/null || break
+      sleep 0.1
+    done
     [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] && break
-    kill -0 $M 2>/dev/null || { echo "headless-run: $HEADLESS_RUN_COMPOSITOR exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
-    sleep 0.1
+    echo "headless-run: $c did not come up, see $HEADLESS_RUN_LOG" >&2
+    kill $M 2>/dev/null; wait $M 2>/dev/null
+    M=""
   done
-  [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] || { echo "headless-run: no compositor socket" >&2; exit 125; }
+  [ -n "$M" ] && [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] ||
+    { echo "headless-run: no usable compositor of:$HEADLESS_RUN_CANDIDATES, see $HEADLESS_RUN_LOG" >&2; exit 125; }
   # GDK_SCALE is X11-only in GTK 4, so the scale goes on the virtual monitor itself, through the
   # private bus; method 1 = temporary, nothing lands in the persons monitors.xml.
   if [ "$HEADLESS_RUN_SCALE" != 1 ]; then
@@ -127,7 +141,7 @@ set +e
     STATE=""
     for _ in $(seq 100); do
       STATE=$(gdbus call $DC --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null) && break
-      kill -0 $M 2>/dev/null || { echo "headless-run: $HEADLESS_RUN_COMPOSITOR exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+      kill -0 $M 2>/dev/null || { echo "headless-run: the compositor exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
       sleep 0.1
     done
     [ -n "$STATE" ] || { echo "headless-run: DisplayConfig never appeared, see $HEADLESS_RUN_LOG" >&2; exit 125; }
