@@ -635,6 +635,46 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
 - Adwaita's icon theme has `selection-mode-symbolic` and `edit-select-all-symbolic`.
 - docs/haptics.md: `selection` is 7 ms and `long-press` 100 ms in feedbackd's quiet profile, and
   the client does not limit its rate.
+- `gtklistbox.c:3360-3411`: when the keyboard focus moves onto a row that did not have it,
+  `gtk_list_box_row_focus` calls `gtk_list_box_row_set_focus` (`:3388`, `:3411`, defined at
+  `:3349`), which is `gtk_list_box_update_selection (box, row, FALSE, FALSE)`. In `multiple` that
+  unselects every row and selects this one (`:1799-1871`). *Measured:* with rows 1 and 3
+  selected and the focus on a button above the list, Tab leaves row 3 selected alone.
+  `gtk_widget_grab_focus` on a row changes nothing. The window's `notify::focus-widget` arrives
+  before the selection is replaced. `gtk_list_box_row_set_selectable (row, FALSE)` there makes
+  `update_selection_full` return early (`:1808`), and setting it TRUE again from an idle at
+  `G_PRIORITY_HIGH`, with `gtk_list_box_select_row` if the row had been selected, leaves rows 1
+  and 3 selected and emits `selected-rows-changed` once, with the selection unchanged.
+- `gtklistbox.c:1828-1845`: an extending selection in a `GtkListBox` first unselects every row
+  and then selects the range from the row last selected, so it replaces where the list view's
+  `modify` and `extend` adds. `gtk_list_box_move_cursor` (`:3164`) moves the cursor and changes
+  the selection only without `modify` (`:3287-3288`). *Measured:* a handler on `move-cursor`
+  (`:726`) that stops the emission and emits it again with `modify` TRUE makes every movement
+  key move the focus and nothing else. Ctrl+Space is `toggle-cursor-row` (`:755`). Plain Space
+  activates the row.
+- `gtklistbase.c:425-426`: `list.select-item` with `extend` and no tracked anchor falls through
+  to the single case. *Measured,* `GtkListView` with `list.select-item` disabled: the arrow
+  keys, Home, End and Page Down move the focus and select nothing, Ctrl+A selects all 30 items
+  and Ctrl+Shift+A unselects them. Enabling the action for the length of one
+  `gtk_widget_activate_action (row, "listitem.select", "(bb)", …)` and disabling it again
+  selects through the stock path. `gtk_widget_grab_focus` on a row selects nothing.
+  `gtklistfactorywidget.c:376` binds Return and the two Enter keys to the row's activation.
+- `widgets/_lists.scss:129-133`: the `header` box of an `AdwActionRow` has 12 px of margin on
+  both sides and `border-spacing` 6 px. Its `.prefixes` box has `border-spacing` 6 px (`:156`)
+  and 6 px of margin towards the title (`:165`). *Measured,* with the header's start margin set
+  to 0, 12 px of start margin on the check inside a closed slide-right revealer that is the
+  first prefix, and 6 px of start margin on the prefix after it: closed, the title starts at
+  12 px and a 32 px avatar at 12 px, exactly as in a row without the revealer. Half open the
+  revealer is 23 px wide. Open, the check spans 12 to 46 px and the title or the avatar starts
+  at 58 px. Right to left it mirrors. The row stays 50 px high.
+- `widgets/_lists.scss:103-110`: a `.rich-list` row has `padding: 8px 12px`, a minimum height
+  of 32 px and `border-spacing` 12 px on a `box` that is its direct child. A plain list row has
+  2 px of padding (`:17`).
+- `gtkactionbar.c:202`: the revealer of a `GtkActionBar` slides up.
+- `adw-navigation-view.c:2120-2122`: `AdwNavigationView` pops on Escape and on the Back key.
+- `gtkaccessible.c:1413-1432`, `gtk_accessible_should_present`: a widget with the role `none`
+  or `presentation`, or with the accessible state `hidden`, is not presented to assistive
+  technology.
 
 ## Variants and how to produce them
 
