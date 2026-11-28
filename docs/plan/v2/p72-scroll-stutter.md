@@ -1,6 +1,6 @@
 # P72 — Why Priel's scroll engine had no momentum
 
-Status: fix in, device re-measurement open
+Status: fixed and measured on the device, awaiting Pascal's finger
 Executor: `paid-opus` · Needs: P70 · Unblocks: P66
 
 **Goal.** Pascal, 2026-11-28, on the 6T: Priel "hakt", GTK is smoother but sluggish, libspongy has
@@ -74,35 +74,116 @@ distance a fling would survive.
 Every existing test used a `GtkListBox`, which scrolls through its parent's viewport and never
 touches the adjustment. The engine coasts 100% of the AOSP distance on a list box, a text view, a
 viewport, and even on a bare `GtkListView` driven through the test seam — the seam skips the touch
-path, and without a drag the list view's anchor is already where the view wants it. Only a
-**touch-driven fling on a `GtkListView`** reproduces it: 217 px where >600 is required.
+path, and without a drag the list view's anchor is already where the view wants it. On the device,
+only a **touch-driven fling on a `GtkListView`** reproduces it: 217 px where >600 is required.
 
 ## The fix
 
-`src/priel-scroll-view.c`: judge the writer, not the distance. The view sets an `allocating` flag
-around the one call that allocates its internal window, and `value_changed_cb` ignores anything
-that arrives inside it. A scrollable child owns the value during its own layout; everyone else
-still wins over a coast, exactly as before. The `written` field and its 1 px tolerance are gone.
+`src/priel-scroll-view.c`: judge the writer, not the distance. The `written` field and its 1 px
+tolerance are gone; `value_changed_cb` ignores a write that arrives **inside a frame**, which the
+view brackets with the frame clock's `before-paint` and `after-paint`. A scrollable child owns the
+value during its own layout; everyone else still wins over a coast, exactly as before.
+
+Why that bracket is the rule and not a trick: GDK pauses event delivery for the whole frame and
+runs update, layout and paint inside a single main loop callback, so a write that lands in between
+can only come from the widgets producing the frame. Keyboard, focus, the scrollbar and an
+assistive tool all reach the adjustment from a dispatched event or action, which is never inside a
+frame. Measured phase order, with the child's write in the middle:
+
+```
+before-paint · update · [the child writes 426.00 over the fling's 427.3] · layout · paint · after-paint
+```
+
+Both phases are emitted on every frame without being requested — `flush-events` and
+`resume-events`, which would bracket the frame even more tightly, are not, and requesting them
+would schedule frames the view does not need.
+
+**The first attempt was narrower and only looked right.** It set the flag around the view's own
+`gtk_widget_allocate` of its internal window. That caught the real `GtkListView` — but by luck:
+the list view also calls `gtk_adjustment_configure`, which dirties the view's own allocation and so
+pulls the next correction inside that call. A child that corrects the value without changing
+`upper` or the page size re-allocates alone, through GTK's `ensure_allocate`, and never enters the
+view's `size_allocate` at all. The synthetic child below coasts 28 px of 444 (6%) under that
+version and 444 px under this one.
 
 No new constant, no value from libspongy, nothing in `behaviour/`. The spec gained one row under
 "The gesture" saying what "someone else" is.
 
-Two regression tests:
+Three regression tests:
 
+- `tests/scroll-view-motion.c` `/scroll-view-motion/m3-fling-full-distance-snapping` — a scrollable
+  test child that does what a `GtkListView` does: re-derive the value from its anchor row in every
+  allocation and write it back, here on a 4 px grid, so the correction is bounded, sub-row, and
+  indistinguishable by distance from a scroll made from outside. This is the host-independent one:
+  **28 px of 444 (6%) before, 444 px after**, on the workstation. It is also the test that caught
+  the narrower first attempt.
 - `tests/scroll-view-touches.c` `/scroll-view/fling-coasts-on-a-list-view` — the same
-  `fling.trace` on the stack an application really has (a `GtkListView` in an
-  `AdwClampScrollable`). Fails at 217 px without the fix.
+  `fling.trace` twice, once on a child that leaves the adjustment alone and once on the stack an
+  application really has (a `GtkListView` in an `AdwClampScrollable`), and the second must come
+  within 80% of the first. On the device: **30% without the guard, 104–106% with it**; a real
+  `GtkListView` does not misbehave on the workstation, which is why the synthetic child above
+  exists.
+
+  It compares the two children instead of naming a distance because the velocity the trace hands
+  over depends on how the frames fall across its move events: the same trace, same binary, gives
+  the 6T anything from 582 to 622 px where the workstation reaches 656. An absolute bound would
+  have to swallow that jitter and would then be loose enough to pass the bug. For the same reason
+  the sibling `/scroll-view/fling-coasts-after-the-lift` now asks for >500 px instead of >600: it
+  measured 616.7 px on the device, inside its own jitter band of the old bound, and a cut coast is
+  ~200 px either way.
 - `tests/scroll-view-motion.c` `/scroll-view-motion/m3-fling-full-distance-{list-view,list-box,clamped,varying}`
   — a fling of 1610 px/s must cover the full `ebb_fling_distance` for its velocity, whatever the
-  child is. These compute the expected distance from the curve, so they carry no number of their own.
+  child is. These read the friction and ppi from `priel_adwaita_scroll_preset`, so they carry no
+  number of their own.
+
+`/scroll-view-motion/foreign-write-stops-fling` still passes: a write from the test's own main
+loop, between frames, stops the fling as the spec asks.
+
+**What the bracket gives up.** One kind of genuinely foreign write does land inside a frame: an
+application animating the adjustment from its own tick callback, which GDK runs in the frame's
+`update` phase. A fling now outlives that instead of yielding to it, and the two write over each
+other until the fling ends. Nothing in Priel or its demos does this, and the alternative — asking
+the child to declare its corrections — needs an API a `GtkListView` does not have. If it ever
+matters, the discriminator to add is the writer's identity, not another tolerance.
 
 ## What it measures after
 
-**Not yet measured on the device.** The re-run of the matrix was killed when the phone dropped off
-the network, and it has not come back since. What is proven is the test: the touch-driven fling on
-a `GtkListView` goes from 217 px to past 600, and the seam tests cover the full
-`ebb_fling_distance` for every child. The device table above is the before; the after needs one
-more `run-each.sh` pass over the same six cells once the phone is up.
+The same six cells on the phone, same procedure as the before table, scene 1, three repeats,
+medians:
+
+| trace | engine | fi p50 | fi p95 | fi max | dropped | travel | coast 500 | coast 2000 |
+|---|---|---|---|---|---|---|---|---|
+| fling | priel | 16.7 | 16.7 | 300.0 | 5 | **646** | **436** | **467** |
+| fling | spongy | 16.7 | 16.7 | 350.0 | 5 | 615 | 424 | 442 |
+| fling | gtk | 16.7 | 16.8 | 300.0 | 5 | 574 | 340 | 389 |
+| vertical-scroll | priel | 16.7 | 16.8 | 300.0 | 6 | **406** | **120** | **120** |
+| vertical-scroll | spongy | 16.7 | 16.7 | 300.0 | 6 | 381 | 104 | 104 |
+| vertical-scroll | gtk | 16.7 | 16.7 | 300.0 | 5 | 471 | 155 | 177 |
+
+The coast Pascal was missing: **77 → 467 px** on the flick, **69 → 120 px** on the slow drag, with
+the release velocity unchanged (1658 px/s against 1610 before, inside the trace's own jitter). Priel
+now carries further than libspongy on both traces — 467 against 442, 120 against 104 — which is what
+he said he wanted from it. Frame times did not move, because they never were the problem: 16.7 ms
+p50 on every row, before and after, for all three engines.
+
+The same matrix on the workstation under `./dev/headless-run`, scene 1, three repeats, medians,
+with the fix reverse-applied for the pre-fix rows:
+
+| trace | engine | fi p50 | fi p95 | drop | handed | travel | coast 2000 |
+|---|---|---|---|---|---|---|---|
+| fling | priel, pre-fix | 16.7 | 16.7 | 2 | 1682 | 657 | 479 |
+| fling | priel | 16.7 | 16.7 | 2 | 1667 | 649 | 471 |
+| fling | spongy | 16.7 | 16.7 | 3 | n/a | 633 | 459 |
+| fling | gtk | 16.7 | 16.7 | 3 | n/a | 572 | 386 |
+| vertical-scroll | priel, pre-fix | 16.7 | 16.7 | 2 | 750 | 403 | 117 |
+| vertical-scroll | priel | 16.7 | 16.7 | 3 | 750 | 403 | 117 |
+| vertical-scroll | spongy | 16.7 | 16.7 | 2 | n/a | 391 | 105 |
+| vertical-scroll | gtk | 16.7 | 16.7 | 3 | n/a | 471 | 177 |
+
+Read it for what it is: **the defect does not reproduce on the workstation**, where pre-fix and
+fixed measure the same and a healthy Priel already led libspongy. So these rows say only that the
+fix costs nothing, and the host that showed the symptom is the only host that could show it gone.
+What makes the fix provable anywhere is the snapping test, 28 px against 444.
 
 ## The harness had to be fixed first
 
@@ -111,8 +192,10 @@ more `run-each.sh` pass over the same six cells once the phone is up.
 there. VibeOS keeps GNOME under `/opt/gnome-mobile`, and that `mutter` looks for its plugin under
 `/usr/lib/aarch64-linux-gnu/mutter-51/plugins`, where there is none, so it exits at once;
 `MUTTER_PLUGIN_DIR` does not move it. `gnome-shell --headless` takes the same four options, owns
-the same bus names including RemoteDesktop, and works. `headless-run` now picks whichever
-compositor is usable, overridable with `HEADLESS_RUN_COMPOSITOR`.
+the same bus names including RemoteDesktop, and works. `headless-run` now **starts** each candidate
+in turn until one opens its Wayland socket, overridable with `HEADLESS_RUN_COMPOSITOR`. Choosing by
+`command -v` instead — the first version of that fallback — left the phone exactly where it had
+been, because the 6T does have a mutter and it is the one that exits.
 
 **One compositor per probe run.** Two runs inside one compositor lose the second injection: the
 injector's primed touch slot is still down when the next session starts, its touch-down is
@@ -127,7 +210,12 @@ Both facts are in `dev/device.md` § 4a.
   −12 px for the whole run while the touches arrive. That is a separate defect of the refresh
   view's or the swipe bins' capture-phase claim, not of the engine, and it needs its own phase.
   Every number here is from scene 1.
-- The remaining gap to Spongy on the slow-drag trace is not momentum but reach: Spongy and GTK move
-  more content for the same finger travel. Worth a look once Pascal has felt the fix.
+- GTK still moves more content than either for the same finger travel on the slow-drag trace (471
+  against Priel's 406 and Spongy's 381). That is reach, not momentum, and it is the one row where
+  Priel is not in front. Worth a look once Pascal has felt the fix.
+- Why the device's `GtkListView` drifts 0.1–1.9 px per frame and the workstation's lands on the
+  value it was given. The fix does not depend on the answer — it ignores the child's correction
+  whether it is zero or two pixels — but the asymmetry is unexplained, and it is why the
+  host-independent guard had to be a purpose-built child.
 - The verdict is Pascal's, by finger, on the device. These numbers say the coast is back; they do
   not say it feels right.
