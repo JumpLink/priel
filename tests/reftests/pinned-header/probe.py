@@ -13,9 +13,12 @@ import sys
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gsk, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk
 
 Adw.init()
+css = Gtk.CssProvider()
+css.load_from_string('listview.pinned { padding: 0; margin: 0; border: none; border-radius: 0; box-shadow: none; }')
+Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 SIZES = [2, 12, 1, 3, 400, 6, 9, 1, 30]
 CLASSES = sys.argv[2].split(',') if len(sys.argv) > 2 else ['rich-list']
 FOCUS_RULE = not os.environ.get('P55_NO_FOCUS_RULE')
@@ -41,7 +44,7 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
         # the pinned copy: a stock list view over a slice of the same model, with the same factory
         self.slice = Gtk.SliceListModel(model=lv.get_model(), offset=0, size=0)
         self.holder = Gtk.ListView(model=Gtk.NoSelection(model=self.slice), header_factory=hf,
-                                   css_classes=lv.get_css_classes(), can_focus=False)
+                                   css_classes=lv.get_css_classes() + ['pinned'], can_focus=False)
         self.holder.set_parent(self)
         self.res = self.painted = None
         self.shown = None
@@ -97,7 +100,7 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
             if FOCUS_RULE and row is not None and row.get_child_visible():
                 top = round(row.compute_bounds(self)[1].origin.y)
                 if top < self.strip:
-                    self.vadjustment.set_value(self.vadjustment.get_value() - (self.strip - top))
+                    self.vadjustment.set_value(self.vadjustment.get_value() - (self.height - top))
                     self.lv.allocate(w, h, b, None)
                     self.place(w)
                     self.moved += 1
