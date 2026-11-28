@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 16:43+0100\n"
+"POT-Creation-Date: 2026-11-28 16:46+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -496,49 +496,46 @@ msgstr ""
 "das Projekt selbst."
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:20
-msgid "Swipe a row to delete it or mark it as read"
-msgstr "Eine Zeile wischen, um sie zu löschen oder als gelesen zu markieren"
+msgid ""
+"Contacts with swipe actions, pull to refresh and pages you swipe between"
+msgstr "Kontakte mit Wischaktionen, Herunterziehen zum Aktualisieren und Seiten zum Wischen"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:25
-msgid "Every deletion can be undone"
-msgstr "Jedes Löschen lässt sich rückgängig machen"
+msgid "Press and hold a contact to select several"
+msgstr "Einen Kontakt gedrückt halten, um mehrere auszuwählen"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:29
-msgid "Pull the list down to check for new messages"
-msgstr "Die Liste nach unten ziehen, um nach neuen Nachrichten zu sehen"
+msgid "The menu of a contact"
+msgstr "Das Menü eines Kontakts"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:33
-msgid "Press and hold a row to open its menu"
-msgstr "Eine Zeile gedrückt halten, um ihr Menü zu öffnen"
+msgid "A contact opens its own page"
+msgstr "Ein Kontakt öffnet seine eigene Seite"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:37
-msgid "Switch a widget off to compare with unchanged GNOME widgets"
-msgstr ""
-"Ein Widget abschalten, um mit unveränderten GNOME-Widgets zu vergleichen"
-
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:48 demo/priel-demo-window.c:1044
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:44 demo/priel-demo-window.c:1044
 msgid "Priel"
 msgstr "Priel"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:49
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:45
 msgid "Adwaita"
 msgstr "Adwaita"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:50
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:46
 msgid "gesture"
 msgstr "Geste"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:51
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:47
 msgid "swipe"
 msgstr "Wischen"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:52
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:48
 msgid "touch"
 msgstr "Touch"
 
 #: demo/main.c:38
 msgid "Start with catalogue preset <n> (0 to 6) instead of the contacts screen"
-msgstr "Mit Katalog-Voreinstellung <n> (0 bis 6) statt des Kontaktbildschirms starten"
+msgstr ""
+"Mit Katalog-Voreinstellung <n> (0 bis 6) statt des Kontaktbildschirms starten"
 
 #: demo/main.c:39
 msgid "Show state <name>"
@@ -722,7 +719,8 @@ msgstr "Block-Katalog zeigen"
 
 #: demo/priel-demo-window.c:1048
 msgid "The first demo: one list of messages with every block switchable"
-msgstr "Die erste Demo: eine Nachrichtenliste, jeder Baustein einzeln schaltbar"
+msgstr ""
+"Die erste Demo: eine Nachrichtenliste, jeder Baustein einzeln schaltbar"
 
 #: demo/priel-demo-window.c:1050
 msgid "Long List"
@@ -846,6 +844,19 @@ msgstr "Auswahlmodus beendet"
 #, c-format
 msgid "Page %u"
 msgstr "Seite %u"
+
+#~ msgid "Swipe a row to delete it or mark it as read"
+#~ msgstr "Eine Zeile wischen, um sie zu löschen oder als gelesen zu markieren"
+
+#~ msgid "Every deletion can be undone"
+#~ msgstr "Jedes Löschen lässt sich rückgängig machen"
+
+#~ msgid "Pull the list down to check for new messages"
+#~ msgstr "Die Liste nach unten ziehen, um nach neuen Nachrichten zu sehen"
+
+#~ msgid "Switch a widget off to compare with unchanged GNOME widgets"
+#~ msgstr ""
+#~ "Ein Widget abschalten, um mit unveränderten GNOME-Widgets zu vergleichen"
 
 #~ msgid "Start with preset <n> (0 to 6)"
 #~ msgstr "Mit Voreinstellung <n> starten (0 bis 6)"

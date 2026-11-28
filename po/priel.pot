@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 16:43+0100\n"
+"POT-Creation-Date: 2026-11-28 16:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -478,42 +478,39 @@ msgid ""
 msgstr ""
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:20
-msgid "Swipe a row to delete it or mark it as read"
+msgid ""
+"Contacts with swipe actions, pull to refresh and pages you swipe between"
 msgstr ""
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:25
-msgid "Every deletion can be undone"
+msgid "Press and hold a contact to select several"
 msgstr ""
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:29
-msgid "Pull the list down to check for new messages"
+msgid "The menu of a contact"
 msgstr ""
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:33
-msgid "Press and hold a row to open its menu"
+msgid "A contact opens its own page"
 msgstr ""
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:37
-msgid "Switch a widget off to compare with unchanged GNOME widgets"
-msgstr ""
-
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:48 demo/priel-demo-window.c:1044
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:44 demo/priel-demo-window.c:1044
 msgid "Priel"
 msgstr ""
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:49
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:45
 msgid "Adwaita"
 msgstr ""
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:50
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:46
 msgid "gesture"
 msgstr ""
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:51
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:47
 msgid "swipe"
 msgstr ""
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:52
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:48
 msgid "touch"
 msgstr ""
 
