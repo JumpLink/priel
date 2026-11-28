@@ -9,6 +9,7 @@
 
 #include "priel-adwaita-preset.h"
 #include "priel-announce-private.h"
+#include "priel-context-bin.h"
 #include "priel-scroll-view.h"
 #include "priel-selection-check-private.h"
 
@@ -492,6 +493,7 @@ end_touch (PrielSelectionGesture *self)
     gtk_widget_remove_tick_callback (self->list, self->tick_id);
     self->tick_id = 0;
   }
+  update_count (self);
   if (self->active)
     schedule_announce (self, ANNOUNCE_COUNT);
 }
@@ -833,6 +835,25 @@ fire (PrielSelectionGesture *self,
   fire_haptic (self, EBB_HAPTIC_LONG_PRESS);
 }
 
+static gboolean
+has_context_bin (GtkWidget *w)
+{
+  if (PRIEL_IS_CONTEXT_BIN (w) && priel_context_bin_get_menu_model (PRIEL_CONTEXT_BIN (w)))
+    return TRUE;
+  for (GtkWidget *c = gtk_widget_get_first_child (w); c; c = gtk_widget_get_next_sibling (c))
+    if (has_context_bin (c))
+      return TRUE;
+  return FALSE;
+}
+
+/* A row that holds a PrielContextBin with a menu: the bin's long press wins (P50, C16). The press
+ * may land on the row's own padding, so the whole row is searched. */
+static gboolean
+in_context_bin (GtkWidget *row)
+{
+  return has_context_bin (row);
+}
+
 static void
 long_press_pressed_cb (GtkGestureLongPress   *gesture,
                        double                 x,
@@ -844,7 +865,7 @@ long_press_pressed_cb (GtkGestureLongPress   *gesture,
   if (!can_select (self) || self->owned)
     return;
   row = row_at (self, x, y);
-  if (!row)
+  if (!row || in_context_bin (row))
     return;
 
   gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);

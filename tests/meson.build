@@ -557,3 +557,32 @@ foreach state : [ 'rest', 'pressed', 'entered', 'selected', 'empty', 'range', 'a
     )
   endforeach
 endforeach
+
+# PrielSelectionGesture on injected touch (plan P54): the display cases of the brief and the
+# vector rows V37 to V42, one meson test per case (a second popup in one client takes mutter 51.1
+# down).
+if inject.found() and find_program('python3').found()
+  selection_mode_display = executable('test-selection-mode-display',
+    'selection-mode-display.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: [
+      '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+    ],
+  )
+  foreach path : [ 'long-press-opens/box', 'long-press-opens/view', 'scroll-opens-nothing/box',
+                   'scroll-opens-nothing/view', 'drag-selects/box', 'drag-selects/view',
+                   'release-activates-nothing/box', 'release-activates-nothing/view',
+                   'tap-outside-activates/box', 'tap-outside-activates/view', 'escape-leaves/box',
+                   'escape-leaves/view', 'second-finger/box', 'second-finger/view', 'button-in-row',
+                   'v41-scroll-in-mode/box', 'v41-scroll-in-mode/view', 'v42-context-bin',
+                   'v37-ebb-long-press', 'v38-beside-control', 'swipe-bin-drift' ]
+    test('selection mode display: ' + path, selection_mode_display,
+      args: [ '-p', '/selection-mode-display/' + path ],
+      suite: 'display',
+      timeout: 120,
+      is_parallel: false,
+    )
+  endforeach
+endif
