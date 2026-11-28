@@ -1,6 +1,6 @@
 # P72 — Why Priel's scroll engine had no momentum
 
-Status: fixed and measured on the device, awaiting Pascal's finger
+Status: P72 and its follow-up P74 fixed and measured on the device, awaiting Pascal's finger
 Executor: `paid-opus` · Needs: P70 · Unblocks: P66
 
 **Goal.** Pascal, 2026-11-28, on the 6T: Priel "hakt", GTK is smoother but sluggish, libspongy has
@@ -219,3 +219,80 @@ Both facts are in `dev/device.md` § 4a.
   host-independent guard had to be a purpose-built child.
 - The verdict is Pascal's, by finger, on the device. These numbers say the coast is back; they do
   not say it feels right.
+
+## P74 — the last pixels before it stops
+
+Pascal's verdict on P72: the momentum is back, he still prefers libspongy, and on both engines —
+more on Priel — the list is "hakelig" just before it stops. That is a different quantity from
+coast: not how far the content travels, but how its **last** steps get smaller. A deceleration
+curve read out on a coarse grid arrives with its steps out of order, and the eye reads that as a
+catch.
+
+Two causes, both in how the position reaches the screen.
+
+**The child rounds the value away.** `GtkListView` writes back the exact floor of the value inside
+the same frame — workstation `622.531 → 622.000`, device `618.624 → 618.000`. The view asked for a
+third of a pixel and the child put the content on a whole one. `PrielScrollView` now remembers the
+value it wrote (`Axis.want`), treats the difference to the adjustment as the child's rounding,
+bounded by the preset's `child_quantise_px`, and carries it in its own translation; a drag or a
+fling starts from that position, not the child's. Frame intervals were never the problem here
+either: a clean 16.6–16.7 ms throughout.
+
+**The measurement could not see the grid it was about.** The carry only buys anything where a
+logical pixel has parts, and a headless compositor draws at scale 1 — on *both* hosts, which is why
+the first device matrix showed the carry doing nothing. `gdk_surface_get_scale` returned 1 on the
+phone too, and `GDK_SCALE=3` does not reach it on Wayland. `PRIEL_DEVICE_SCALE` now overrides the
+one place the scale is read, as libspongy's `SPONGY_DENSITY` does (`spongy-gtk.c:104`). The before
+column of the table below is therefore the P72 CSVs converted ×3, which is what their logical
+positions were shown as on the real screen.
+
+The end of the run-out in **device** pixels, both traces, scene 1 on the 6T, three repeats,
+medians. `q` is the
+smallest step the content ever takes — its visible grid. `up` is how often, over the last 20 moving
+frames, a step is *larger* than the one before it; 0 is a monotone run-out. `worst` is the largest
+such increase.
+
+| trace | engine | q before | q after | up before | up after | worst before | worst after |
+|---|---|---|---|---|---|---|---|
+| fling | priel | 3 | **1** | 3 | **0** | 3 | **0** |
+| fling | spongy | 3 | 3 | 0 | 0 | 0 | 0 |
+| fling | gtk | 3 | 3 | 0 | 0 | 0 | 0 |
+| vertical-scroll | priel | 3 | **1** | 2 | **0** | 3 | **0** |
+| vertical-scroll | spongy | 3 | 3 | 1 | 2 | 63 | 42 |
+| vertical-scroll | gtk | 3 | 3 | 0 | 0 | 0 | 0 |
+
+Priel's tail now runs out on single device pixels where libspongy and GTK still step three at a
+time, and the steps no longer go back up: `16 15 14 12 12 11 10 9 8 7 7 6 5 5 4 3 3 2 2 1` against
+P72's `15 18 12 15 12 12 12 9 9 6 9 6 6 6 3 3 3 3 3 3`. One of the three fling repeats keeps a
+single +1 device-pixel bump, which is a third of what the grid used to be; on the slow drag two
+repeats of three are clean and the third has one. Spongy's own monotonicity is not quantisation —
+with a scrollable child it returns before its device rounding (`spongy-gtk.c:461`); it comes from
+the values it writes, and on the slow drag they are not monotone either: a 42-device-pixel jump
+back up where the drag hands over to the fling, in every repeat. That handover is the one thing
+libspongy does visibly worse than Priel here, and it is a plausible part of what Pascal feels on
+*both* engines.
+
+**The pinned header was right to be suspected, and would have got worse.** The carry translates the
+whole pane, and `PrielPinnedHeader`'s copy rides inside it — but the carry belongs to the content,
+and the strip holds a place against the *viewport*. Reverse-applied, the new test
+`/pinned-header-motion/h13-tail-holds-the-strip` shows the strip stepping a whole logical pixel up
+and down on 22 of 50 frames of a tail, i.e. the fix would have created exactly the P56 jitter
+Pascal suspected. The strip takes that part of the translation back out when it draws; a band or a
+bounce stays in, because there the viewport itself leans (h9 still passes).
+
+Guards: `/scroll-view-motion/m3-fling-tail-finer-than-child` samples the drawn position per frame
+from the frame clock's `after-paint` and defines the tail by distance, not frame count, so it does
+not depend on the frame rate. With the carry: 7 moving frames, largest step 2 px. Stubbed out: 2
+frames, 4 px steps.
+
+### Still open after P74
+
+- The one remaining +1 device-pixel bump in one repeat of three. It is inside the trace's own
+  jitter at this size, and finding out would need per-frame velocity from the device, not the
+  drawn position.
+- `PRIEL_DEVICE_SCALE` is a measurement seam in shipping code. It is read once, in one function,
+  and defaults to the surface — but if the harness ever needs a second such override, the pair
+  belongs behind one explicit "this process is being measured" switch rather than two env vars.
+- Upstream-worthy, not filed: `gdk_surface_get_scale` reporting 1 under a headless compositor
+  means no GTK scroll implementation can be measured on its real grid without a real monitor, and
+  `GDK_SCALE` does not reach it on Wayland. Worth a GTK issue by hand.
