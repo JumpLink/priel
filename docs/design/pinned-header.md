@@ -68,9 +68,15 @@ the list.
 
 **Live headers.** The wrapper connects to `bind` and `unbind` of the list's header factory
 (`gtksignallistitemfactory.c:188`, `:218`) and keeps the set of bound `GtkListHeader` objects.
-When it gets a child, and when the child's `header-factory` changes, it connects and then sets the
-list's header factory to `NULL` and back (`gtk_list_view_set_header_factory`, `gtklistview.h:61`),
-so that headers bound before it listened are bound again.
+The copy runs the same factory, so its header is in the set too. It is no child of the list and
+the walk never meets it. When the wrapper gets a child, and when the child's `header-factory`
+notifies, it connects and then sets the list's header factory to `NULL` and back
+(`gtk_list_view_set_header_factory`, `gtklistview.h:61`), ignoring the two notifications it
+causes. The list hands a new factory to every header widget it has (`gtklistview.c:1178-1203`), so
+headers bound before the wrapper listened are bound again. *Measured:* a list that was on screen
+for half a second and was then wrapped pinned in its first frame, because a list that changes its
+parent binds its headers anew. A factory changed under a wrapper that is on screen was not
+measured, and P56's test asserts it.
 
 **Why the header of a long section is there to be found.** For every range of rows the list
 tracks, it creates the header widget of that range's section (`gtk_list_item_manager_ensure_items`,
@@ -85,10 +91,20 @@ painted header and its offset were the ones the finished layout asks for, read b
 paint: 0 late, 0 with the wrong label. The list recycles its rows in step 1, before the walk, so
 the walk never meets a row that is about to go.
 
+**When the wrapper allocates.** It queues an allocation of itself on `value-changed` and `changed`
+of the vertical adjustment (`gtkadjustment.c:234`, `:219`), on `items-changed` and
+`sections-changed` (`gtksectionmodel.c:82`) of the list's model (`gtk_list_view_get_model`,
+`gtklistview.h:49`), and on a notification of the list's `model`, `header-factory` or
+`css-classes`. It has no tick callback, no timer and no idle. Everything it does, it does inside
+an allocation.
+
 **Fail closed.** The wrapper pins nothing, and says so once with `g_warning`, when the list's
 model is not a `GtkSectionModel`, when the list has no header factory, when that factory is not a
-`GtkSignalListItemFactory`, or when a bound header's child is not a grandchild of the list. In
-each case the list behaves as it does without the wrapper.
+`GtkSignalListItemFactory`, when the list is horizontal (`gtk_orientable_get_orientation`,
+`gtkorientable.h:53`), or when a bound header's child is a grandchild neither of the list nor of
+the copy. It pins nothing and says nothing while the header is too tall, see "The copy", and
+while the list is wider than the wrapper, which is when the horizontal adjustment's `upper` is
+above its `page-size`. In each case the list behaves as it does without the wrapper.
 
 ## The copy
 
@@ -102,6 +118,7 @@ each case the list behaves as it does without the wrapper.
 | Its own scrolling | after allocating it, if its vertical adjustment (`gtk_scrollable_get_vadjustment`, `gtkscrollable.h:56`) is not 0, set it to 0 (`gtkadjustment.h:84`) and allocate it once more | A list view anchors on a row, which puts its header out of view. *Measured:* without this the copy's header was off its place in 80 of 80 allocations, with it in 0, at 1 to 3 second allocations in 80 frames |
 | Too tall | when `H` is more than half the wrapper's height, nothing is pinned | At least half of the view stays list. The block's own number, decision 6 |
 | Focus | `gtk_widget_set_can_focus (copy, FALSE)` (`gtkwidget.h:377`) | See "Accessibility" |
+| Its rows | it has no row factory, so its rows are empty. They lie below its header and outside its `H` px, and a list clips itself (`gtklistbase.c:2072`) | *Measured:* 13 children after a change of section, none drawn or picked |
 | Touch | the copy can be targeted | P50, C21: a tap on the header reaches the header's control or nobody, never the row under it. *Measured:* a pick at (180, 10) returns the copy's header |
 
 ## It is not a new surface

@@ -722,6 +722,55 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
 - `gtkwidget.c:12035`: `gtk_widget_add_controller` takes ownership of the controller, so a widget
   holds what is attached to it and not the other way round.
 
+## Section headers (read for P55)
+
+Read on 2026-11-28 for `pinned-header.md`. Stylesheet and libadwaita lines are `42f647ff`, GTK
+lines are `d706775788` (4.23.2-118), HIG lines are `97028ea`. *Measured* means a prototype of
+stock widgets under `dev/headless-run` at 360 px wide with libadwaita 1.10.0 and GTK 4.24.1.
+
+- `widgets/_lists.scss:40-45`: `listview > header` extends `.heading` (weight 700,
+  `_labels.scss:55-57`) and has 2 px of padding, 18 px above and 6 px below. `.rich-list > header`
+  has 12 px at the sides (`:113-116`), a `.rich-list` row `padding: 8px 12px` and
+  `min-height: 32px` (`:104-106`). *Measured:* a header is 42 px high in a plain, a `.rich-list`
+  and a `.navigation-sidebar` list and 60 px at 200 % text. Rows are 22, 48 and 36 px.
+- `listview` and `list` paint `--view-bg-color` (`_lists.scss:5-8`). `.navigation-sidebar` is
+  transparent (`_sidebars.scss:113-116`) and has 6 px of padding above and 4 px below
+  (`:149-150`, `$menu_margin` at `_common.scss:11`). `.sidebar-pane` paints `--sidebar-bg-color`
+  and sets `--shade-color` to `--sidebar-shade-color` (`_sidebars.scss:1-10`).
+- `.boxed-list` and `.boxed-list-separate` are rules on `list`, the node of `GtkListBox`
+  (`_lists.scss:520`, `:556`). A `GtkListView` has no boxed form. A preferences group puts 6 px
+  between its title and its list (`_preferences.scss:6-9`). The HIG names the boxed list for "a
+  short list" (`patterns/containers/boxed-lists.rst:9`) and has no page on section headers.
+- The undershoot, `_drawing.scss:61-70`: `box-shadow: inset 0 1px` of `--shade-color` at 75 % and
+  a gradient of the same colour to transparent over 4 px. Under `prefers-contrast: more` the line
+  is `$border_color`, `currentColor` at `--border-opacity` (`_colors.scss:263`). The scrolled
+  window draws the node 40 px high (`gtkscrolledwindow.c:199`) at its inner upper edge while the
+  value is above `lower` (`:2104-2110`), and only with the class `undershoot-top`
+  (`_scrolling.scss:150-166`).
+- Header factories, public: `gtk_list_view_set_header_factory` and `_get_header_factory`
+  (`gtklistview.h:61`, `:65`, since 4.12). `GtkListHeader` has `item`, `start`, `end`, `n-items`
+  and `child` and nothing else (`gtklistheader.h:31-47`). `gtk_section_model_get_section`
+  (`gtksectionmodel.h:60`). `GtkGridView` has no header factory. Nothing public gives a header's
+  position or the range of rows on screen.
+- Header factories, private: `gtk_list_header_new` (`gtklistheaderprivate.h:42`),
+  `gtk_list_item_factory_setup` (`gtklistitemfactoryprivate.h:60`) and the factory's class
+  (`:33`). A `GtkBuilderListItemFactory` has no signal. A `GtkSignalListItemFactory` has `setup`,
+  `bind`, `unbind` and `teardown` (`gtksignallistitemfactory.c:160-245`).
+- The header's widget has the CSS name `header` and the role `GTK_ACCESSIBLE_ROLE_ROW_HEADER`
+  (`gtklistheaderwidget.c:242-243`). It is a direct child of the list, in model order
+  (`gtklistitemmanager.c:1337-1339`).
+- The list hides a child that is more than 10 px outside the view and does not allocate it
+  (`gtklistbase.c:48`, `:1549-1550`), and clips itself (`:2072`). It keeps at most 200 rows as
+  widgets (`gtklistview.c:37`).
+- `GtkSliceListModel` is a `GtkSectionModel` and passes `sections-changed` on
+  (`gtkslicelistmodel.c:176`, `:140-165`).
+- A scrolled window puts no viewport around a child that is a `GtkScrollable`
+  (`gtkscrolledwindow.c:4365-4372`) and takes the child's border from its content
+  (`:2901-2917`), as `GtkColumnView` uses for its column titles (`gtkcolumnview.c:279-291`).
+- `GtkWindow:focus-widget` notifies (`gtkwindow.c:1110`). `gtk_root_get_focus` is `gtkroot.h:43`.
+- An accessible with the state `hidden` is not presented (`gtkaccessible.c:1413-1443`,
+  `a11y/gtkatspicontext.c:683`, `:732`, `:2129`).
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
