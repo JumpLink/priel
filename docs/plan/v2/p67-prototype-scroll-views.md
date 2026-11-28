@@ -1,6 +1,6 @@
 # P67 — Every list that is tried by touch scrolls in `PrielScrollView`
 
-Status: open
+Status: done 2026-11-28
 Executor: `paid-sonnet` · Needs: P33, P52, P61, P63 · Unblocks: P66
 
 **Goal.** Pascal tries the prototypes on the 6T with a finger, and four of them scroll with stock
