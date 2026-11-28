@@ -51,4 +51,13 @@ gboolean priel_scroll_view_get_press_held (PrielScrollView *self);
 
 GtkWidget *priel_scroll_view_get_window (PrielScrollView *self);
 
+/*
+ * Of the pane's translation, the part that stands for value the child rounded away, px, down and
+ * right positive (docs/design/scroll-view.md, "What the child rounds away"). It moves the content
+ * and nothing else: a widget inside the pane that holds a place of its own against the viewport,
+ * as PrielPinnedHeader's copy does, takes it back out.
+ */
+double priel_scroll_view_get_content_carry (PrielScrollView *self,
+                                            GtkOrientation   orientation);
+
 G_END_DECLS

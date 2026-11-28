@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <math.h>
 
+#include "priel-scroll-view-private.h"
 #include "priel-stylesheet-private.h"
 
 /**
@@ -102,6 +103,7 @@ struct _PrielPinnedHeader
   int      height;
   int      strip;
   int      cue_height;
+  double   carry;
 };
 
 enum {
@@ -604,6 +606,21 @@ priel_pinned_header_compute_expand (GtkWidget *widget,
   *vexpand = self->child && gtk_widget_compute_expand (GTK_WIDGET (self->child), GTK_ORIENTATION_VERTICAL);
 }
 
+/* Of the pane's translation, the part that stands for value a scrollable child rounded away. The
+ * wrapper is inside the pane, so that translation moves it too -- but it is the content's, not the
+ * viewport's, and the pinned strip holds a place against the viewport. A band or a bounce is the
+ * viewport's and is not in here: there the whole pane leans, the strip with it. */
+static double
+pane_carry (PrielPinnedHeader *self)
+{
+  GtkWidget *p = gtk_widget_get_parent (GTK_WIDGET (self));
+
+  while (p != NULL && !PRIEL_IS_SCROLL_VIEW (p))
+    p = gtk_widget_get_parent (p);
+
+  return p != NULL ? priel_scroll_view_get_content_carry (PRIEL_SCROLL_VIEW (p), GTK_ORIENTATION_VERTICAL) : 0;
+}
+
 static void
 priel_pinned_header_snapshot (GtkWidget   *widget,
                               GtkSnapshot *snapshot)
@@ -611,17 +628,27 @@ priel_pinned_header_snapshot (GtkWidget   *widget,
   PrielPinnedHeader *self = PRIEL_PINNED_HEADER (widget);
   int                width = gtk_widget_get_width (widget);
   int                height = gtk_widget_get_height (widget);
+  double             carry = pane_carry (self);
+  double             edge;
 
   if (!self->child)
     return;
 
-  gtk_snapshot_push_clip (snapshot, &GRAPHENE_RECT_INIT (0, self->strip, width, height - self->strip));
+  /* Where the strip's lower edge is in the wrapper's own coordinates, so that it lands on the
+   * viewport where the layout put it however far the content was carried past it. */
+  self->carry = carry;
+  edge = self->strip - carry;
+
+  gtk_snapshot_push_clip (snapshot, &GRAPHENE_RECT_INIT (0, edge, width, height - edge));
   gtk_widget_snapshot_child (widget, GTK_WIDGET (self->child), snapshot);
   gtk_snapshot_pop (snapshot);
 
   if (self->strip > 0) {
+    gtk_snapshot_save (snapshot);
+    gtk_snapshot_translate (snapshot, &GRAPHENE_POINT_INIT (0, (float) -carry));
     gtk_widget_snapshot_child (widget, self->copy, snapshot);
     gtk_widget_snapshot_child (widget, self->cue, snapshot);
+    gtk_snapshot_restore (snapshot);
   }
 }
 
@@ -778,6 +805,14 @@ priel_pinned_header_get_pinned (PrielPinnedHeader *self,
   if (height)
     *height = self->pinned ? self->height : 0;
   return self->pinned;
+}
+
+double
+priel_pinned_header_get_carry (PrielPinnedHeader *self)
+{
+  g_return_val_if_fail (PRIEL_IS_PINNED_HEADER (self), 0);
+
+  return self->carry;
 }
 
 static void

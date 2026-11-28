@@ -144,6 +144,72 @@ test_h9_displaced (void)
   pin_use_scroll_view = FALSE;
 }
 
+typedef struct
+{
+  PinFixture *f;
+  guint       frames;
+  guint       carried;
+  double      worst;
+} PinTrace;
+
+/* Per frame, after its layout and paint: where the pane stands, and what the strip took back out
+ * of that. The wrapper is the scrollable child, so the pane's translation is the whole of its
+ * origin; without a band that translation is the carry and nothing else. */
+static void
+pin_trace_after_paint (GdkFrameClock *clock G_GNUC_UNUSED,
+                       PinTrace            *trace)
+{
+  PinFixture      *f = trace->f;
+  graphene_point_t origin;
+  double           carry = priel_pinned_header_get_carry (f->wrapper);
+
+  if (!gtk_widget_compute_point (GTK_WIDGET (f->wrapper), f->scrolled, &GRAPHENE_POINT_INIT (0, 0), &origin))
+    return;
+
+  trace->frames++;
+  if (carry != 0)
+    trace->carried++;
+  trace->worst = MAX (trace->worst, fabs (origin.y - carry));
+}
+
+/* The pinned strip holds its place against the viewport, and what the scroll view carries for the
+ * list is the content's: it moves the rows under the strip, never the strip. Both are one
+ * translation of one pane, so the strip has to take the carry back out -- otherwise it steps a
+ * pixel up and down with every frame of the slow tail of a fling, where the carry changes most
+ * (P74). A band is the viewport's and stays in: h9 leans the whole pane, strip included. */
+static void
+test_h13_tail_holds_the_strip (void)
+{
+  PinFixture f;
+  PinTrace   trace = { 0 };
+
+  pin_use_scroll_view = TRUE;
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+
+  trace.f = &f;
+  g_signal_connect (gtk_widget_get_frame_clock (f.scrolled), "after-paint",
+                    G_CALLBACK (pin_trace_after_paint), &trace);
+  priel_scroll_view_start_fling (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL, -1610);
+  for (int i = 0; i < 200; i++) {
+    pin_spin (10);
+    if (priel_scroll_view_get_motion (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL) ==
+        PRIEL_SCROLL_MOTION_NONE)
+      break;
+  }
+  g_signal_handlers_disconnect_by_func (gtk_widget_get_frame_clock (f.scrolled), pin_trace_after_paint, &trace);
+
+  g_test_message ("%u frames, %u carried, strip moved by at most %.3f px", trace.frames, trace.carried, trace.worst);
+  g_assert_cmpuint (trace.frames, >, 20);
+  /* A run in which nothing was ever carried would hold the strip still for the wrong reason. */
+  g_assert_cmpuint (trace.carried, >, trace.frames / 4);
+  g_assert_cmpfloat (trace.worst, <, 0.001);
+
+  pin_fixture_finish (&f);
+  pin_use_scroll_view = FALSE;
+}
+
 static void
 test_h10_focus (void)
 {
@@ -274,6 +340,7 @@ main (int argc, char *argv[])
   g_test_add_func ("/pinned-header-motion/h7-jumps", test_h7_jumps);
   g_test_add_func ("/pinned-header-motion/h8-refresh-gap", test_h8_refresh_gap);
   g_test_add_func ("/pinned-header-motion/h9-displaced", test_h9_displaced);
+  g_test_add_func ("/pinned-header-motion/h13-tail-holds-the-strip", test_h13_tail_holds_the_strip);
   g_test_add_func ("/pinned-header-motion/h10-focus", test_h10_focus);
   g_test_add_func ("/pinned-header-motion/h11-height", test_h11_height);
   g_test_add_func ("/pinned-header-motion/h12-model", test_h12_model);

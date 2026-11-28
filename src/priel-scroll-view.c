@@ -84,6 +84,9 @@ typedef struct
    * and the difference is the part of the position the child could not hold, which the
    * displacement carries instead (see dropped_value). */
   double want;
+  /* What the last allocation carried for the child, px: part of the pane's translation, and the
+   * part of it that moves the content without moving the viewport. */
+  double carry;
 
   gboolean flinging;
   EbbFling fling;
@@ -1145,6 +1148,8 @@ size_allocate (GtkWidget *widget,
    * lay the subtree out a second time (gtkwidget.c:4352), and the child keeps the value it chose. */
   cx = on_device_grid (dx + content_remainder (self, H), scale);
   cy = on_device_grid (dy + content_remainder (self, V), scale);
+  self->axes[H].carry = cx - dx;
+  self->axes[V].carry = cy - dy;
   if (cx != dx || cy != dy)
     place_window (self, width, height, baseline, cx, cy);
 }
@@ -1879,6 +1884,15 @@ priel_scroll_view_get_displacement (PrielScrollView *self,
                                     GtkOrientation   orientation)
 {
   return self->axes[orientation].disp;
+}
+
+double
+priel_scroll_view_get_content_carry (PrielScrollView *self,
+                                     GtkOrientation   orientation)
+{
+  g_return_val_if_fail (PRIEL_IS_SCROLL_VIEW (self), 0);
+
+  return self->axes[orientation].carry;
 }
 
 PrielScrollMotion

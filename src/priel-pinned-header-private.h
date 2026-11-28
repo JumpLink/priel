@@ -22,4 +22,8 @@ gboolean priel_pinned_header_get_pinned (PrielPinnedHeader *self,
                                          int               *offset,
                                          int               *height);
 
+/* What the last drawing took back out of the pane's translation, px, down positive: the part of it
+ * that belongs to the content and not to the viewport the strip holds its place against. */
+double priel_pinned_header_get_carry (PrielPinnedHeader *self);
+
 G_END_DECLS
