@@ -32,7 +32,7 @@
 #                AFTER that, --shot-timeout the limit on the wait.
 #   --shot-delay S  seconds to let the window settle once it is there (default 6)
 #   --shot-timeout S  how long a window may take to appear (default 120)
-#   --keep-log   keep the mutter log (path printed on stderr)
+#   --keep-log   keep the compositor log (path printed on stderr)
 #
 # Variant: PRIEL_VARIANT=light|dark|hc|hc-dark (set by dev/variants.sh) picks the colour scheme and,
 # for hc*, exports ADW_DEBUG_HIGH_CONTRAST=1. `--dark` alone is not high contrast.
@@ -47,6 +47,12 @@
 # Driving the app from inside the command: `gjs -m dev/lib/headless-input.js click X Y type TEXT
 # key 0xff0d wait MS …` clicks and types through mutter's RemoteDesktop API; `gjs -m
 # dev/lib/window-shot.js capture OUT.png` grabs the whole monitor to find coordinates or check a step.
+#
+# The compositor: `mutter`, or `gnome-shell` where there is no usable mutter -- it takes the same four
+# options and owns the same bus names. The OnePlus 6T is such a host: VibeOS ships GNOME under
+# /opt/gnome-mobile, whose mutter looks for its plugin under /usr/lib and exits at once, so a
+# measurement there had no compositor at all and `--replay` was written off as impossible on the
+# phone. HEADLESS_RUN_COMPOSITOR overrides the choice.
 set -euo pipefail
 
 SIZE=1920x1200
@@ -80,11 +86,18 @@ case "${PRIEL_VARIANT:-}" in
 esac
 export HEADLESS_RUN_HC="$HC"
 [ $# -gt 0 ] || { echo "usage: headless-run [--size WxH] [--dark] [--scale N] [--window-shot OUT.png] -- <command> [args...]" >&2; exit 2; }
-command -v mutter >/dev/null || { echo "headless-run: mutter not found" >&2; exit 2; }
+COMPOSITOR="${HEADLESS_RUN_COMPOSITOR:-}"
+if [ -z "$COMPOSITOR" ]; then
+  for c in mutter gnome-shell; do
+    command -v "$c" >/dev/null && { COMPOSITOR="$c"; break; }
+  done
+fi
+[ -n "$COMPOSITOR" ] || { echo "headless-run: neither mutter nor gnome-shell found" >&2; exit 2; }
+command -v "$COMPOSITOR" >/dev/null || { echo "headless-run: compositor '$COMPOSITOR' not found" >&2; exit 2; }
 
 LOG="$(mktemp -t headless-run.XXXXXX.log)"
 export HEADLESS_RUN_SIZE="$SIZE" HEADLESS_RUN_SCHEME="$SCHEME" HEADLESS_RUN_LOG="$LOG" HEADLESS_RUN_SCALE="$SCALE"
-export HEADLESS_RUN_DISPLAY="headless-run-$$"
+export HEADLESS_RUN_DISPLAY="headless-run-$$" HEADLESS_RUN_COMPOSITOR="$COMPOSITOR"
 export HEADLESS_RUN_LIB="$(dirname "$(readlink -f "$0")")/lib"
 export HEADLESS_RUN_SHOT="$SHOT_OUT" HEADLESS_RUN_SHOT_DELAY="$SHOT_DELAY" HEADLESS_RUN_SHOT_TIMEOUT="$SHOT_TIMEOUT"
 # Platform defaults, not the person's dconf (accent colour, fonts, button layout, ...).
@@ -95,13 +108,13 @@ export GSETTINGS_BACKEND=memory
 set +e
 { dbus-run-session -- bash -c '
   set -u
-  mutter --headless --wayland --no-x11 --wayland-display="$HEADLESS_RUN_DISPLAY" \
+  "$HEADLESS_RUN_COMPOSITOR" --headless --wayland --no-x11 --wayland-display="$HEADLESS_RUN_DISPLAY" \
     --virtual-monitor "$HEADLESS_RUN_SIZE" >"$HEADLESS_RUN_LOG" 2>&1 &
   M=$!
   trap "kill $M 2>/dev/null; wait $M 2>/dev/null" EXIT
   for _ in $(seq 100); do
     [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] && break
-    kill -0 $M 2>/dev/null || { echo "headless-run: mutter exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+    kill -0 $M 2>/dev/null || { echo "headless-run: $HEADLESS_RUN_COMPOSITOR exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
     sleep 0.1
   done
   [ -S "$XDG_RUNTIME_DIR/$HEADLESS_RUN_DISPLAY" ] || { echo "headless-run: no compositor socket" >&2; exit 125; }
@@ -114,7 +127,7 @@ set +e
     STATE=""
     for _ in $(seq 100); do
       STATE=$(gdbus call $DC --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null) && break
-      kill -0 $M 2>/dev/null || { echo "headless-run: mutter exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
+      kill -0 $M 2>/dev/null || { echo "headless-run: $HEADLESS_RUN_COMPOSITOR exited, see $HEADLESS_RUN_LOG" >&2; exit 125; }
       sleep 0.1
     done
     [ -n "$STATE" ] || { echo "headless-run: DisplayConfig never appeared, see $HEADLESS_RUN_LOG" >&2; exit 125; }
@@ -168,5 +181,5 @@ set +e
 RC=${PIPESTATUS[0]}
 set -e
 
-if [ "$KEEP_LOG" = 1 ] || [ "$RC" = 125 ]; then echo "headless-run: mutter log $LOG" >&2; else rm -f "$LOG"; fi
+if [ "$KEEP_LOG" = 1 ] || [ "$RC" = 125 ]; then echo "headless-run: compositor log $LOG" >&2; else rm -f "$LOG"; fi
 exit "$RC"

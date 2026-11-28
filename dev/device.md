@@ -49,6 +49,30 @@ priel/build-device/demo/prototypes/priel-arbitration
 
 Unlock the phone first. Touch is the only input that counts: a mouse is not the test.
 
+## 4a. Measure without taking the screen
+
+Section 4 puts the window where the person is looking and steals the focus, so a measurement run
+uses `dev/headless-run` on the phone instead. Two device facts:
+
+```bash
+ssh user@PHONE
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+export PATH=/opt/gnome-mobile/bin:$PATH   # VibeOS keeps GNOME out of the default PATH
+cd priel-p72 && dev/headless-run --size 360x740 -- bench/inject --self-test \
+  bench/traces/vertical-scroll.trace
+```
+
+`headless-run` picks `gnome-shell --headless` here: the gnome-mobile `mutter` looks for its plugin
+under `/usr/lib/aarch64-linux-gnu/mutter-51/plugins`, where VibeOS has none, and exits at once.
+`gnome-shell` takes the same four options and owns the same bus names, RemoteDesktop included, so
+`bench/inject` and `--replay` work. Before this, `--replay` had been written off as impossible on
+the phone (`docs/results/2026-11-28-device-notes.md`).
+
+**One compositor per probe run.** Two runs in one `headless-run` lose the second injection: the
+injector's primed touch slot is still down when the next session starts, its touch-down is
+swallowed, and the probe records a run with zero events and zero travel. The median over repeats
+hides it, so check `events` per CSV, not just the aggregate.
+
 ## Scene 3, the refresh view
 
 Run the demo's scene 3 the same way as in section 4:
