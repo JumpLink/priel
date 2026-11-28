@@ -6,6 +6,7 @@
 #include "priel-demo-window.h"
 
 #include "data/demo-data.h"
+#include "apps/demo-messages.h"
 #include "demo-apps.h"
 #include "demo-contacts.h"
 #include "demo-home.h"
@@ -1390,6 +1391,8 @@ priel_demo_window_new_app (AdwApplication *app,
 
     if (DEMO_IS_CONTACTS (page))
       demo_contacts_apply_state (DEMO_CONTACTS (page), state);
+    else if (DEMO_IS_MESSAGES (page))
+      demo_messages_apply_state (DEMO_MESSAGES (page), state);
   }
 
   return self;

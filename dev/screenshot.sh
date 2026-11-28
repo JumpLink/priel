@@ -25,7 +25,7 @@ scene_number() {
     long-list|1) echo 1 ;;
     back-swipe|4) echo 4 ;;
     bottom-sheet|5) echo 5 ;;
-    contacts) echo contacts ;;
+    contacts|messages|chat) echo "$1" ;;
     *) echo "screenshot: unknown scene '$1'" >&2; return 1 ;;
   esac
 }
@@ -33,7 +33,10 @@ scene_number() {
 shot() { # shot <scene> <out.png> [switches...]
   local n out=$2; n=$(scene_number "$1"); shift 2
   local scene=(--scene="$n")
-  [ "$n" = contacts ] && scene=()
+  case "$n" in
+    contacts|chat) scene=() ;;
+    messages) scene=(--app=messages) ;;
+  esac
   PRIEL_LOCALEDIR="$PWD/$BUILD/po" \
     ./dev/headless-run --size 2560x1720 --scale 2 --window-shot "$out" -- \
     "$BUILD/demo/priel-demo" "${scene[@]}" "$@"
@@ -50,6 +53,7 @@ if [ "$WHAT" = list ]; then
   shot contacts "$OUT/4-detail.png" --state=detail --size=360x700 "$@"
   shot contacts "$OUT/5-clock.png" --app=clock --size=360x700 "$@"
   shot contacts "$OUT/6-settings.png" --app=settings --size=360x700 "$@"
+  shot messages "$OUT/7-messages.png" --size=360x700 "$@"
 elif [ "$WHAT" = all ]; then
   mkdir -p "$OUT"
   for s in home long-list swipe-actions pull-to-refresh back-swipe bottom-sheet context-menu; do

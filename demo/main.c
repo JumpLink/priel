@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <priel.h>
 
+#include "apps/demo-messages.h"
 #include "demo-apps.h"
 #include "demo-contacts.h"
 #include "priel-probe.h"
@@ -40,7 +41,7 @@ static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FAL
 
 static const GOptionEntry entries[] = {
   { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with catalogue preset <n> (0 to 6) instead of the home page"), "n" },
-  { "app", 0, 0, G_OPTION_ARG_STRING, &options.app, N_ ("Open the app <id> straight away (contacts)"), "id" },
+  { "app", 0, 0, G_OPTION_ARG_STRING, &options.app, N_ ("Open the app <id> straight away (contacts, messages)"), "id" },
   { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>"), "name" },
   { "quit-after", 0, 0, G_OPTION_ARG_INT, &options.quit_after, N_ ("Quit after <s> seconds"), "s" },
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
@@ -160,9 +161,13 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
     g_printerr ("priel-demo: unknown app '%s'\n", options.app);
     return 1;
   }
+  if (options.scene < 0 && options.state && !options.app && g_str_equal (options.state, "chat"))
+    options.app = g_strdup ("messages");
   if (options.scene < 0 && options.state && !options.app && demo_contacts_state_known (options.state))
     options.app = g_strdup ("contacts");
-  if (options.scene < 0 && options.state && !demo_contacts_state_known (options.state))
+  if (options.scene < 0 && options.state && g_str_equal (options.state, "chat"))
+    ;
+  else if (options.scene < 0 && options.state && !demo_contacts_state_known (options.state))
     options.scene = 0;
   if (options.scene >= 0 && !priel_demo_state_possible (options.scene, options.state)) {
     g_printerr ("priel-demo: unknown scene or state\n");
@@ -602,6 +607,115 @@ run_settings_cases (PrielDemoWindow *window,
   pop_home (settings);
 }
 
+static const char *
+visible_tag (AdwNavigationView *nav)
+{
+  return adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav));
+}
+
+/* One case per gesture of the messaging app. */
+static void
+run_messages_cases (PrielDemoWindow *window,
+                    const char      *name)
+{
+  AdwNavigationView *nav;
+  GtkWidget         *page;
+  DemoMessagesParts  parts;
+  DemoMessagesChat   chat;
+  GString           *trace;
+  double             x, y;
+  guint              n, refreshes;
+
+  page = priel_demo_window_open_app (window, "messages");
+  nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (page, ADW_TYPE_NAVIGATION_VIEW));
+  spin (900);
+  demo_messages_get_parts (DEMO_MESSAGES (page), &parts);
+  n = g_list_model_get_n_items (parts.model);
+
+  /* Swipe to archive, then undo. */
+  if (row_point (GTK_WIDGET (window), parts.list, &x, &y)) {
+    trace = trace_new ();
+    trace_line (trace, 330, y, 20, y, 400, 0);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1200);
+  }
+  check (g_list_model_get_n_items (parts.model) == n - 1, "messages swipe: a conversation swiped to Archive leaves", name);
+  gtk_widget_activate_action (page, "messages.undo", NULL);
+  spin (500);
+  check (g_list_model_get_n_items (parts.model) == n, "messages swipe: undo brings it back", name);
+
+  /* Long press: the menu. */
+  if (row_point (GTK_WIDGET (window), parts.list, &x, &y)) {
+    GtkWidget *bin;
+
+    trace = trace_new ();
+    trace_line (trace, x, y, x, y, 32, 1200);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (500);
+    bin = find_type (parts.list, PRIEL_TYPE_CONTEXT_BIN);
+    check (bin && find_type (bin, GTK_TYPE_POPOVER), "messages long press: a press opens the conversation's menu", name);
+    if (bin) {
+      priel_context_bin_popdown (PRIEL_CONTEXT_BIN (bin));
+      spin (400);
+    }
+  }
+
+  /* Pull to refresh: a new conversation arrives. */
+  gtk_adjustment_set_value (parts.vadjustment, 0);
+  spin (500);
+  refreshes = parts.n_refreshes;
+  trace = trace_new ();
+  trace_line (trace, 180, 200, 180, 520, 1000, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (2500);
+  demo_messages_get_parts (DEMO_MESSAGES (page), &parts);
+  check (parts.n_refreshes > refreshes && g_list_model_get_n_items (parts.model) == n + 1,
+         "messages pull: a pull brings a new conversation", name);
+
+  /* Tap opens a conversation, which shows the newest message. */
+  if (row_point (GTK_WIDGET (window), parts.list, &x, &y)) {
+    trace = trace_new ();
+    g_string_append_printf (trace, "0 %d %d\n", (int) x, (int) y);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (2000);
+  }
+  check (g_strcmp0 (visible_tag (nav), "chat") == 0, "messages tap: a conversation opens", name);
+  if (demo_messages_get_chat (DEMO_MESSAGES (page), &chat)) {
+    GtkAdjustment *adj = chat.vadjustment;
+    guint          m = g_list_model_get_n_items (chat.model);
+
+    check (gtk_adjustment_get_value (adj) + gtk_adjustment_get_page_size (adj) >= gtk_adjustment_get_upper (adj) - 4,
+           "messages chat: it opens at the newest message", name);
+
+    /* Send: the new bubble is in and the list sits at the newest. */
+    gtk_editable_set_text (GTK_EDITABLE (chat.entry), "Moin");
+    g_signal_emit_by_name (chat.entry, "activate");
+    spin (1000);
+    check (g_list_model_get_n_items (chat.model) == m + 1 && gtk_adjustment_get_value (adj) + gtk_adjustment_get_page_size (adj) >= gtk_adjustment_get_upper (adj) - 4,
+           "messages send: the bubble appears and the list scrolls to it", name);
+
+    /* Older messages load when the top is reached. */
+    m = g_list_model_get_n_items (chat.model);
+    gtk_adjustment_set_value (adj, 0);
+    spin (1500);
+    check (g_list_model_get_n_items (chat.model) > m, "messages scroll: older messages load at the top", name);
+  } else {
+    check (FALSE, "messages chat: the conversation is there", name);
+  }
+
+  trace = trace_new ();
+  trace_line (trace, 6, 400, 300, 400, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  check (g_strcmp0 (visible_tag (nav), "messages") == 0, "messages back swipe: the conversation pops", name);
+  pop_home (page);
+}
+
 /* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
  * options asked for goes first, then the others by the switch the preferences use. */
 static void
@@ -658,6 +772,7 @@ run_self_test (PrielDemoWindow *window)
     run_shell_cases (window, name);
     run_clock_cases (window, name);
     run_settings_cases (window, name);
+    run_messages_cases (window, name);
     priel_demo_window_set_catalogue (window, TRUE);
     spin (300);
   }

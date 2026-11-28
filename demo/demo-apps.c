@@ -8,6 +8,7 @@
 #include <glib/gi18n.h>
 
 #include "demo-clock.h"
+#include "apps/demo-messages.h"
 #include "demo-contacts.h"
 #include "demo-settings.h"
 
@@ -23,6 +24,8 @@ static const DemoApp apps[] = {
     NEW (demo_clock_new), ENGINE (demo_clock_set_engine) },
   { "settings", N_ ("Settings"), N_ ("Wi-Fi, display, sound and more"), "emblem-system-symbolic",
     NEW (demo_settings_new), ENGINE (demo_settings_set_engine) },
+  { "messages", N_ ("Messages"), N_ ("Conversations, bubbles and archive"), "chat-message-new-symbolic",
+    NEW (demo_messages_new), ENGINE (demo_messages_set_engine) },
 };
 
 guint

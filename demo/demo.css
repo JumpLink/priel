@@ -13,3 +13,7 @@
 .clock-picker-small { font-size: 200%; font-weight: 300; }
 .clock-picker-small button { min-height: 40px; min-width: 56px; }
 .clock-picker-colon { font-size: 300%; font-weight: 300; }
+.chat-list { background: none; }
+label.bubble { padding: 8px 12px; border-radius: 18px; }
+label.bubble.incoming { background-color: var(--card-bg-color); color: var(--card-fg-color); }
+label.bubble.outgoing { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
