@@ -42,16 +42,11 @@ on_requested (PrielRefreshView *view G_GNUC_UNUSED,
   f->requests++;
 }
 
-static void
-fixture_init (Fixture *f,
-              gboolean refresh)
+static GtkWidget *
+make_list_box (void)
 {
   GtkWidget *list = gtk_list_box_new ();
 
-  memset (f, 0, sizeof *f);
-  /* The traces of bench/gen-trace.py claim at 16 px; the widget reads the setting at drag-begin. */
-  g_object_set (gtk_settings_get_default (), "gtk-dnd-drag-threshold", 16, NULL);
-  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE, NULL);
   for (int i = 0; i < 400; i++) {
     char *text = g_strdup_printf ("Row %d", i);
 
@@ -59,6 +54,44 @@ fixture_init (Fixture *f,
     g_free (text);
   }
   gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
+  return list;
+}
+
+static void
+item_setup (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+            GtkListItem                      *item)
+{
+  gtk_list_item_set_child (item, gtk_label_new ("Row"));
+}
+
+/* What an application puts in the view: a GtkListView, here in the AdwClampScrollable the demo
+ * uses. A GtkListView re-derives the scroll value from its anchor item in every allocation, so the
+ * value the widget reads back is a pixel or two off the one it wrote. */
+static GtkWidget *
+make_clamped_list_view (void)
+{
+  GtkStringList      *strings = gtk_string_list_new (NULL);
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GtkWidget          *clamp = adw_clamp_scrollable_new ();
+
+  for (int i = 0; i < 400; i++)
+    gtk_string_list_append (strings, "Row");
+  g_signal_connect (factory, "setup", G_CALLBACK (item_setup), NULL);
+  adw_clamp_scrollable_set_child (ADW_CLAMP_SCROLLABLE (clamp),
+                                  gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (G_LIST_MODEL (strings))),
+                                                     factory));
+  return clamp;
+}
+
+static void
+fixture_init_child (Fixture   *f,
+                    gboolean   refresh,
+                    GtkWidget *list)
+{
+  memset (f, 0, sizeof *f);
+  /* The traces of bench/gen-trace.py claim at 16 px; the widget reads the setting at drag-begin. */
+  g_object_set (gtk_settings_get_default (), "gtk-dnd-drag-threshold", 16, NULL);
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE, NULL);
 
   f->view = PRIEL_SCROLL_VIEW (priel_scroll_view_new ());
   priel_scroll_view_set_hscrollbar_policy (f->view, GTK_POLICY_NEVER);
@@ -81,6 +114,13 @@ fixture_init (Fixture *f,
   for (int i = 0; i < 200 && !(gtk_widget_get_mapped (GTK_WIDGET (f->view)) && gtk_widget_get_width (GTK_WIDGET (f->view)) > 0); i++)
     spin (10);
   spin (300);
+}
+
+static void
+fixture_init (Fixture *f,
+              gboolean refresh)
+{
+  fixture_init_child (f, refresh, make_list_box ());
 }
 
 static void
@@ -130,6 +170,24 @@ test_fling_coasts_after_the_lift (void)
   inject ("fling");
   settle (&f);
   /* 200 px dragged (184 after the slop), then AOSP's 471.7 px at 1667 px/s. */
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 600);
+  g_assert_cmpfloat (displacement (&f), ==, 0);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
+/* The same flick on the stack an application really has. The engine drives the adjustment and reads
+ * it back to notice a scroll from outside; a GtkListView's per-allocation anchor arithmetic lands up
+ * to ~2 px off every frame, which used to read as that outside scroll and cut the coast after two
+ * frames: 78 px of 444 on the device, where libspongy coasted 438
+ * (docs/plan/v2/p72-scroll-stutter.md). */
+static void
+test_fling_coasts_on_a_list_view (void)
+{
+  Fixture f;
+
+  fixture_init_child (&f, FALSE, make_clamped_list_view ());
+  inject ("fling");
+  settle (&f);
   g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 600);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
@@ -238,6 +296,7 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/scroll-view/drag-scrolls", test_drag_scrolls);
   g_test_add_func ("/scroll-view/fling-coasts-after-the-lift", test_fling_coasts_after_the_lift);
+  g_test_add_func ("/scroll-view/fling-coasts-on-a-list-view", test_fling_coasts_on_a_list_view);
   g_test_add_func ("/scroll-view/wind-up-adds", test_wind_up_adds);
   g_test_add_func ("/scroll-view/sideways-is-not-the-views", test_sideways_is_not_the_views);
   g_test_add_func ("/scroll-view/pull-at-top-arms-the-refresh", test_pull_at_top_arms_the_refresh);

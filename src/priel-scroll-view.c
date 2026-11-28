@@ -71,7 +71,6 @@ typedef struct
   EbbVelocity    velocity;
 
   /* The drag: u = base - sign * (travel - offset), clamped for the adjustment. */
-  double written;
   double base;
   double offset;
   double travel;
@@ -112,6 +111,7 @@ struct _PrielScrollView
   double              threshold;
   gboolean            allow_mouse_drag;
   gboolean            writing;
+  gboolean            allocating;
   guint               tick_id;
   guint               flywheel_id;
   double              begin_ms;
@@ -248,7 +248,6 @@ write_value (PrielScrollView *self,
              int              a,
              double           value)
 {
-  self->axes[a].written = value;
   self->writing = TRUE;
   gtk_adjustment_set_value (self->axes[a].adj, value);
   self->writing = FALSE;
@@ -951,14 +950,18 @@ value_changed_cb (GtkAdjustment   *adj,
   if (self->writing)
     return;
 
+  /* The child's own layout arithmetic, not someone else scrolling: a GtkListView re-derives the
+   * value from its anchor item in every allocation (gtk_adjustment_configure out of
+   * gtk_widget_allocate) and lands a pixel or two off what the view wrote. Read as a foreign write
+   * that cut a fling two frames after the release -- 78 px of 444 on the OnePlus 6T -- and crept
+   * the drag's base away under the finger (docs/plan/v2/p72-scroll-stutter.md). */
+  if (self->allocating)
+    return;
+
   for (int a = 0; a < 2; a++) {
     Axis *ax = &self->axes[a];
 
     if (ax->adj != adj)
-      continue;
-
-    /* A list view rounds the value to whole pixels after its layout. That is the child, not a foreign write. */
-    if (fabs (gtk_adjustment_get_value (adj) - ax->written) < 1)
       continue;
 
     stop_fling (self, a);
@@ -1041,7 +1044,9 @@ size_allocate (GtkWidget *widget,
 
   if (dx != 0 || dy != 0)
     transform = gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (dx, dy));
+  self->allocating = TRUE;
   gtk_widget_allocate (self->window, width, height, baseline, transform);
+  self->allocating = FALSE;
 }
 
 static void

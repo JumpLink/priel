@@ -11,6 +11,7 @@
 #include <math.h>
 #include <priel.h>
 
+#include "ebb-fling.h"
 #include "priel-scroll-view-private.h"
 #include "priel-test-log.h"
 
@@ -81,6 +82,34 @@ make_list_view (void)
   return view;
 }
 
+/* Rows of differing heights, as the demo's message list has them: a GtkListView then estimates the
+ * height of the rows it has not realised yet and corrects the adjustment as it learns the real
+ * ones, which is the write the engine used to mistake for a foreign scroll. */
+static void
+item_bind_varying (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+                   GtkListItem                      *item)
+{
+  GtkLabel *label = GTK_LABEL (gtk_list_item_get_child (item));
+  guint     pos = gtk_list_item_get_position (item);
+  char     *text = g_strdup_printf ("Item %u%s", pos, (const char *[]){ "", "\n2", "\n2\n3", "\n2\n3\n4" }[pos % 4]);
+
+  gtk_label_set_text (label, text);
+  g_free (text);
+}
+
+static GtkWidget *
+make_varying_list_view (void)
+{
+  GtkStringList      *strings = gtk_string_list_new (NULL);
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+
+  for (int i = 0; i < 1000; i++)
+    gtk_string_list_append (strings, "row");
+  g_signal_connect (factory, "setup", G_CALLBACK (item_setup), NULL);
+  g_signal_connect (factory, "bind", G_CALLBACK (item_bind_varying), NULL);
+  return gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (G_LIST_MODEL (strings))), factory);
+}
+
 static GtkWidget *
 make_text_view (void)
 {
@@ -92,6 +121,16 @@ make_text_view (void)
   gtk_text_buffer_set_text (gtk_text_view_get_buffer (GTK_TEXT_VIEW (text)), s->str, -1);
   g_string_free (s, TRUE);
   return text;
+}
+
+/* What the demo puts in its scroller: the list inside an AdwClampScrollable. */
+static GtkWidget *
+make_clamped_list_view (void)
+{
+  GtkWidget *clamp = adw_clamp_scrollable_new ();
+
+  adw_clamp_scrollable_set_child (ADW_CLAMP_SCROLLABLE (clamp), make_list_view ());
+  return clamp;
 }
 
 static GtkWidget *
@@ -228,6 +267,65 @@ test_m3_fling_runs_and_stops (void)
   g_assert_cmpfloat (was, <, 200);
   g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
   fixture_done (&f);
+}
+
+/* A fling released in the middle of a long list must coast the whole AOSP distance, whatever the
+ * child is. On the device the demo's list (a GtkListView in an AdwClampScrollable) coasted 78 px
+ * of the 444 px its 1610 px/s was worth, where libspongy coasted 438: the engine looked like it
+ * had no momentum (docs/plan/v2/p72-scroll-stutter.md). */
+static void
+coasts_the_full_distance (GtkWidget *child,
+                          double     velocity)
+{
+  Fixture  f;
+  EbbFling fling;
+  double   from, coast, want;
+
+  fixture_init (&f, child);
+  gtk_adjustment_set_value (f.vadj, 400);
+  spin (100);
+  from = gtk_adjustment_get_value (f.vadj);
+  g_assert_cmpfloat (end_value (&f) - from, >, 1000);
+
+  ebb_fling_init (&fling, 0.015, 160);
+  ebb_fling_start (&fling, velocity);
+  want = fabs (ebb_fling_distance (&fling));
+
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -velocity);
+  for (int i = 0; i < 300; i++) {
+    spin (10);
+    if (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL) == PRIEL_SCROLL_MOTION_NONE)
+      break;
+  }
+  coast = gtk_adjustment_get_value (f.vadj) - from;
+  g_test_message ("coast %.1f px of %.1f (%.0f%%)", coast, want, 100 * coast / want);
+  /* One tick of the curve is spent at time zero, so a frame's worth may be missing. */
+  g_assert_cmpfloat (coast, >, want - velocity / 50.0);
+  fixture_done (&f);
+}
+
+static void
+test_m3_fling_full_distance_list_view (void)
+{
+  coasts_the_full_distance (make_list_view (), 1610);
+}
+
+static void
+test_m3_fling_full_distance_list_box (void)
+{
+  coasts_the_full_distance (make_list_box (), 1610);
+}
+
+static void
+test_m3_fling_full_distance_clamped (void)
+{
+  coasts_the_full_distance (make_clamped_list_view (), 1610);
+}
+
+static void
+test_m3_fling_full_distance_varying (void)
+{
+  coasts_the_full_distance (make_varying_list_view (), 1610);
 }
 
 static void
@@ -400,6 +498,10 @@ main (int argc, char **argv)
   g_test_add_func ("/scroll-view-motion/m4-inward-fast-does-not-cross", test_m4_inward_fast_does_not_cross);
   g_test_add_func ("/scroll-view-motion/m4-animations-off-jumps", test_m4_animations_off_jumps);
   g_test_add_func ("/scroll-view-motion/m3-fling", test_m3_fling_runs_and_stops);
+  g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-list-view", test_m3_fling_full_distance_list_view);
+  g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-list-box", test_m3_fling_full_distance_list_box);
+  g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-clamped", test_m3_fling_full_distance_clamped);
+  g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-varying", test_m3_fling_full_distance_varying);
   g_test_add_func ("/scroll-view-motion/m5-bounce-peak", test_m5_bounce_peak);
   g_test_add_func ("/scroll-view-motion/m5-animations-off", test_m5_animations_off);
   g_test_add_func ("/scroll-view-motion/foreign-write-stops-fling", test_foreign_write_stops_fling);
