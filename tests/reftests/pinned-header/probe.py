@@ -16,6 +16,8 @@ from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gsk, Gtk
 
 Adw.init()
 SIZES = [2, 12, 1, 3, 400, 6, 9, 1, 30]
+CLASSES = sys.argv[2].split(',') if len(sys.argv) > 2 else ['rich-list']
+STARTS = [sum(SIZES[:i]) for i in range(len(SIZES))]
 
 
 class Pin(Gtk.Widget, Gtk.Scrollable):
@@ -24,32 +26,27 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
 
-    def __init__(self, model, row_factory, classes):
+    def __init__(self, lv):
         super().__init__()
         self.live = {}
-        hf = Gtk.SignalListItemFactory()
-        hf.connect('setup', lambda f, o: o.set_child(Gtk.Label(xalign=0)))
-        hf.connect('bind', self.bind)
+        self.lv = lv
+        hf = lv.get_header_factory()
+        hf.connect_after('bind', lambda f, o: self.live.__setitem__(o.get_child(), o))
         hf.connect('unbind', lambda f, o: self.live.pop(o.get_child(), None))
-        self.lv = Gtk.ListView(model=model, factory=row_factory, header_factory=hf, css_classes=classes)
-        self.lv.set_parent(self)
+        lv.set_parent(self)
         for p in ('hadjustment', 'vadjustment', 'hscroll-policy', 'vscroll-policy'):
-            self.bind_property(p, self.lv, p, GObject.BindingFlags.BIDIRECTIONAL)
-        self.label = Gtk.Label(xalign=0, hexpand=True)
-        head = Gtk.Box(css_name='header')
-        head.append(self.label)
-        self.holder = Gtk.Box(css_name='listview', css_classes=['view'] + classes)
-        self.holder.append(head)
+            self.bind_property(p, lv, p, GObject.BindingFlags.BIDIRECTIONAL)
+        # the pinned copy: a stock list view over a slice of the same model, with the same factory
+        self.slice = Gtk.SliceListModel(model=lv.get_model(), offset=0, size=0)
+        self.holder = Gtk.ListView(model=Gtk.NoSelection(model=self.slice), header_factory=hf,
+                                   css_classes=lv.get_css_classes(), can_focus=False)
         self.holder.set_parent(self)
-        self.holder.set_can_focus(False)
         self.res = self.painted = None
-        self.strip = 0
+        self.shown = None
+        self.strip = self.height = 0
         self.allocs = 0
+        self.kids = self.bad = self.changes = self.tmax = self.fixes = 0
         self.connect('notify::vadjustment', self.adj)
-
-    def bind(self, f, o):
-        o.get_child().set_label('Section %d' % o.get_start())
-        self.live[o.get_child()] = o
 
     def adj(self, *a):
         if self.vadjustment:
@@ -67,35 +64,66 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
             c = c.get_prev_sibling()
         if not c:
             return None
+        h = self.live[c.get_first_child()]
         if c.get_child_visible() and c.compute_bounds(self)[1].origin.y >= 0:
-            return (self.live[c.get_first_child()].get_start(), None)
+            return (h.get_start(), h.get_end(), None)
         n = c.get_next_sibling()
         while n and n.get_first_child() not in self.live:
             n = n.get_next_sibling()
         y = 0
         if n and n.get_child_visible():
             y = min(0, round(n.compute_bounds(self)[1].origin.y) - height)
-        return (self.live[c.get_first_child()].get_start(), y)
+        return (h.get_start(), h.get_end(), y)
+
+    def copy_label(self):
+        hw = self.holder.get_first_child()
+        return hw.get_first_child().get_label() if hw and hw.get_first_child() else None
 
     def do_measure(self, o, f):
         return self.lv.measure(o, f)
 
     def do_size_allocate(self, w, h, b):
         self.allocs += 1
+        t0 = GLib.get_monotonic_time()
         self.lv.allocate(w, h, b, None)
-        hh = self.holder.measure(Gtk.Orientation.VERTICAL, w)[1]
-        self.res = self.resolve(hh)
-        pinned = self.res is not None and self.res[1] is not None
+        self.res = self.resolve(self.height)
+        pinned = self.res is not None and self.res[2] is not None
+        if pinned and self.shown != self.res[:2]:
+            self.shown = self.res[:2]
+            self.slice.set_offset(self.res[0])
+            self.slice.set_size(self.res[1] - self.res[0])
+            # the copy anchors on a row, which would scroll its header out: hold it at its start
+            self.holder.get_vadjustment().set_value(0)
+            self.changes += 1
         self.holder.set_child_visible(pinned)
         self.strip = 0
         if pinned:
-            self.label.set_label('Section %d' % self.res[0])
-            self.holder.allocate(w, hh, -1, Gsk.Transform().translate(Graphene.Point().init(0, self.res[1])))
-            self.strip = hh + self.res[1]
+            hw = self.holder.get_first_child()
+            self.height = hw.measure(Gtk.Orientation.VERTICAL, w)[1]
+            self.res = self.resolve(self.height)
+            self.holder.allocate(w, self.height, -1,
+                                 Gsk.Transform().translate(Graphene.Point().init(0, self.res[2])))
+            va = self.holder.get_vadjustment()
+            if va.get_value() != 0:
+                self.fixes += 1
+                va.set_value(0)
+                self.holder.allocate(w, self.height, -1,
+                                     Gsk.Transform().translate(Graphene.Point().init(0, self.res[2])))
+            self.strip = self.height + self.res[2]
+            ok, b = hw.compute_bounds(self)
+            if hw.get_css_name() != 'header' or not hw.get_child_visible() or round(b.origin.y) != self.res[2]:
+                self.bad += 1
+            n = 0
+            k = self.holder.get_first_child()
+            while k:
+                n += 1
+                k = k.get_next_sibling()
+            self.kids = max(self.kids, n)
+        self.tmax = max(self.tmax, GLib.get_monotonic_time() - t0)
 
     def do_get_border(self):
         b = Gtk.Border()
-        b.top = self.strip
+        b.top = self.height
         return True, b
 
     def do_snapshot(self, snap):
@@ -105,7 +133,7 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
         snap.pop()
         if self.strip > 0:
             self.snapshot_child(self.holder, snap)
-        self.painted = (self.res, self.label.get_label())
+        self.painted = (self.res, self.copy_label())
 
 
 store = Gio.ListStore(item_type=Gtk.StringList)
@@ -115,7 +143,11 @@ model = Gtk.NoSelection(model=Gtk.FlattenListModel(model=store))
 rf = Gtk.SignalListItemFactory()
 rf.connect('setup', lambda f, o: o.set_child(Gtk.Label(xalign=0)))
 rf.connect('bind', lambda f, o: o.get_child().set_label(o.get_item().get_string()))
-pin = Pin(model, rf, ['rich-list'])
+seen = []
+hf = Gtk.SignalListItemFactory()
+hf.connect('setup', lambda f, o: o.set_child(Gtk.Label(xalign=0)))
+hf.connect('bind', lambda f, o: (o.get_child().set_label('Section %d' % o.get_item().get_string().split()[0].__hash__() if False else 'Section ' + o.get_item().get_string().split()[0]), seen.append((o.get_item().get_string(), o.get_start(), o.get_end(), o.get_n_items()))))
+pin = Pin(Gtk.ListView(model=model, factory=rf, header_factory=hf, css_classes=CLASSES))
 sw = Gtk.ScrolledWindow(child=pin, hscrollbar_policy=Gtk.PolicyType.NEVER, css_classes=['undershoot-top'])
 win = Gtk.Window(child=sw, default_width=360, default_height=294, decorated=False)
 win.present()
@@ -127,8 +159,7 @@ state = dict(i=0, armed=False)
 
 
 def truth():
-    hh = pin.holder.measure(Gtk.Orientation.VERTICAL, pin.get_width())[1]
-    return pin.resolve(hh)
+    return pin.resolve(pin.height)
 
 
 def tick(widget, clock):
@@ -148,7 +179,7 @@ def after_paint(clock):
     stat['frames'] += 1
     if pin.painted is None or pin.painted[0] != t:
         stat['late'] += 1
-    elif t and t[1] is not None and pin.painted[1] != 'Section %d' % t[0]:
+    elif t and t[2] is not None and pin.painted[1] != 'Section S%d' % STARTS.index(t[0]):
         stat['wrong_label'] += 1
 
 
@@ -161,7 +192,20 @@ def finish():
         p = p.get_parent()
     print(stat, 'allocs', pin.allocs, 'value', adj.get_value(), 'resolved', pin.res, 'strip', pin.strip)
     print('pick(180,10):', ' < '.join(chain))
-    print('child of scrolled window:', type(sw.get_child()).__name__, 'holder h', pin.holder.get_height())
+    print('child of scrolled window:', type(sw.get_child()).__name__, 'copy height', pin.height,
+          'most children of the copy', pin.kids, 'copy label', pin.copy_label())
+    print('copy header off its place in', pin.bad, 'allocations; section changes', pin.changes,
+          '; slowest allocation', pin.tmax, 'us; second allocations of the copy', pin.fixes)
+    print('header binds (item, start, end, n-items), last 4:', seen[-4:])
+    n = 0
+    k = pin.holder.get_first_child()
+    while k:
+        n += 1
+        if n < 4:
+            ok, b = k.compute_bounds(pin)
+            print('  copy child', type(k).__name__, k.get_child_visible(), round(b.origin.y), round(b.size.height))
+        k = k.get_next_sibling()
+    print('children of the copy now', n, 'copy allocation', pin.holder.get_width(), pin.holder.get_height())
     if len(sys.argv) > 1:
         snap = Gtk.Snapshot()
         Gtk.WidgetPaintable.new(win).snapshot(snap, 360, 294)
