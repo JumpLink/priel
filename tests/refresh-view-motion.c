@@ -106,20 +106,29 @@ scroll_down (Fixture *f)
 
 /* ---- the travel curve ---- */
 
+/* docs/design/end-of-content.md, "One curve at every end": 0.55 x D / (D + 0.55 x) of finger travel x,
+ * D the view's height, read from the widget. */
+static double
+band_of (double x,
+         double d)
+{
+  return 0.55 * x * d / (d + 0.55 * x);
+}
+
 static void
 test_vectors (void)
 {
   Fixture f;
-  struct
-  {
-    double pull;
-    int    gap;
-  } v[] = { { 0, 0 }, { 24, 24 }, { 48, 48 }, { 71, 71 }, { 72, 72 }, { 73, 73 }, { 96, 79 }, { 120, 80 }, { 200, 81 } };
+  double  pulls[] = { 0, 24, 48, 72, 143, 144, 145, 200, 400 };
+  double  d;
 
   fixture_init (&f);
-  for (guint i = 0; i < G_N_ELEMENTS (v); i++)
-    g_assert_cmpint ((int) round (priel_refresh_view_travel (f.view, v[i].pull)), ==, v[i].gap);
-  g_assert_cmpfloat (priel_refresh_view_travel (f.view, 100000), <, 82);
+  d = gtk_widget_get_height (GTK_WIDGET (f.view));
+  for (guint i = 0; i < G_N_ELEMENTS (pulls); i++)
+    g_assert_cmpfloat_with_epsilon (priel_refresh_view_travel (f.view, pulls[i]), band_of (pulls[i], d), 1e-9);
+  g_assert_cmpfloat (priel_refresh_view_travel (f.view, 100000), <, d);
+  /* The arm distance uncovers the whole 48 px icon and more (end-of-content.md, "Arming"). */
+  g_assert_cmpfloat (priel_refresh_view_travel (f.view, 144), >, 48);
   fixture_done (&f);
 }
 
@@ -132,15 +141,15 @@ test_m1_m2_m3_m4_pull_follows (void)
 
   fixture_init (&f);
   priel_refresh_view_hold_pull (f.view, 36);
-  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, 36);
-  g_assert_cmpfloat_with_epsilon (priel_refresh_view_get_cue_opacity (f.view), 0.5, 0.01);
+  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, (int) round (priel_refresh_view_travel (f.view, 36)));
+  g_assert_cmpfloat_with_epsilon (priel_refresh_view_get_cue_opacity (f.view), 0.25, 0.01);
   g_assert_false (priel_refresh_view_get_armed (f.view));
 
-  priel_refresh_view_hold_pull (f.view, 72);
+  priel_refresh_view_hold_pull (f.view, 144);
   g_assert_true (priel_refresh_view_get_armed (f.view));
   g_assert_cmpuint (priel_refresh_view_get_haptic_count (f.view, EBB_HAPTIC_ARMED), ==, 1);
 
-  priel_refresh_view_hold_pull (f.view, 71);
+  priel_refresh_view_hold_pull (f.view, 143);
   g_assert_false (priel_refresh_view_get_armed (f.view));
   priel_refresh_view_cancel_pull (f.view);
   fixture_done (&f);
@@ -152,7 +161,7 @@ test_m5_release_below_arm (void)
   Fixture f;
 
   fixture_init (&f);
-  priel_refresh_view_hold_pull (f.view, 60);
+  priel_refresh_view_hold_pull (f.view, 143);
   priel_refresh_view_release_pull (f.view, 0);
   settle (&f);
   g_assert_cmpuint (f.requests, ==, 0);
@@ -167,7 +176,7 @@ test_m6_release_at_arm (void)
   Fixture f;
 
   fixture_init (&f);
-  priel_refresh_view_hold_pull (f.view, 72);
+  priel_refresh_view_hold_pull (f.view, 144);
   priel_refresh_view_release_pull (f.view, 0);
   g_assert_true (priel_refresh_view_get_refreshing (f.view));
   g_assert_cmpuint (f.requests, ==, 1);
@@ -189,7 +198,7 @@ test_m7_close (void)
   Fixture f;
 
   fixture_init (&f);
-  priel_refresh_view_hold_pull (f.view, 80);
+  priel_refresh_view_hold_pull (f.view, 150);
   priel_refresh_view_release_pull (f.view, 0);
   settle (&f);
   priel_refresh_view_set_refreshing (f.view, FALSE);
@@ -205,7 +214,7 @@ test_m8_off_while_opening (void)
   Fixture f;
 
   fixture_init (&f);
-  priel_refresh_view_hold_pull (f.view, 80);
+  priel_refresh_view_hold_pull (f.view, 150);
   priel_refresh_view_release_pull (f.view, 0);
   priel_refresh_view_set_refreshing (f.view, FALSE);
   g_assert_true (priel_refresh_view_get_animating (f.view));
@@ -397,14 +406,15 @@ test_handoff_continuity (void)
 {
   Fixture f;
   Frames  fr = { 0 };
-  double  x0 = 40, v = 800, w = sqrt (1000.0), best = 1e9;
+  double  x0, v = 800, w = sqrt (1000.0), best = 1e9;
   gint64  release;
   guint   id;
 
   fixture_init (&f);
+  x0 = priel_refresh_view_travel (f.view, 40);
   g_object_set_data (G_OBJECT (f.view), "fixture", &f);
   id = gtk_widget_add_tick_callback (GTK_WIDGET (f.view), on_tick, &fr, NULL);
-  priel_refresh_view_hold_pull (f.view, x0);
+  priel_refresh_view_hold_pull (f.view, 40);
   spin (100);
   fr.n = 0;
   release = gdk_frame_clock_get_frame_time (gtk_widget_get_frame_clock (GTK_WIDGET (f.view)));

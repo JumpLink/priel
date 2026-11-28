@@ -93,12 +93,12 @@ settle (Fixture *f)
 }
 
 static void
-test_pull_72_refreshes_once (void)
+test_pull_144_refreshes_once (void)
 {
   Fixture f;
 
   fixture_init (&f);
-  inject ("pull-72px");
+  inject ("pull-144px");
   settle (&f);
   g_assert_cmpuint (f.requests, ==, 1);
   g_assert_true (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.view)));
@@ -112,12 +112,12 @@ test_pull_72_refreshes_once (void)
 }
 
 static void
-test_pull_71_does_not (void)
+test_pull_143_does_not (void)
 {
   Fixture f;
 
   fixture_init (&f);
-  inject ("pull-71px");
+  inject ("pull-143px");
   settle (&f);
   g_assert_cmpuint (f.requests, ==, 0);
   g_assert_false (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.view)));
@@ -146,7 +146,7 @@ test_scrolled_list_is_not_pulled (void)
   fixture_init (&f);
   gtk_adjustment_set_value (f.vadj, 300);
   spin (200);
-  inject ("pull-72px");
+  inject ("pull-144px");
   settle (&f);
   /* Not at the top: the touch is the list's. The finger moved the list, no pull claimed it. */
   g_assert_cmpuint (f.requests, ==, 0);
@@ -188,7 +188,7 @@ test_disabled_view_ignores_the_pull (void)
 
   fixture_init (&f);
   priel_refresh_view_set_enabled (PRIEL_REFRESH_VIEW (f.view), FALSE);
-  inject ("pull-72px");
+  inject ("pull-144px");
   settle (&f);
   g_assert_cmpuint (f.requests, ==, 0);
   g_assert_false (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.view)));
@@ -202,8 +202,8 @@ main (int   argc,
   g_test_init (&argc, &argv, NULL);
   priel_test_tolerate_headless_frame_timings ();
   adw_init ();
-  g_test_add_func ("/refresh-view/pull-72-refreshes-once", test_pull_72_refreshes_once);
-  g_test_add_func ("/refresh-view/pull-71-does-not", test_pull_71_does_not);
+  g_test_add_func ("/refresh-view/pull-144-refreshes-once", test_pull_144_refreshes_once);
+  g_test_add_func ("/refresh-view/pull-143-does-not", test_pull_143_does_not);
   g_test_add_func ("/refresh-view/release-early-does-not", test_release_early_does_not);
   g_test_add_func ("/refresh-view/scrolled-list-is-not-pulled", test_scrolled_list_is_not_pulled);
   g_test_add_func ("/refresh-view/drag-up-scrolls", test_drag_up_scrolls);

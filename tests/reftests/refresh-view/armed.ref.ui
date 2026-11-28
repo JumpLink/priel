@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- armed: pull 96 px, gap 79 px (72 + 10 x 24 / 34), the cue at full opacity -->
+<!-- armed: pull 200 px, gap 80 px (the band at D 294), the cue at full opacity -->
 <interface>
   <object class="GtkBox" id="root">
     <property name="orientation">vertical</property>
@@ -9,7 +9,7 @@
     <child>
       <object class="GtkOverlay">
         <property name="overflow">hidden</property>
-        <property name="child"><object class="AdwBin"><property name="height-request">79</property></object></property>
+        <property name="child"><object class="AdwBin"><property name="height-request">80</property></object></property>
         <child type="overlay">
           <object class="AdwBin">
             <property name="halign">center</property>

@@ -4,7 +4,7 @@
  */
 
 /* The demo in preset 0, fed by touch injected through the private compositor (bench/inject): a
- * tap on a row pushes its message page, a horizontal flick, a pull past 72 px and a long press push
+ * tap on a row pushes its message page, a horizontal flick, a pull past 144 px and a long press push
  * nothing (docs/design/demo.md, "Who takes which touch"). */
 
 #include <adwaita.h>

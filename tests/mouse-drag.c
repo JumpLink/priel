@@ -279,7 +279,7 @@ main (int   argc,
   g_test_add_data_func ("/mouse-drag/swipe-bin/touch-off", GINT_TO_POINTER (FALSE), test_swipe_touch);
   g_test_add_data_func ("/mouse-drag/swipe-bin/touch-on", GINT_TO_POINTER (TRUE), test_swipe_touch);
   g_test_add_data_func ("/mouse-drag/refresh-view/off-moves-nothing", GINT_TO_POINTER (FALSE), test_pull_mouse);
-  g_test_add_data_func ("/mouse-drag/refresh-view/on-pulls-past-72", GINT_TO_POINTER (TRUE), test_pull_mouse);
+  g_test_add_data_func ("/mouse-drag/refresh-view/on-pulls-past-144", GINT_TO_POINTER (TRUE), test_pull_mouse);
   g_test_add_data_func ("/mouse-drag/refresh-view/touch-off", GINT_TO_POINTER (FALSE), test_pull_touch);
   g_test_add_data_func ("/mouse-drag/refresh-view/touch-on", GINT_TO_POINTER (TRUE), test_pull_touch);
   return g_test_run ();

@@ -34,6 +34,8 @@ priel_adwaita_preset (bool       vertical,
     .arm_px = 72,
     .arm_fraction = 0.35,
     .overshoot_multiplier = 0.1,
+    .rubber_band_c = 0.55,
+    .band_arm_px = 144,
     .flick_velocity = { [EBB_DEVICE_TOUCHSCREEN] = 300, [EBB_DEVICE_TOUCHPAD] = 600 },
     .flick_reverses = true,
     .velocity_from_release = true,
@@ -51,7 +53,6 @@ void
 priel_adwaita_scroll_preset (EbbScrollPreset *preset)
 {
   *preset = (EbbScrollPreset){
-    .rubber_band_c = 0.55,
     .fling_friction = 0.015,
     .fling_ppi = 160,
     .fling_min_velocity = 50,

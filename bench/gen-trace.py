@@ -116,8 +116,8 @@ def main():
               f'velocity boundary: {v} px/s at release', body, displacement=px, velocity=v)
 
     # Pull to refresh (P21): one pixel per 8 ms sample, so the 16 px claim lands on a sample and the
-    # finger travels 16 px more than the pull. Releases one pixel short of and at the arm distance.
-    for px in (71, 72):
+    # finger travels 16 px more than the pull. Releases one pixel short of and at the arm distance (144 px of finger, docs/design/end-of-content.md).
+    for px in (143, 144):
         body, _ = segment(0, (180, 200), (180, 200 + 16 + px), (16 + px) * 8)
         # The lift carries no position (GTK takes the last motion), so the finger rests one sample
         # at the end and the lift follows it.

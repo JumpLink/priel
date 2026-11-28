@@ -151,7 +151,7 @@ self_test (gpointer d G_GNUC_UNUSED)
     { "wheel down is the list's", 0, { "--scroll", "180", "300", "down", "3", NULL }, 0 },
     { "wheel up to the top and stop", 400, { "--scroll", "180", "300", "up", "8", NULL }, 0 },
     { "two-finger up, 10 events, at the top", 0, { "--smooth", "180", "300", "up", "10", NULL }, 1 },
-    { "two-finger up, 2 events, short of 72", 0, { "--smooth", "180", "300", "up", "2", NULL }, 0 },
+    { "two-finger up, 2 events, short of 144", 0, { "--smooth", "180", "300", "up", "2", NULL }, 0 },
     { "two-finger up that began scrolled", 120, { "--smooth", "180", "300", "up", "40", NULL }, 0 },
   };
 

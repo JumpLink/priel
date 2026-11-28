@@ -160,7 +160,7 @@ test_smooth_at_top_arms (void)
   done (&f);
 }
 
-/* Two events of 8 px are 40 px of pull, short of 72: it returns. */
+/* Two events of 8 px are 40 px of pull, short of 144: it returns. */
 static void
 test_smooth_short_returns (void)
 {

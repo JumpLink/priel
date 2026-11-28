@@ -29,6 +29,11 @@ typedef struct
   /* Resistance beyond a range: the rubber band's d is this × the range (libadwaita: 0.1). */
   double overshoot_multiplier;
 
+  /* One end of content (docs/design/end-of-content.md): the band's coefficient, read by every widget
+   * that gives way at an end, and the finger travel that arms a pull through that band, px. */
+  double rubber_band_c;
+  double band_arm_px;
+
   /* Speed at or above which the direction of the velocity decides, px/s, per device class. */
   double flick_velocity[EBB_N_DEVICES];
 
@@ -56,7 +61,6 @@ typedef struct
  * delay. No values here either; the Adwaita preset lives in src/. */
 typedef struct
 {
-  double               rubber_band_c;
   double               fling_friction;
   double               fling_ppi;
   double               fling_min_velocity;

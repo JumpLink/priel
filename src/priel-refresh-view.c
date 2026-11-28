@@ -141,33 +141,47 @@ static gboolean pointer_device (GtkGesture *gesture);
 
 /* ---- geometry ---- */
 
+/* The band of docs/design/end-of-content.md: one curve at every end, against the view's height. */
+static double
+band_extent (PrielRefreshView *self)
+{
+  return gtk_widget_get_height (GTK_WIDGET (self));
+}
+
 static double
 slope (PrielRefreshView *self,
        double            pull)
 {
-  double arm = self->preset.arm_px;
-  double e = MAX (0, pull - arm);
+  double c = self->preset.rubber_band_c;
+  double d = band_extent (self);
 
-  if (e <= 0)
+  if (d <= 0)
     return 1;
+  return c * d * d / ((d + c * pull) * (d + c * pull));
+}
 
-  /* d/de of arm × ebb_rubber_band (e / arm, overshoot × arm). */
-  {
-    double d = self->preset.overshoot_multiplier * arm;
-    double x = 1 + e / arm * d;
+/* The finger travel whose gap is `gap`: what a touch that catches a settle continues from. */
+static double
+travel_inverse (PrielRefreshView *self,
+                double            gap)
+{
+  double c = self->preset.rubber_band_c;
+  double d = band_extent (self);
 
-    return 1 / (x * x);
-  }
+  if (d <= 0 || gap <= 0 || gap >= d)
+    return 0;
+  return gap * d / (c * (d - gap));
 }
 
 double
 priel_refresh_view_travel (PrielRefreshView *self,
                            double            pull)
 {
-  double arm = self->preset.arm_px;
-  double e = MAX (0, pull - arm);
+  double d = band_extent (self);
 
-  return MIN (pull, arm) + arm * ebb_rubber_band (e / arm, self->preset.overshoot_multiplier * arm);
+  if (d <= 0 || pull <= 0)
+    return 0;
+  return ebb_rubber_band (self->preset.rubber_band_c * pull, 1 / d);
 }
 
 static double
@@ -414,9 +428,9 @@ update_pull (PrielRefreshView *self,
 {
   self->pull = MAX (0, pull);
   set_gap (self, priel_refresh_view_travel (self, self->pull));
-  gtk_widget_set_opacity (self->cue, MIN (1, self->pull / self->preset.arm_px));
+  gtk_widget_set_opacity (self->cue, MIN (1, self->pull / self->preset.band_arm_px));
 
-  set_armed (self, self->pull >= self->preset.arm_px);
+  set_armed (self, self->pull >= self->preset.band_arm_px);
   if (self->armed && !self->armed_fired) {
     self->armed_fired = TRUE;
     fire_haptic (self, EBB_HAPTIC_ARMED);
@@ -460,7 +474,7 @@ static void
 end_pull (PrielRefreshView *self,
           double            velocity)
 {
-  gboolean fire = self->pull >= self->preset.arm_px;
+  gboolean fire = self->pull >= self->preset.band_arm_px;
   double  *handed = g_new (double, 1);
 
   /* What the measurement reads back (demo/priel-probe.c): the velocity this release hands to the
@@ -640,13 +654,8 @@ drag_update_cb (GtkGestureDrag   *gesture,
     }
 
     /* A second touch during a settle continues from the pull whose travel is the current gap. */
-    if (self->gap > 0) {
-      double arm = self->preset.arm_px;
-      double over = self->gap - arm;
-      double cap = self->preset.overshoot_multiplier * arm;
-
-      initial = over <= 0 ? self->gap : arm + cap * over / (cap - over);
-    }
+    if (self->gap > 0)
+      initial = travel_inverse (self, self->gap);
 
     gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
     self->quiet = pointer_device (GTK_GESTURE (gesture));
@@ -876,8 +885,18 @@ size_allocate (GtkWidget   *widget,
                int baseline G_GNUC_UNUSED)
 {
   PrielRefreshView *self = PRIEL_REFRESH_VIEW (widget);
-  int               gap = gap_px (self);
+  int               gap;
   int               nat_w, nat_h;
+
+  /* D is read each frame (docs/design/end-of-content.md): a held pull follows the view's height. */
+  if (self->pulling) {
+    int before = gap_px (self);
+
+    self->gap = priel_refresh_view_travel (self, self->pull);
+    if (gap_px (self) != before)
+      update_indicator (self);
+  }
+  gap = gap_px (self);
 
   gtk_widget_measure (self->indicator, GTK_ORIENTATION_HORIZONTAL, -1, NULL, &nat_w, NULL, NULL);
   gtk_widget_measure (self->indicator, GTK_ORIENTATION_VERTICAL, nat_w, NULL, &nat_h, NULL, NULL);

@@ -177,7 +177,7 @@ test_pull_at_top_arms_the_refresh (void)
   Fixture f;
 
   fixture_init (&f, TRUE);
-  inject ("pull-72px");
+  inject ("pull-144px");
   for (int i = 0; i < 300 && priel_refresh_view_get_animating (PRIEL_REFRESH_VIEW (f.refresh)); i++)
     spin (10);
   g_assert_cmpuint (f.requests, ==, 1);
@@ -192,11 +192,26 @@ test_pull_with_refresh_off_stretches_the_band (void)
 
   fixture_init (&f, TRUE);
   priel_refresh_view_set_enabled (PRIEL_REFRESH_VIEW (f.refresh), FALSE);
-  inject ("pull-72px");
+  inject ("pull-144px");
   settle (&f);
   g_assert_cmpuint (f.requests, ==, 0);
   g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, 0);
   g_assert_cmpfloat (displacement (&f), ==, 0);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
+/* end-of-content.md E8: a fling that reaches the top of a refreshable list bounces and arms nothing. */
+static void
+test_fling_bounce_at_top_never_arms (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, 4000);
+  spin (600);
+  g_assert_cmpuint (f.requests, ==, 0);
+  g_assert_false (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.refresh)));
+  g_assert_cmpint (priel_refresh_view_get_gap (PRIEL_REFRESH_VIEW (f.refresh)), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
@@ -212,6 +227,7 @@ main (int   argc,
   g_test_add_func ("/scroll-view/wind-up-adds", test_wind_up_adds);
   g_test_add_func ("/scroll-view/sideways-is-not-the-views", test_sideways_is_not_the_views);
   g_test_add_func ("/scroll-view/pull-at-top-arms-the-refresh", test_pull_at_top_arms_the_refresh);
+  g_test_add_func ("/scroll-view/fling-bounce-at-top-never-arms", test_fling_bounce_at_top_never_arms);
   g_test_add_func ("/scroll-view/pull-with-refresh-off-stretches-the-band", test_pull_with_refresh_off_stretches_the_band);
   return g_test_run ();
 }

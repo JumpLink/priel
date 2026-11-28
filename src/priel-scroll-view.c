@@ -106,6 +106,7 @@ struct _PrielScrollView
   GtkGesture         *long_press;
   GtkEventController *scroll;
   EbbScrollPreset     preset;
+  EbbPreset           band;
   Axis                axes[2];
   DragState           drag_state;
   double              threshold;
@@ -184,7 +185,7 @@ band (PrielScrollView *self,
 
   if (d <= 0 || x <= 0)
     return 0;
-  return ebb_rubber_band (self->preset.rubber_band_c * x, 1 / d);
+  return ebb_rubber_band (self->band.rubber_band_c * x, 1 / d);
 }
 
 /* The overdrag that has the displacement d. */
@@ -194,7 +195,7 @@ band_inverse (PrielScrollView *self,
               double           d)
 {
   double extent_px = extent (self, a);
-  double c = self->preset.rubber_band_c;
+  double c = self->band.rubber_band_c;
 
   if (extent_px <= 0 || d <= 0 || d >= extent_px)
     return 0;
@@ -207,7 +208,7 @@ band_slope (PrielScrollView *self,
             double           x)
 {
   double d = extent (self, a);
-  double c = self->preset.rubber_band_c;
+  double c = self->band.rubber_band_c;
 
   if (d <= 0)
     return 0;
@@ -1059,6 +1060,7 @@ static void
 priel_scroll_view_init (PrielScrollView *self)
 {
   priel_adwaita_scroll_preset (&self->preset);
+  priel_adwaita_preset (TRUE, &self->band);
   g_weak_ref_init (&self->press_widget, NULL);
 
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);

@@ -146,7 +146,7 @@ test_pull_announces (void)
   Fixture f;
 
   fixture_init (&f);
-  priel_refresh_view_hold_pull (f.view, 72);
+  priel_refresh_view_hold_pull (f.view, 144);
   g_assert_cmpuint (announced.count, ==, 0);
   priel_refresh_view_release_pull (f.view, 0);
   g_assert_true (busy (&f));
@@ -259,7 +259,7 @@ test_large_text_changes_nothing (void)
   g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", 2 * 96 * 1024, NULL);
   spin (200);
   priel_refresh_view_hold_pull (f.view, 48);
-  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, 48);
+  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, (int) round (priel_refresh_view_travel (f.view, 48)));
   priel_refresh_view_cancel_pull (f.view);
   settle (&f);
   priel_refresh_view_set_refreshing (f.view, TRUE);

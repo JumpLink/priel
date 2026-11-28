@@ -8,7 +8,7 @@
     <child>
       <object class="GtkOverlay">
         <property name="overflow">hidden</property>
-        <property name="child"><object class="AdwBin"><property name="height-request">24</property></object></property>
+        <property name="child"><object class="AdwBin"><property name="height-request">13</property></object></property>
         <child type="overlay">
           <object class="AdwBin">
             <property name="halign">center</property>
@@ -16,7 +16,7 @@
             <property name="margin-top">12</property>
             <property name="width-request">24</property>
             <property name="height-request">24</property>
-            <property name="opacity">0.3333</property>
+            <property name="opacity">0.16666667</property>
             <property name="child"><object class="GtkImage"><property name="icon-name">view-refresh-symbolic</property><property name="accessible-role">presentation</property><style><class name="pull-cue"/></style></object></property>
           </object>
         </child>

@@ -37,7 +37,7 @@ prepare (GtkBuilder *builder,
   } else if (g_str_equal (state, "pulling")) {
     priel_refresh_view_hold_pull (view, 48);
   } else if (g_str_equal (state, "armed")) {
-    priel_refresh_view_hold_pull (view, 96);
+    priel_refresh_view_hold_pull (view, 200);
   } else if (!g_str_equal (state, "rest")) {
     g_error ("no such state: %s", state);
   }
