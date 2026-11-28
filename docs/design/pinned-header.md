@@ -245,3 +245,332 @@ the strip is above 0, and it cannot be targeted. The stock node is 40 px high
 mixin's `$border_color` (`_drawing.scss:67-69`, `_colors.scss:263`). The wrapper sets
 `GTK_OVERFLOW_HIDDEN` on itself (`gtkwidget.h:531`), so that a copy on its way out paints nothing
 above the list. The provider is bound to the settings as the others are, see `refresh-view.md`.
+
+## The focused row
+
+A list view scrolls a row that takes the focus to its own upper edge, and with a header held
+there that is under the header. The wrapper moves it out.
+
+| Decision | Value | Reason |
+|---|---|---|
+| Trigger | `notify::focus-widget` of the wrapper's root, when the root is a `GtkWindow` (`gtkwindow.c:1110`) and the new focus is the list or inside it (`gtk_widget_is_ancestor`, `gtkwidget.h:610`). The handler sets a flag and queues an allocation. The wrapper connects in `root` and disconnects in `unroot` | The focus is the only thing that says a row was aimed at. A row that the finger scrolls under the header stays there, as a row that the finger scrolls out of the view stays out |
+| The rule | in `size_allocate`, after step 7, with the flag set: clear it. `r` is the ancestor of `gtk_root_get_focus` (`gtkroot.h:43`) whose parent is the list (`gtk_widget_get_parent`, `gtkwidget.h:460`). If the strip is above 0, `r` is child-visible and `top (r) < H`, lower the vertical adjustment's value by `H − top (r)`, allocate the list again and run steps 2 to 7 again. Once per allocation | Same frame, no animation: the stock scroll to a focused row is a jump too |
+| `H`, not the strip | the distance is taken from the whole header | During a handover the strip is short and grows back as the list moves. *Measured:* with the strip, 3 of 82 focus moves left the row under the header. With `H`, 0 |
+| Measured | 82 focus moves by `gtk_list_view_scroll_to` with `GTK_LIST_SCROLL_FOCUS` (`gtklistview.h:93`), rows 60 down to 10 and 10 up to 39. Without the rule the focused row was under the copy in 47 frames. With it in 0, and the list was moved 46 times | |
+| A tap on a row that is half under the header | focuses it, and the list moves by the covered part | Stock does the same to a row that is half out of the view |
+
+## Motion
+
+The block has no animation. No row below runs on a clock, has a duration, a spring or an easing,
+and none has a frame callback. Every position is read from the list's layout in the allocation of
+the frame that shows it, so whatever moves the list moves the header: a finger, the kinetic scroll,
+the scroll view's fling, a wheel, a key, the scrollbar or the app. "Reduced" is
+`gtk-interface-reduced-motion`. "Off" is `gtk-enable-animations` FALSE. Neither can change a row,
+because there is nothing to shorten or to skip: both columns say "same" and mean it. `top (x)` is
+the upper edge of a child of the list against the wrapper, `H` the copy's height, 42 px in the
+references.
+
+| # | Trigger | Changes | From, to | Driver | Clamp | Reduced | Off |
+|---|---|---|---|---|---|---|---|
+| H1 | the list is at rest | nothing. No allocation is queued and nothing is drawn anew | | none | | same | same |
+| H2 | scrolling down into a section: `top` of its header goes from 0 to −1 | the copy appears at `y = 0`, the strip goes to `H`, the cue appears under it. The list's own header is 1 px out and no longer drawn | strip 0 to `H`, in one frame | the list's position. No animation | `y` in −`H` to 0 | same | same |
+| H3 | scrolling on inside the section | nothing of the block's. The rows pass under the strip | `y = 0` | none | | same | same |
+| H4 | scrolling up out of a section: `top` of its header comes back to 0 | the copy and the cue disappear, the strip goes to 0. The list's own header is drawn in the same place | strip `H` to 0, in one frame | the list's position. No animation | | same | same |
+| H5 | the handover, forwards: `top` of the next header goes from `H − 1` to 0 | the copy's offset and the strip, 1 px for each px of the list | `y` −1 to −`H`, strip `H − 1` to 0 | the list's position, 1:1. No animation | `y = MIN (0, top (n) − H)` | same | same |
+| H6 | the handover, backwards: `top` of a header goes from 0 to `H − 1` | the copy of the section before it comes down | `y` −`H` to −1, strip 0 to `H − 1` | as H5 | as H5 | same | same |
+| H7 | a fling that crosses three sections, or a jump by the scrollbar, a key or `gtk_list_view_scroll_to` | each frame shows the header of the section at the top edge of that frame, at that frame's offset. A handover that falls between two frames is not shown, and nothing is interpolated | | the list's position. No animation | as H5 | same | same |
+| H8 | the refresh view's gap opens or closes | nothing of the block's. The refresh view allocates the wrapper lower | | the refresh view, `refresh-view.md` | | its rows | its rows |
+| H9 | the scroll view displaces the pane | nothing of the block's. The pane is drawn translated, and the wrapper is in it | | the scroll view, `scroll-view.md` | | its rows | its rows |
+| H10 | the focus moves to a row under the header | the vertical adjustment, by `H − top (r)` | in one frame | the rule of "The focused row". No animation | | same | same |
+| H11 | `H` changes: the text size, the width, or a section whose header is taller | the strip and the place of the cue | old `H` to new, in one frame | the allocation. No animation | nothing is pinned above half the wrapper's height | same | same |
+| H12 | the model changes | the pinned section is found anew. The slice follows when `start` or `end` changed | in one frame | the allocation. No animation | | same | same |
+
+### Reasons, by row
+
+- **H2, H4.** The copy appears where the list's own header is, to the pixel, with the same box
+  and the same classes, so the change from one to the other cannot be seen. Only the cue appears,
+  and it appears when the first pixel of a row has gone under the header, which is what it says.
+  A fade of the cue would be the block's only clock, and it would lag a finger.
+- **H5, H6.** See "The handover". The numbers for `H` of 42: the push starts with the next header
+  at 41 px and ends with it at 0.
+- **H7.** *Measured:* twelve frames of 937 px each across sections of 2, 12, 1 and 3 rows, and
+  jumps of 20 000 px. The painted header was the one of the frame's layout in all of them. A
+  header that showed every section it flew past would have to flash three titles in a frame.
+- **H8, H9.** [touch-arbitration.md](touch-arbitration.md), point 4 and decision 4. Their motion
+  is M1 to M17 of `refresh-view.md` and the rows of `scroll-view.md`, and their reduced motion is
+  decided there.
+- **H10.** The stock list jumps to a focused row. A second, animated movement after that jump
+  would move the row twice.
+- **H11.** *Measured:* 42 px at 100 % and 60 px at 200 %.
+
+## Variants
+
+| Variant | What changes | Reason |
+|---|---|---|
+| Dark | nothing of the block's. The copy has the list's colours, and the cue is `--shade-color` | |
+| High contrast | the cue's line is the border colour, `currentColor` at `--border-opacity`, as the stock undershoot's (`_drawing.scss:67-69`). The header itself gets nothing: stock adds nothing to `listview > header` under `prefers-contrast: more` | the edge under the header must not rest on a 7 % shade |
+| RTL | nothing of the block's. The header is built by the app's factory under the list's classes and mirrors as the list's own does. The cue is symmetric | |
+| Large text, 200 % | `H` is the header's natural height, *measured* 60 px for a one-line header. The strip is never more than `H`, and never more than half the wrapper's height: above that nothing is pinned. Of 294 px, 60 px are 20 % | the header grows with the text, and the list keeps at least half of the view at any size |
+| Narrow | a header whose label wraps is measured for the wrapper's width, and `H` follows | |
+| Reduced motion, animations off | nothing | see "Motion" |
+
+The gate renders `handover` in light, dark, `hc` and `hc-dark` with `dev/variants.sh all`. RTL
+and large text are set in-process by P56's tests (`dev/variants.sh:9`).
+
+## Accessibility
+
+| Decision | Value | Reason |
+|---|---|---|
+| Role of the wrapper | `GTK_ACCESSIBLE_ROLE_GENERIC` | it is a container with no meaning of its own, as the scroll view is (`src/priel-scroll-view.c:1345`) |
+| The copy | hidden from assistive technology entirely: `gtk_accessible_update_state (copy, GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1)` (`gtkaccessible.h:217`), once, when it is built. An accessible in that state is not presented, and its children are reached only through it (`gtkaccessible.c:1413-1443`, `a11y/gtkatspicontext.c:683`, `:732`, `:2129`) | the header is in the list already. A second list with a second row header of the same name would be read twice |
+| The list's own header | carries the semantics, untouched: role `GTK_ACCESSIBLE_ROLE_ROW_HEADER` (`gtklistheaderwidget.c:243`), in its place among the rows. It exists as a widget for as long as rows of its section are on screen, pinned or not | stock, and the reading order meets it before its rows |
+| The cue | `GTK_ACCESSIBLE_ROLE_PRESENTATION` | decoration |
+| When the pinned section changes | nothing is announced, by nobody | A screen reader moves by focus and by its own cursor and meets the list's header on the way. The pinned copy is for an eye that has lost the header. An announcement at every section a fling crosses would talk over the rows |
+| Focus | `gtk_widget_set_can_focus (copy, FALSE)` (`gtkwidget.h:377`): neither the copy nor anything in it takes the focus or is a tab stop. The Tab order is the list's, as without the wrapper | the header's control is in the list's own header for the keyboard. Finding 6 |
+| The focused row | is never left under the header by a move of the focus, see "The focused row" | a focus that cannot be seen is a defect |
+| By keyboard | nothing new. The block has no key, no action and no gesture | |
+| Touch target | none of the block's. A control in the header is the app's, and so is its size | |
+| Reduced motion, animations off, high contrast, RTL, large text | see "Motion" and "Variants" | |
+
+**Strings.** The library adds none. The header's text is the app's, built by the app's factory,
+and nothing is announced. The catalogue of the gettext domain `priel` does not change, so there
+is no table of msgids here.
+
+P56's a11y tests assert: that the copy is not presented while a header is pinned, and that the
+accessible tree of the wrapper's list is the same with and without the wrapper. That the list's
+own header has its role in `rest`, `pinned` and `handover`. That `priel_announce ()` is not called
+by a scroll across three sections, with `priel_announce_set_hook`
+(`src/priel-announce-private.h:25`). That Tab from before the list to after it visits the same
+widgets with and without the wrapper. And the rule of "The focused row" for an arrow key upwards
+in `pinned`.
+
+## Where it may appear
+
+- **For** a long list in groups whose group matters while reading: contacts by letter, a call
+  log or messages by day, files by date, a timetable by line.
+- **Not for** a list of three sections of two rows, or any list whose sections are mostly shorter
+  than half a view. The header would change with every flick and hold nothing.
+- **Not on a boxed page.** See "Boxed lists".
+- **Only a vertical `GtkListView`.** A grid has no header factory, and a `GtkColumnView` already
+  holds its column titles in the place a pinned header would take. Both are later specs.
+- **The header factory is a `GtkSignalListItemFactory`.** Finding 4.
+- **A header is short:** a line of text, at most with a control beside it. No text entry, because
+  the copy takes no focus. A header above half the view is not pinned.
+- **A header that shows `start` or `end`** of its `GtkListHeader` shows other numbers in the copy.
+  `item` and `n-items` are right. Finding 2.
+- **Inside the scrolled window:** the wrapper is the child of a `PrielScrollView` or of a
+  `GtkScrolledWindow`, and the list is the child of the wrapper. A refresh view goes around all of
+  it. One wrapper per list.
+- **The app's `undershoot-top`** on the scrolled window stays the app's. It then draws its line at
+  the upper edge of the pinned header as well, as it does over the list's own.
+
+The API cannot enforce the first three. The header documentation says them in these words.
+
+## API
+
+One public class. It is final and buildable, and no version macro is added before decision 0001.
+GTK's types are named in the header.
+
+`PrielPinnedHeader`, a `GtkWidget` that implements `GtkScrollable` and `GtkBuildable`, CSS name
+`pinned-header`. An app says what a section is the way GTK asks for it and in no other: the
+list's model is a `GtkSectionModel`, and the list has a header factory. The block takes neither.
+It has no factory, no model, no title and no switch of its own.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| property **child** | `GtkListView`, nullable | none | the list whose section headers are pinned. The wrapper is its parent. It notifies |
+| property **hadjustment**, **vadjustment**, **hscroll-policy**, **vscroll-policy** | `GtkScrollable`'s | | overridden, and bound to the child's in both directions with `G_BINDING_SYNC_CREATE`, as `adw-clamp-scrollable.c:441-453` does |
+
+```c
+#define PRIEL_TYPE_PINNED_HEADER (priel_pinned_header_get_type ())
+
+PRIEL_API
+G_DECLARE_FINAL_TYPE (PrielPinnedHeader, priel_pinned_header, PRIEL, PINNED_HEADER, GtkWidget)
+
+PRIEL_API GtkWidget   *priel_pinned_header_new       (void);
+PRIEL_API GtkListView *priel_pinned_header_get_child (PrielPinnedHeader *self);
+PRIEL_API void         priel_pinned_header_set_child (PrielPinnedHeader *self, GtkListView *child);
+```
+
+In a `.ui` file a `<child>` is the list, as for the scroll view (`src/priel-scroll-view.c:1349`):
+
+```xml
+<object class="PrielScrollView">
+  <property name="child">
+    <object class="PrielPinnedHeader">
+      <property name="child">
+        <object class="GtkListView" id="list">
+          <style><class name="rich-list"/></style>
+        </object>
+      </property>
+    </object>
+  </property>
+</object>
+```
+
+The model, the row factory and the header factory are set on `list` in C, where a signal factory
+gets its handlers.
+
+| Behaviour | Value |
+|---|---|
+| Measuring | the wrapper's request, request mode and expand flags are the list's |
+| Border | `get_border` is not implemented, see "It is not a new surface" |
+| What it sets on the list | nothing. No class, no property, no controller. It reads the list's classes, model, header factory and orientation, and it sets the header factory to `NULL` and back once, see "Where the position comes from" |
+| Without a child | it measures 0 and draws nothing |
+| The copy | built with the wrapper and kept for its life. Its slice has size 0 while nothing was ever pinned |
+| The cue | an `AdwBin` built with `css-name` `undershoot` (`gtkwidget.c:1648`), the class `top`, the role above, `can-target` and `can-focus` FALSE |
+| Overflow | `GTK_OVERFLOW_HIDDEN` on the wrapper |
+| Signals, actions | none |
+
+`src/priel-pinned-header-private.h`, the test seam. The scroll position is driven through the
+public vertical adjustment.
+
+```c
+/* FALSE when nothing is pinned. start and end are the pinned section's, in items of the list's
+ * model. offset is the copy's y, from -height to 0. height is H. */
+gboolean priel_pinned_header_get_pinned (PrielPinnedHeader *self,
+                                         guint             *start,
+                                         guint             *end,
+                                         int               *offset,
+                                         int               *height);
+```
+
+## Retirement
+
+G12 asks GTK for this block: a `GtkListView` that holds the header of the section at its upper
+edge.
+
+**What Priel deletes.** `src/priel-pinned-header.{c,h}`, `src/priel-pinned-header-private.h`,
+`src/stylesheet/pinned-header.css` and its line in `src/priel.gresource.xml`, the three test
+files, `tests/reftests/pinned-header/`, `demo/prototypes/pinned-header-demo.c` and this spec. No
+string goes, because there is none. Nothing in `behaviour/` goes. The preset is not touched.
+
+**What an app changes.** It takes the `PrielPinnedHeader` out from between its scrolled window
+and its list, which is three lines of a `.ui` file or one call, and sets the property stock gives
+the list. Nothing else.
+
+**What survives untouched.** The model, the sections, the row factory, the header factory and
+every handler in a header. They were GTK's types on GTK's list all along, and the wrapper never
+held any of them. The migration is "drop the wrapper". If stock runs a `GtkBuilderListItemFactory`
+for its pinned header, an app may go back to one, and need not.
+
+**Alias or deprecation cycle.** A type alias cannot carry an app across, because stock will have
+a property on the list and no widget around it. A deprecation cycle does it, for one release:
+
+1. Built against a GTK that pins by itself, `PrielPinnedHeader` keeps its type and its property,
+   sets stock's property on its child, builds no copy and no cue and pins nothing itself. It is
+   then a `GtkScrollable` that passes everything through. Type and functions are marked
+   deprecated.
+2. One release later the type is removed.
+
+**If stock changes underneath before that.** The block leans on finding 3. A GTK that no longer
+keeps the header widget of the section at the upper edge makes step 3 find no header, and nothing
+is pinned: the list is then a stock list. P56's test with a section of 400 rows fails in that
+case, which is how it is noticed.
+
+## Follow-ups for other phases
+
+These are outside this file and are in the P55 report:
+
+- **P56, the files.** `src/stylesheet/pinned-header.css` as in "CSS nodes and stylesheet", listed
+  in `src/priel.gresource.xml`. The cue's 4 px are in the CSS file, so no `px` reaches C. The
+  wrapper's `snapshot` pushes a clip and snapshots three children and draws nothing itself, which
+  is what P56's rule about `snapshot` asks for.
+- **P56, the references.** The eight states without `boxed-` get a `<state>.ui` with the widget.
+  The four `boxed-` states have a reference and no widget, and P56's visual gate leaves them out.
+- **P56, the bench.** Finding 1. If `bench/analyse.py` fails on the frames in which the section
+  changes, that is a stop and report with the numbers. The one known lever is a slice of one row
+  in place of the whole section, which makes `n-items` 1 in the copy's header, and it is Pascal's
+  to pull, see decision 4.
+- **P56, the touch.** V47, V48 and V49 of [touch-arbitration.md](touch-arbitration.md) are
+  P56's. V49 picks the copy's header, as *measured* here.
+- **P56, the demo.** A header factory of the demo's that is a `GtkSignalListItemFactory`, with a
+  section of at least 400 rows among the 1,000, and sections of one row.
+- **The plan, the evidence.** `docs/plan/v2/README.md:50` and the brief name browser and settings
+  as apps that wrote the header by hand. The header is in `contacts/src/ct-list.c:229` and in
+  `dialer/src/contacts-page.c:308-323`. A search of `browser/` and `settings/` found none.
+- **The plan, the wording.** The brief's goal is "a boxed-list section header". The block is a
+  section header of a `GtkListView`, which has no boxed form. See "Boxed lists".
+- **The probe.** `tests/reftests/pinned-header/probe.py` is the prototype of the mechanism and
+  P56's source for the order of the calls. It goes when the widget's own tests cover it.
+
+## Findings
+
+1. **A change of the pinned section costs a rebuild of the copy.** The slice changes, and the
+   copy's list view drops its children and builds the new section's header and up to 200 empty
+   rows (`gtklistview.c:37`). *Measured* in the probe, in Python, under a headless compositor:
+   the slowest allocation of a run was between 6 and 41 ms over ten runs, nearly all of it in the
+   copy, in the 12 to 20 frames of 160 in which the section changed. With a slice of one row one
+   run gave 19 ms against 33 ms. A frame at 60 Hz is 16.7 ms. The frames in between cost a walk
+   over the list's children and nothing else. P56's bench on the 6T's trace is the judge
+   ("Follow-ups").
+2. **In the copy's header `start` is 0.** The copy's model is a slice, so its `GtkListHeader`
+   counts from the section's first row: `start` 0 and `end` the section's length, where the
+   list's own says 2 and 14. `item` and `n-items` are the list's. *Measured.* No public call sets
+   them.
+3. **The block leans on how the list is built, not on a promise.** That the header widget of the
+   section at the upper edge exists while its rows are on screen is in
+   `gtklistitemmanager.c:1314-1339` and in no header or documentation. It held in every frame
+   measured, 12 000 px into a section of 400 rows too. If it stops holding the block pins nothing
+   ("Retirement").
+4. **The header factory must be a `GtkSignalListItemFactory`.** `bind` is the only public way to
+   learn which child of the list is a header and which section it stands for. A
+   `GtkBuilderListItemFactory` has no signal, so an app that writes its header in a `.ui`
+   template moves it to C to use the block.
+5. **The wrapper moves the list after a move of the focus.** It lowers the adjustment by up to
+   `H` in the allocation that follows, which adds to a stock rule: the list has already scrolled
+   the focused row to its own edge ("The focused row"). It reads `GtkWindow:focus-widget`, so in
+   a root that is no `GtkWindow` the rule is off.
+6. **A control in a pinned header is the pointer's and the finger's only.** The copy takes no
+   focus. The keyboard reaches the same control in the list's own header, which is scrolled out
+   while its copy is pinned. That is where stock leaves it without the block as well.
+7. **The brief's first option contradicts P50.** "An overlay above the scrolled window" is the
+   sibling that finding 6 of [touch-arbitration.md](touch-arbitration.md) rules out. This file
+   follows P50.
+8. **A boxed list cannot have the block.** `.boxed-list` is a rule for `GtkListBox`, and header
+   factories are `GtkListView`'s. The four `boxed-` references fix the look and nothing builds it.
+9. **Two of the three apps named as evidence have no such header.** See "Follow-ups".
+10. **The gate renders the references at 320 × 120.** This file's numbers are for 360 × 294. At
+    the gate's size the references load and show the upper 120 px.
+11. **The cue is drawn by the wrapper and not by the scrolled window.** The stock node cannot be
+    moved under the header without `get_border`, and a border that changes while the list
+    scrolls leaves the scrollbar where the last allocation of the scrolled window put it
+    (`gtkscrolledwindow.c:3238`). So the wrapper repeats three stock declarations on a node of
+    its own.
+
+## Decisions for sign-off
+
+1. **A wrapper around the app's `GtkListView`,** child of the scrolled window, with a second
+   stock list view over a slice of the same model as the pinned copy. Public API only. Findings
+   1 to 4 are the price.
+2. **The handover is a push, 1:1.** It starts with the next header `H − 1` px below the top edge
+   and is complete with it at 0. No crossfade, no swap, no clock.
+3. **No surface, and the stock undershoot as the cue.** The rows are clipped at the header's
+   lower edge, not covered, and a 1 px line with a 4 px gradient of `--shade-color` marks the cut
+   while a header is pinned. Recommended. The alternative is no cue, which is closest to "nothing
+   new is drawn" and leaves glyphs cut at an edge nobody can see on a plain view.
+4. **The copy's slice is the whole section.** Its header then has the list's `item` and
+   `n-items`, at the cost of finding 1. Recommended. The alternative is a slice of one row:
+   cheaper, and a header that shows a count shows 1.
+5. **A `GtkSignalListItemFactory` for the header is required.** There is no alternative from
+   public API. Finding 4.
+6. **A header above half the view is not pinned.** The block's own number. The alternative is to
+   pin at any height, which at large text can leave a list of two rows.
+7. **A row that takes the focus is moved out from under the header.** Recommended. The
+   alternative leaves stock alone, and an arrow key upwards then puts the focus where it cannot be
+   seen.
+8. **The copy is hidden from assistive technology, nothing is announced and the library gets no
+   string.** Recommended. An announcement would need a name for a section, which is a property
+   that retirement would have to take away from every app.
+9. **The API is one property,** `child`, typed `GtkListView`. No switch, no title, no property
+   that says which section is pinned.
+10. **Boxed lists get a look and no widget.** The references `boxed-first`, `boxed-middle`,
+    `boxed-last` and `boxed-separate` are signed for their look. Finding 8.
+11. **Only a vertical `GtkListView`.** Grid and column view are later specs.
+12. **Retirement is "drop the wrapper",** with one release in which the wrapper passes through to
+    stock. The app's model and factories are never touched.
+
+The device review of P66 checks decision 3 by eye on the 6T, in light and in dark on a sidebar,
+and finding 1 by feel on a fling through the contacts list.
+
+Signed off: 
