@@ -144,7 +144,7 @@ mechanism: the capture phase gives the order of step 3a and 3b, the bubble phase
 |---|---|---|
 | `stack` | at touch-down | the pick stack, innermost first |
 | `moving` | at touch-down | a scroll view in `stack` has a fling, a bounce or a spring back running (`anything_moving`, `src/priel-scroll-view.c:531`) |
-| `can` | at touch-down, per gesture, then fixed | scroll view: the axes that have range. Refresh view: eligible, as `refresh-view.md` § "The gesture" lists it (`src/priel-refresh-view.c:588-597`). Row: the sides whose action is enabled, after the 0001 clause (`prepare_directions`, `src/priel-swipe-bin.c:855`). Pager: the directions that have a page. Back swipe: the page can pop. Sidebar gesture: collapsed, enabled, and the touch started inside its swipe area. Long-press family: it has a second action, a menu, or a list that can enter selection mode |
+| `can` | at touch-down, per gesture, then fixed | scroll view: the axes that have range. Refresh view: eligible, as `refresh-view.md` § "The gesture" lists it (`src/priel-refresh-view.c:599-610`). Row: the sides whose action is enabled, after the 0001 clause (`prepare_directions`, `src/priel-swipe-bin.c:855`). Pager: the directions that have a page. Back swipe: the page can pop. Sidebar gesture: collapsed, enabled, and the touch started inside its swipe area. Long-press family: it has a second action, a menu, or a list that can enter selection mode |
 | `dx`, `dy` | at every motion | the displacement from the touch-down point, never from the previous event |
 | `t` | on a timer | the time since touch-down |
 | `T_drag`, `T_swipe`, `T_long` | at touch-down | the drag threshold, the tracker threshold and the long-press time of "Terms" |
@@ -323,7 +323,7 @@ list never arms, however long it goes on at the top. Neither does the kinetic ta
 fingers have left the touchpad.
 
 **Reason.** It is the touch's own test. The refresh view asks `at_top` once, at `drag-begin`
-(`src/priel-refresh-view.c:588-597`), and a touch that scrolled the list to its top never arms.
+(`src/priel-refresh-view.c:599-610`), and a touch that scrolled the list to its top never arms.
 "Scrolls up to the top and stops" began on a scrolled list, so it is out, and arming takes two
 motions: arrive, then pull. That is deliberate enough without a longer distance. The pause is not
 a new value. It is the one libadwaita's carousel uses to end a wheel gesture

@@ -6,13 +6,13 @@ foreach name : [ 'spring', 'velocity', 'rubber-band', 'decision', 'overscroll' ]
     name + '.c',
     dependencies: [ ebb_dep, gtk_dep ],
   )
-  test('ebb ' + name, exe, suite: 'core')
+  test('ebb ' + name, exe, suite: [ 'core', 'behaviour' ])
 endforeach
 
 foreach name : [ 'fling', 'fling-accumulate' ]
   test('ebb ' + name.replace('-', ' '),
     executable('test-ebb-' + name, name + '.c', dependencies: [ ebb_dep, gtk_dep ]),
-    suite: 'core',
+    suite: [ 'core', 'behaviour' ],
   )
 endforeach
 
@@ -21,9 +21,9 @@ conformance = executable('test-ebb-spring-conformance',
   'spring-conformance.c',
   dependencies: [ ebb_dep, gtk_dep, adw_dep ],
 )
-test('ebb spring conformance', conformance, suite: 'display')
+test('ebb spring conformance', conformance, suite: [ 'display', 'behaviour' ])
 
-# EbbTextGuard's seam on a real label (P62); `behaviour` is the suite the brief's gate names.
+# EbbTextGuard's seam on a real label (P62).
 test('ebb text guard',
   executable('test-ebb-text-guard', 'text-guard.c', dependencies: [ ebb_dep, gtk_dep ]),
   suite: [ 'display', 'behaviour' ],
@@ -43,7 +43,7 @@ test('ebb tracker',
     include_directories: haptics_inc,
     c_args: [ '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"' ],
   ),
-  suite: 'core',
+  suite: [ 'core', 'behaviour' ],
 )
 haptics_fire = executable('haptics-fire',
   'haptics-fire.c',
@@ -60,12 +60,12 @@ if haptics_enabled
       include_directories: haptics_inc,
       c_args: [ '-DHAPTICS_DOC="' + meson.project_source_root() / 'docs' / 'haptics.md' + '"' ],
     ),
-    suite: 'core',
+    suite: [ 'core', 'behaviour' ],
   )
 endif
 
 # EbbLongPress through its seam. The real gesture runs in demo/prototypes/long-press-demo.
 test('ebb long press',
   executable('test-ebb-long-press', 'long-press.c', dependencies: [ ebb_dep, gtk_dep ]),
-  suite: 'core',
+  suite: [ 'core', 'behaviour' ],
 )

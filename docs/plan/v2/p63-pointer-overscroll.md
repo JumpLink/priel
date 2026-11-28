@@ -1,6 +1,6 @@
 # P63 — `EbbOverscroll` and the refresh view's pointer path
 
-Status: done
+Status: done 2026-11-28
 Executor: `paid-sonnet` · Needs: P50, P21 · Unblocks: P65
 
 **Goal.** A pull to refresh that a wheel, a touchpad and a docked phone can reach. VibeOS Browser
@@ -71,9 +71,9 @@ touch path can see is a stop-and-report.
 ```bash
 ./dev/gates.sh core display a11y visual
 ./dev/variants.sh all -- ./dev/gates.sh a11y visual
-meson test -C build --suite behaviour
+./dev/headless-run -- meson test -C build --suite behaviour   # every test of behaviour/
 ./dev/headless-run --size 360x740 -- build/demo/prototypes/priel-overscroll-demo --self-test
-./dev/headless-run --size 360x740 -- build/tests/demo-mouse-scroll
+./dev/headless-run -- meson test -C build 'mouse drag'   # P22's drag, the demo's mouse scroll left with P33
 git diff --stat src/priel-refresh-view.c       # the touch path is untouched: review it line by line
 ! grep -rn 'Ebb' src/priel-refresh-view.h
 ./dev/check-symbols.sh && ./dev/girs-check.sh

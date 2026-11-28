@@ -58,7 +58,7 @@ Nothing in `src/`. Internal `ebb_` helper, no public API, no `Ebb*` in a public 
 
 ```bash
 ./dev/gates.sh core
-meson test -C build --suite behaviour
+./dev/headless-run -- meson test -C build --suite behaviour   # every test of behaviour/
 ./dev/headless-run --size 360x740 -- build/demo/prototypes/priel-text-guard-demo --self-test
 d=$(mktemp -d) && meson install -C build --destdir "$d" --quiet && ! grep -rn 'Ebb' "$d" --include='*.h'   # installed headers only
 ./dev/check-symbols.sh
