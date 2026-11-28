@@ -169,26 +169,45 @@ test_fling_coasts_after_the_lift (void)
   fixture_init (&f, FALSE);
   inject ("fling");
   settle (&f);
-  /* 200 px dragged (184 after the slop), then AOSP's 471.7 px at 1667 px/s. */
-  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 600);
+  /* 200 px dragged (184 after the slop), then AOSP's 471.7 px at 1667 px/s. The bound is well under
+   * that sum: the velocity the trace hands over depends on how the frames fall across its move
+   * events, and the OnePlus 6T lands anywhere in 582..622 px where the workstation reaches 656. A
+   * cut coast is ~200 px, so this still catches the one thing the test is for (P72). */
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 500);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
-/* The same flick on the stack an application really has. The engine drives the adjustment and reads
- * it back to notice a scroll from outside; a GtkListView's per-allocation anchor arithmetic lands up
- * to ~2 px off every frame, which used to read as that outside scroll and cut the coast after two
- * frames: 78 px of 444 on the device, where libspongy coasted 438
- * (docs/plan/v2/p72-scroll-stutter.md). */
+/* The same flick, once on a child that leaves the adjustment alone and once on the stack an
+ * application really has. The engine drives the adjustment and reads it back to notice a scroll from
+ * outside; a GtkListView's per-allocation anchor arithmetic lands up to ~2 px off every frame, which
+ * used to read as that outside scroll and cut the coast after two frames: 78 px of 444 on the
+ * device, where libspongy coasted 438 (docs/plan/v2/p72-scroll-stutter.md).
+ *
+ * The two are compared against each other, not against a distance: which child is underneath may
+ * not change how far a flick carries. An absolute bound would have to hold the velocity estimate's
+ * jitter too -- the same trace hands the device anything from 582 to 622 px, depending on how the
+ * frames fall across the move events -- and would be either loose enough to pass the bug or tight
+ * enough to fail at random. Before the fix the list view reached 35% of the list box. */
 static void
 test_fling_coasts_on_a_list_view (void)
 {
   Fixture f;
+  double  list_box, list_view;
+
+  fixture_init (&f, FALSE);
+  inject ("fling");
+  settle (&f);
+  list_box = gtk_adjustment_get_value (f.vadj);
+  gtk_window_destroy (GTK_WINDOW (f.window));
 
   fixture_init_child (&f, FALSE, make_clamped_list_view ());
   inject ("fling");
   settle (&f);
-  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 600);
+  list_view = gtk_adjustment_get_value (f.vadj);
+  g_test_message ("list box %.1f px, list view %.1f px (%.0f%%)",
+                  list_box, list_view, 100.0 * list_view / list_box);
+  g_assert_cmpfloat (list_view, >, list_box * 0.8);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }

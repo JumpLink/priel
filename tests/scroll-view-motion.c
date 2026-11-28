@@ -34,6 +34,161 @@ spin (guint ms)
   }
 }
 
+/* A scrollable child that does to the value what a GtkListView does: re-derive it from the anchor
+ * row in every allocation and write the result back. Here the rows are a 4 px grid, so the write
+ * lands up to 2 px off what the view asked for -- bounded, sub-row, and indistinguishable by
+ * distance from a scroll made from outside. A real GtkListView only misses by that much on some
+ * hosts (the OnePlus 6T, not this workstation), which is why the symptom needs a child that always
+ * does it. */
+#define TEST_TYPE_SNAPPING (test_snapping_get_type ())
+#define SNAP_GRID 4.0
+#define SNAP_CONTENT 20000.0
+
+G_DECLARE_FINAL_TYPE (TestSnapping, test_snapping, TEST, SNAPPING, GtkWidget)
+
+struct _TestSnapping
+{
+  GtkWidget parent_instance;
+
+  GtkAdjustment      *hadj;
+  GtkAdjustment      *vadj;
+  GtkScrollablePolicy hpolicy;
+  GtkScrollablePolicy vpolicy;
+};
+
+G_DEFINE_FINAL_TYPE_WITH_CODE (TestSnapping, test_snapping, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_SCROLLABLE, NULL))
+
+enum {
+  SNAP_PROP_0,
+  SNAP_PROP_HADJUSTMENT,
+  SNAP_PROP_VADJUSTMENT,
+  SNAP_PROP_HSCROLL_POLICY,
+  SNAP_PROP_VSCROLL_POLICY,
+};
+
+static void
+test_snapping_size_allocate (GtkWidget   *widget,
+                             int          width,
+                             int          height,
+                             int baseline G_GNUC_UNUSED)
+{
+  TestSnapping *self = TEST_SNAPPING (widget);
+
+  if (self->vadj != NULL) {
+    double snapped = SNAP_GRID * round (gtk_adjustment_get_value (self->vadj) / SNAP_GRID);
+
+    gtk_adjustment_configure (self->vadj, snapped, 0, SNAP_CONTENT, height / 10.0, height * 0.9, height);
+  }
+  if (self->hadj != NULL)
+    gtk_adjustment_configure (self->hadj, 0, 0, width, width / 10.0, width * 0.9, width);
+}
+
+static void
+test_snapping_set_adjustment (TestSnapping   *self,
+                              GtkAdjustment **slot,
+                              GtkAdjustment  *adj)
+{
+  if (*slot == adj)
+    return;
+  if (*slot != NULL)
+    g_signal_handlers_disconnect_by_func (*slot, gtk_widget_queue_allocate, self);
+  g_set_object (slot, adj);
+  /* What makes this a loop rather than a one-off: a list view re-lays itself out on every value it
+   * is given, and that layout is where it writes back. */
+  if (adj != NULL)
+    g_signal_connect_swapped (adj, "value-changed", G_CALLBACK (gtk_widget_queue_allocate), self);
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+static void
+test_snapping_set_property (GObject      *object,
+                            guint         prop_id,
+                            const GValue *value,
+                            GParamSpec   *pspec)
+{
+  TestSnapping *self = TEST_SNAPPING (object);
+
+  switch (prop_id) {
+  case SNAP_PROP_HADJUSTMENT:
+    test_snapping_set_adjustment (self, &self->hadj, g_value_get_object (value));
+    break;
+  case SNAP_PROP_VADJUSTMENT:
+    test_snapping_set_adjustment (self, &self->vadj, g_value_get_object (value));
+    break;
+  case SNAP_PROP_HSCROLL_POLICY:
+    self->hpolicy = g_value_get_enum (value);
+    break;
+  case SNAP_PROP_VSCROLL_POLICY:
+    self->vpolicy = g_value_get_enum (value);
+    break;
+  default:
+    G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+  }
+}
+
+static void
+test_snapping_get_property (GObject    *object,
+                            guint       prop_id,
+                            GValue     *value,
+                            GParamSpec *pspec)
+{
+  TestSnapping *self = TEST_SNAPPING (object);
+
+  switch (prop_id) {
+  case SNAP_PROP_HADJUSTMENT:
+    g_value_set_object (value, self->hadj);
+    break;
+  case SNAP_PROP_VADJUSTMENT:
+    g_value_set_object (value, self->vadj);
+    break;
+  case SNAP_PROP_HSCROLL_POLICY:
+    g_value_set_enum (value, self->hpolicy);
+    break;
+  case SNAP_PROP_VSCROLL_POLICY:
+    g_value_set_enum (value, self->vpolicy);
+    break;
+  default:
+    G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+  }
+}
+
+static void
+test_snapping_dispose (GObject *object)
+{
+  TestSnapping *self = TEST_SNAPPING (object);
+
+  test_snapping_set_adjustment (self, &self->hadj, NULL);
+  test_snapping_set_adjustment (self, &self->vadj, NULL);
+  G_OBJECT_CLASS (test_snapping_parent_class)->dispose (object);
+}
+
+static void
+test_snapping_class_init (TestSnappingClass *klass)
+{
+  GObjectClass *object_class = G_OBJECT_CLASS (klass);
+
+  object_class->dispose = test_snapping_dispose;
+  object_class->set_property = test_snapping_set_property;
+  object_class->get_property = test_snapping_get_property;
+  GTK_WIDGET_CLASS (klass)->size_allocate = test_snapping_size_allocate;
+
+  g_object_class_override_property (object_class, SNAP_PROP_HADJUSTMENT, "hadjustment");
+  g_object_class_override_property (object_class, SNAP_PROP_VADJUSTMENT, "vadjustment");
+  g_object_class_override_property (object_class, SNAP_PROP_HSCROLL_POLICY, "hscroll-policy");
+  g_object_class_override_property (object_class, SNAP_PROP_VSCROLL_POLICY, "vscroll-policy");
+}
+
+static void
+test_snapping_init (TestSnapping *self G_GNUC_UNUSED)
+{
+}
+
+static GtkWidget *
+make_snapping_child (void)
+{
+  return g_object_new (TEST_TYPE_SNAPPING, NULL);
+}
+
 static GtkWidget *
 make_list_box (void)
 {
@@ -334,6 +489,12 @@ test_m3_fling_full_distance_varying (void)
 }
 
 static void
+test_m3_fling_full_distance_snapping (void)
+{
+  coasts_the_full_distance (make_snapping_child (), 1610);
+}
+
+static void
 test_m5_bounce_peak (void)
 {
   Fixture f;
@@ -507,6 +668,7 @@ main (int argc, char **argv)
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-list-box", test_m3_fling_full_distance_list_box);
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-clamped", test_m3_fling_full_distance_clamped);
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-varying", test_m3_fling_full_distance_varying);
+  g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-snapping", test_m3_fling_full_distance_snapping);
   g_test_add_func ("/scroll-view-motion/m5-bounce-peak", test_m5_bounce_peak);
   g_test_add_func ("/scroll-view-motion/m5-animations-off", test_m5_animations_off);
   g_test_add_func ("/scroll-view-motion/foreign-write-stops-fling", test_foreign_write_stops_fling);
