@@ -41,7 +41,7 @@
     <property name="content">
       <object class="AdwNavigationView" id="nav">
         <child>
-          <object class="AdwNavigationPage">
+          <object class="AdwNavigationPage" id="root_page">
             <property name="tag">root</property>
             <property name="title" translatable="yes">Priel Demo</property>
             <property name="child">

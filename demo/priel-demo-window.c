@@ -6,6 +6,7 @@
 #include "priel-demo-window.h"
 
 #include "data/demo-data.h"
+#include "demo-contacts.h"
 #include "demo-message-list.h"
 #include "priel-probe.h"
 #include "priel-demo-states.h"
@@ -28,6 +29,7 @@ struct _PrielDemoWindow
   AdwApplicationWindow parent_instance;
 
   AdwNavigationView   *nav;
+  AdwNavigationPage   *root_page;
   AdwBottomSheet      *sheet;
   AdwToastOverlay     *toast_overlay;
   AdwBin              *body;
@@ -39,6 +41,9 @@ struct _PrielDemoWindow
   GtkWidget           *try_press;
 
   PrielDemoSwitches switches;
+
+  DemoContacts *contacts;
+  gboolean      catalogue;
 
   GListStore *store;
   GtkWidget  *list;
@@ -946,7 +951,7 @@ priel_demo_window_replay (PrielDemoWindow *self,
 typedef struct
 {
   PrielDemoWindow *window;
-  AdwSwitchRow    *swipe, *pull, *context, *long_list, *mouse_drag;
+  AdwSwitchRow    *swipe, *pull, *context, *long_list, *mouse_drag, *catalogue;
   AdwComboRow     *engine;
   gboolean         loading;
 } Preferences;
@@ -967,6 +972,15 @@ preferences_changed_cb (GObject *row      G_GNUC_UNUSED,
   sw.long_list = adw_switch_row_get_active (prefs->long_list);
   sw.mouse_drag = adw_switch_row_get_active (prefs->mouse_drag);
   priel_demo_window_set_switches (prefs->window, &sw);
+}
+
+static void
+catalogue_changed_cb (AdwSwitchRow *row,
+                      GParamSpec *pspec G_GNUC_UNUSED,
+                      Preferences *prefs)
+{
+  if (!prefs->loading)
+    priel_demo_window_set_catalogue (prefs->window, adw_switch_row_get_active (row));
 }
 
 static void
@@ -1004,6 +1018,7 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   GtkWidget           *page = adw_preferences_page_new ();
   AdwPreferencesGroup *priel = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
   AdwPreferencesGroup *conditions = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
+  AdwPreferencesGroup *catalogue = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
   AdwSwitchRow        *reduced;
   GtkReducedMotion     motion;
 
@@ -1029,6 +1044,9 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
                                _ ("Priel"), _ ("Spongy (VibeOS)"), _ ("GTK"), NULL })));
   adw_combo_row_set_selected (prefs->engine, priel_demo_switches_get_engine (&self->switches));
   adw_preferences_group_add (priel, GTK_WIDGET (prefs->engine));
+  prefs->catalogue = add_switch (catalogue, _ ("Show the Block Catalogue"),
+                                 _ ("The first demo: one list of messages with every block switchable"),
+                                 self->catalogue);
   prefs->long_list = add_switch (conditions, _ ("Long List"), _ ("1,000 messages instead of twelve"),
                                  self->switches.long_list);
   prefs->mouse_drag = add_switch (conditions, _ ("Drag with Mouse"),
@@ -1044,10 +1062,12 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   g_signal_connect (prefs->engine, "notify::selected", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->long_list, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->mouse_drag, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->catalogue, "notify::active", G_CALLBACK (catalogue_changed_cb), prefs);
   g_signal_connect (reduced, "notify::active", G_CALLBACK (reduced_motion_cb), NULL);
 
   adw_preferences_page_add (ADW_PREFERENCES_PAGE (page), priel);
   adw_preferences_page_add (ADW_PREFERENCES_PAGE (page), conditions);
+  adw_preferences_page_add (ADW_PREFERENCES_PAGE (page), catalogue);
   adw_preferences_dialog_add (ADW_PREFERENCES_DIALOG (dialog), ADW_PREFERENCES_PAGE (page));
   g_object_set_data_full (G_OBJECT (dialog), "prefs", prefs, g_free);
   adw_dialog_present (dialog, GTK_WIDGET (self));
@@ -1104,6 +1124,9 @@ priel_demo_window_set_switches (PrielDemoWindow         *self,
   }
 
   rebuild (self);
+  if (self->contacts)
+    demo_contacts_set_engine (self->contacts, priel_demo_switches_get_engine (&self->switches),
+                              self->switches.mouse_drag);
 }
 
 /* ---- states ---- */
@@ -1203,6 +1226,7 @@ priel_demo_window_dispose (GObject *object)
   self->undo_toast = NULL;
   g_clear_object (&self->store);
   g_clear_object (&self->empty_page);
+  g_clear_object (&self->contacts);
   g_clear_object (&self->scroller);
   g_clear_pointer (&self->deleted, g_array_unref);
   g_clear_pointer (&self->probe, priel_probe_free);
@@ -1222,6 +1246,7 @@ priel_demo_window_class_init (PrielDemoWindowClass *klass)
   gtk_widget_class_set_template_from_resource (widget_class,
                                                "/eu/jumplink/PrielDemo/priel-demo-window.ui");
   gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, nav);
+  gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, root_page);
   gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, sheet);
   gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, toast_overlay);
   gtk_widget_class_bind_template_child (widget_class, PrielDemoWindow, body);
@@ -1284,6 +1309,54 @@ priel_demo_window_init (PrielDemoWindow *self)
   rebuild (self);
 }
 
+/* The contacts screen is the demo; the catalogue is the first version, all of its switches and
+ * states, kept behind a preference. */
+void
+priel_demo_window_set_catalogue (PrielDemoWindow *self,
+                                 gboolean         catalogue)
+{
+  AdwNavigationPage *page;
+
+  if (self->catalogue == catalogue && (self->contacts || catalogue))
+    return;
+  self->catalogue = catalogue;
+
+  if (!catalogue && !self->contacts) {
+    self->contacts = g_object_ref_sink (demo_contacts_new ());
+    demo_contacts_set_engine (self->contacts, priel_demo_switches_get_engine (&self->switches),
+                              self->switches.mouse_drag);
+  }
+  page = catalogue ? self->root_page : ADW_NAVIGATION_PAGE (self->contacts);
+  adw_navigation_view_replace (self->nav, &page, 1);
+}
+
+gboolean
+priel_demo_window_get_catalogue (PrielDemoWindow *self)
+{
+  return self->catalogue;
+}
+
+PrielDemoWindow *
+priel_demo_window_new_contacts (AdwApplication *app,
+                                const char     *state)
+{
+  PrielDemoWindow  *self = g_object_new (PRIEL_TYPE_DEMO_WINDOW, "application", app, NULL);
+  PrielDemoSwitches sw;
+
+  if (priel_demo_preset (0, &sw))
+    priel_demo_window_set_switches (self, &sw);
+  priel_demo_window_set_catalogue (self, FALSE);
+  demo_contacts_apply_state (self->contacts, state);
+
+  return self;
+}
+
+GtkWidget *
+priel_demo_window_get_contacts (PrielDemoWindow *self)
+{
+  return GTK_WIDGET (self->contacts);
+}
+
 PrielDemoWindow *
 priel_demo_window_new (AdwApplication *app,
                        int             scene,
@@ -1292,6 +1365,7 @@ priel_demo_window_new (AdwApplication *app,
   PrielDemoWindow  *self = g_object_new (PRIEL_TYPE_DEMO_WINDOW, "application", app, NULL);
   PrielDemoSwitches sw;
 
+  self->catalogue = TRUE;
   if (priel_demo_preset (scene, &sw))
     priel_demo_window_set_switches (self, &sw);
   apply_state (self, state);

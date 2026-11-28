@@ -55,6 +55,18 @@ PrielDemoWindow *priel_demo_window_new (AdwApplication *app,
                                         int             scene,
                                         const char     *state);
 
+/* The demo opens on the contacts screen (docs/plan/v2/p71-contacts-screen.md). STATE is one of
+ * demo_contacts_state_known (). */
+PrielDemoWindow *priel_demo_window_new_contacts (AdwApplication *app,
+                                                 const char     *state);
+
+/* TRUE: the catalogue of presets 0 to 6; FALSE: the contacts screen. */
+void     priel_demo_window_set_catalogue (PrielDemoWindow *self,
+                                          gboolean         catalogue);
+gboolean priel_demo_window_get_catalogue (PrielDemoWindow *self);
+/* The DemoContacts page, or NULL while the catalogue has been the only screen. */
+GtkWidget *priel_demo_window_get_contacts (PrielDemoWindow *self);
+
 void  priel_demo_window_get_switches (PrielDemoWindow   *self,
                                       PrielDemoSwitches *switches);
 guint priel_demo_window_get_n_messages (PrielDemoWindow *self);

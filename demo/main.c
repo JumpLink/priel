@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <priel.h>
 
+#include "demo-contacts.h"
 #include "priel-probe.h"
 #include "priel-scroll-view-private.h"
 #include "spongy-gtk.h"
@@ -31,10 +32,10 @@ typedef struct
   gboolean self_test;
 } Options;
 
-static Options options = { 0, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE };
+static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE };
 
 static const GOptionEntry entries[] = {
-  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with preset <n> (0 to 6)"), "n" },
+  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with catalogue preset <n> (0 to 6) instead of the contacts screen"), "n" },
   { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>"), "name" },
   { "quit-after", 0, 0, G_OPTION_ARG_INT, &options.quit_after, N_ ("Quit after <s> seconds"), "s" },
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
@@ -150,7 +151,9 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
     g_printerr ("priel-demo: unknown engine '%s' (priel, spongy or gtk)\n", options.engine);
     return 1;
   }
-  if (!priel_demo_state_possible (options.scene, options.state)) {
+  if (options.scene < 0 && options.state && !demo_contacts_state_known (options.state))
+    options.scene = 0;
+  if (options.scene >= 0 && !priel_demo_state_possible (options.scene, options.state)) {
     g_printerr ("priel-demo: unknown scene or state\n");
     return 1;
   }
@@ -201,6 +204,231 @@ replay_done_cb (gpointer data)
   *(gboolean *) data = TRUE;
 }
 
+static GtkWidget *
+find_type (GtkWidget *widget,
+           GType      type)
+{
+  if (G_TYPE_CHECK_INSTANCE_TYPE (widget, type) && gtk_widget_get_mapped (widget))
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_type (child, type);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
+/* Plays a touch written as a bench/inject trace through the demo's private compositor. */
+static gboolean
+play (GString *trace)
+{
+  g_autofree char *path = g_build_filename (g_get_tmp_dir (), "priel-demo-self-test.trace", NULL);
+  g_autoptr (GError) error = NULL;
+  gboolean done = FALSE;
+
+  if (!g_file_set_contents (path, trace->str, -1, &error) || !priel_probe_replay (path, replay_done_cb, &done, &error)) {
+    g_printerr ("priel-demo: %s\n", error->message);
+    return FALSE;
+  }
+  for (int i = 0; i < 2000 && !done; i++)
+    spin (10);
+
+  return done;
+}
+
+static GString *
+trace_new (void)
+{
+  return g_string_new ("# surface 360x740\n");
+}
+
+/* A straight touch from A to B in MS milliseconds, then HOLD ms still. */
+static void
+trace_line (GString *trace,
+            double   x0,
+            double   y0,
+            double   x1,
+            double   y1,
+            int      ms,
+            int      hold)
+{
+  int steps = MAX (ms / 16, 2);
+
+  for (int i = 0; i <= steps; i++)
+    g_string_append_printf (trace, "%d %d %d\n", i * ms / steps, (int) (x0 + (x1 - x0) * i / steps),
+                            (int) (y0 + (y1 - y0) * i / steps));
+  for (int t = 50; t <= hold; t += 50)
+    g_string_append_printf (trace, "%d %d %d\n", ms + t, (int) x1, (int) y1);
+}
+
+static gboolean
+row_point (GtkWidget *window,
+           GtkWidget *list,
+           double    *x,
+           double    *y)
+{
+  GtkWidget      *row = find_type (list, PRIEL_TYPE_SWIPE_BIN);
+  graphene_rect_t bounds;
+
+  if (!row || !gtk_widget_compute_bounds (row, window, &bounds))
+    return FALSE;
+  *x = bounds.origin.x + bounds.size.width / 2;
+  *y = bounds.origin.y + bounds.size.height / 2;
+
+  return TRUE;
+}
+
+static void
+show_page (DemoContactsParts *parts,
+           const char        *name)
+{
+  adw_view_stack_set_visible_child_name (parts->stack, name);
+  spin (500);
+}
+
+/* One case per block, on the contacts screen, under an injected finger. */
+static void
+run_contacts_cases (PrielDemoWindow *window,
+                    PrielDemoEngine  engine,
+                    const char      *name)
+{
+  g_autofree char   *scroll_trace = g_build_filename (TRACE_DIR, "vertical-scroll.trace", NULL);
+  GtkWidget         *contacts = priel_demo_window_get_contacts (window);
+  AdwNavigationView *nav;
+  DemoContactsParts  parts;
+  GtkAdjustment     *adjustment;
+  GString           *trace;
+  double             x, y;
+  guint              n, refreshes;
+
+  priel_demo_window_set_catalogue (window, FALSE);
+  spin (500);
+  nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (contacts, ADW_TYPE_NAVIGATION_VIEW));
+  demo_contacts_get_parts (DEMO_CONTACTS (contacts), &parts);
+  adjustment = parts.all_vadjustment;
+  check (scroller_is (parts.all_scroller, engine), "the lists sit in the engine's scroller", name);
+  check (parts.n_contacts == 300 && gtk_adjustment_get_upper (adjustment) > gtk_adjustment_get_page_size (adjustment),
+         "300 contacts, taller than the view", name);
+
+  /* Scroll. */
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (200);
+  trace = g_string_new (NULL);
+  g_string_assign (trace, "");
+  {
+    g_autofree char *contents = NULL;
+
+    g_file_get_contents (scroll_trace, &contents, NULL, NULL);
+    g_string_assign (trace, contents);
+  }
+  check (play (trace), "the injected finger finished", name);
+  g_string_free (trace, TRUE);
+  spin (1500);
+  check (gtk_adjustment_get_value (adjustment) > 100, "scroll: a drag scrolls the list", name);
+
+  /* Fling. */
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (300);
+  trace = trace_new ();
+  trace_line (trace, 180, 600, 180, 400, 120, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (2000);
+  check (gtk_adjustment_get_value (adjustment) > 220, "fling: a flick coasts past the finger", name);
+
+  /* Pull to refresh, at the top. A coasting GtkScrolledWindow needs longer to rest. */
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (2500);
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (300);
+  refreshes = demo_contacts_get_n_refreshes (DEMO_CONTACTS (contacts));
+  trace = trace_new ();
+  trace_line (trace, 180, 200, 180, 520, 1000, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (300);
+  check (demo_contacts_get_n_refreshes (DEMO_CONTACTS (contacts)) > refreshes, "pull: a pull at the top refreshes", name);
+  spin (2000);
+
+  /* Swipe the end action: Delete, with the undo toast. */
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (300);
+  n = g_list_model_get_n_items (parts.all_model);
+  if (row_point (GTK_WIDGET (window), parts.all_list, &x, &y)) {
+    trace = trace_new ();
+    trace_line (trace, 330, y, 20, y, 400, 0);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1200);
+  }
+  check (g_list_model_get_n_items (parts.all_model) == n - 1, "swipe: a row swiped to its end action is deleted", name);
+  gtk_widget_activate_action (contacts, "contacts.undo", NULL);
+  spin (500);
+  check (g_list_model_get_n_items (parts.all_model) == n, "swipe: undo brings it back", name);
+
+  /* Long press: the row's menu (the bin's press wins, P50); its Select item starts selection. */
+  if (row_point (GTK_WIDGET (window), parts.all_list, &x, &y)) {
+    GtkWidget *bin;
+
+    trace = trace_new ();
+    trace_line (trace, x, y, x, y, 32, 1200);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (500);
+    bin = find_type (parts.all_list, PRIEL_TYPE_CONTEXT_BIN);
+    check (bin && find_type (bin, GTK_TYPE_POPOVER), "long press: a press opens the row's menu", name);
+    if (bin) {
+      priel_context_bin_popdown (PRIEL_CONTEXT_BIN (bin));
+      spin (400);
+      gtk_widget_activate_action (bin, "row.select", NULL);
+      spin (400);
+    }
+  }
+  check (priel_selection_gesture_get_active (parts.gesture) && priel_selection_gesture_get_n_selected (parts.gesture) == 1,
+         "long press: Select in the menu enters selection with one row", name);
+  priel_selection_gesture_set_active (parts.gesture, FALSE);
+  spin (500);
+
+  /* Page swipe, on a page whose rows have no action. */
+  show_page (&parts, "favourites");
+  trace = trace_new ();
+  trace_line (trace, 300, 400, 60, 400, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1000);
+  check (g_strcmp0 (adw_view_stack_get_visible_child_name (parts.stack), "recent") == 0,
+         "page swipe: a swipe over Favourites turns to Recent", name);
+  trace = trace_new ();
+  trace_line (trace, 60, 400, 300, 400, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1000);
+  check (g_strcmp0 (adw_view_stack_get_visible_child_name (parts.stack), "favourites") == 0,
+         "page swipe: and back", name);
+  show_page (&parts, "all");
+
+  /* A tap opens the detail page, the back swipe returns. */
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (300);
+  if (row_point (GTK_WIDGET (window), parts.all_list, &x, &y)) {
+    trace = trace_new ();
+    g_string_append_printf (trace, "0 %d %d\n", (int) x, (int) y);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1000);
+  }
+  check (g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "detail") == 0,
+         "tap: a row opens the detail page", name);
+  trace = trace_new ();
+  trace_line (trace, 6, 400, 300, 400, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  check (g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "contacts") == 0,
+         "back swipe: the page pops", name);
+}
+
 /* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
  * options asked for goes first, then the others by the switch the preferences use. */
 static void
@@ -216,6 +444,7 @@ run_self_test (PrielDemoWindow *window)
 
   priel_demo_window_get_switches (window, &sw);
   first = priel_demo_switches_get_engine (&sw);
+  priel_demo_window_set_catalogue (window, TRUE);
   sw.long_list = TRUE;
   priel_demo_window_set_switches (window, &sw);
   spin (300);
@@ -251,6 +480,10 @@ run_self_test (PrielDemoWindow *window)
     spin (1500);
     check (done, "the injected finger finished", name);
     check (gtk_adjustment_get_value (adjustment) > 100, "a finger drag scrolled the list", name);
+
+    run_contacts_cases (window, engine, name);
+    priel_demo_window_set_catalogue (window, TRUE);
+    spin (300);
   }
 
   priel_demo_window_show_preferences (window);
@@ -287,7 +520,10 @@ activate_cb (GApplication *app)
   if (options.no_animations)
     g_object_set (settings, "gtk-enable-animations", FALSE, NULL);
 
-  window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
+  if (options.scene < 0)
+    window = GTK_WINDOW (priel_demo_window_new_contacts (ADW_APPLICATION (app), options.state));
+  else
+    window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
   if (options.scroll_view || options.engine) {
     PrielDemoSwitches sw;
     PrielDemoEngine   engine = PRIEL_DEMO_ENGINE_PRIEL;
