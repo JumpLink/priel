@@ -675,6 +675,25 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
 - `gtkaccessible.c:1413-1432`, `gtk_accessible_should_present`: a widget with the role `none`
   or `presentation`, or with the accessible state `hidden`, is not presented to assistive
   technology.
+- `gtklistfactorywidget.c:482-498`: with `single-click-activate` the row of a `GtkListView`
+  selects itself through `list.select-item` as soon as a pointer is over it. With the action
+  disabled it does not.
+- `gtksearchbar.c:359-364`: `GtkSearchBar:key-capture-widget` is the stock name for a widget of
+  the app's whose key events another object also listens to.
+- `a11y/gtkatspicontext.c:677-688`: the children handed to assistive technology leave out every
+  child that `gtk_accessible_should_present` refuses, and nothing below such a child is visited.
+- `adw-navigation-view.c:666-676`: `AdwNavigationPage:can-pop` FALSE turns off the shortcuts and
+  gestures that go back and removes the back button from an `AdwHeaderBar`. The view then stops
+  Escape and the Back key without popping (`:1150-1152`).
+- *Measured,* large text at 200 % (`gtk-xft-dpi` doubled): the `.selection-mode` check stays
+  34 × 34 px. Inside its padding a plain row with a check is 36 px high where it was 34 px, a
+  one-line `.rich-list` row 36 px where it was 34 px, a three-line one beside a 32 px avatar
+  112 px where it was 59 px, and an `AdwActionRow` with a subtitle 81 px where it was 50 px.
+- *Measured:* Tab into a `GtkListView` whose `list.select-item` is disabled focuses an item and
+  changes no selection.
+- `_colors.scss:273-274`: a hovered row of a list is `currentColor` at 4 %, a pressed one at
+  8 % (`$view_hover_color`, `$view_active_color`), set on `row.activatable` in
+  `widgets/_lists.scss:83-88`.
 
 ## Variants and how to produce them
 
