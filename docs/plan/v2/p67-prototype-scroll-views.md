@@ -21,7 +21,8 @@ thing to design here.
   must keep working through a scroll view, which is what P50 point 6 already rules.
 - `demo/prototypes/long-press-demo.c`: the `AdwPreferencesPage` becomes an `AdwToolbarView` with
   a `PrielScrollView`, an `AdwClamp` and the same `AdwPreferencesGroup`s, so that it looks the
-  same in every variant.
+  same in every variant. **Finding of the build:** the page is a plain `GtkBox` and nothing in
+  it scrolls, so the file stayed unchanged; the brief misread it.
 - `demo/priel-demo-window.c`: the message page (`:599`).
 - Out of scope, and said so in the report: `demo/prototypes/arbitration.c` and
   `demo/prototypes/refresh-spike.c` (measurement tools of P50 and P13), and the preferences

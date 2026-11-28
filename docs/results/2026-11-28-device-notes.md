@@ -16,12 +16,12 @@ takes it up.
 
 ## What the device and the source showed
 
-**Four of the five programs scroll with stock GTK.** Only the demo's message list and the text
-guard prototype put their content in `PrielScrollView`. The pager prototype
+**Three lists scroll with stock GTK.** Only the demo's message list and the text guard
+prototype put their content in `PrielScrollView`. The pager prototype
 (`demo/prototypes/view-pager-demo.c:63`) and the overscroll prototype
-(`demo/prototypes/overscroll-demo.c:52`) use `GtkScrolledWindow`, the long press prototype
-scrolls inside an `AdwPreferencesPage`, and so does the demo's message page
-(`demo/priel-demo-window.c:599`). Stock GTK marks the touched row and all its ancestors `:active`
+(`demo/prototypes/overscroll-demo.c:52`) use `GtkScrolledWindow`, and the demo's message page
+(`demo/priel-demo-window.c:599`) an `AdwPreferencesPage`. The long press prototype does not scroll
+(corrected by P67). Stock GTK marks the touched row and all its ancestors `:active`
 at touch-down and keeps them so until the finger lifts (GTK `gtkmain.c:1447-1451`, `bc066de998`),
 so a row lights up for the whole scroll. That is the "selected" row, and it is what
 `scroll-view.md` § "Press feedback" already removes inside `PrielScrollView`. In the scroll view a
