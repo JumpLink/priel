@@ -225,7 +225,7 @@ pinned-header > listview.pinned {
 }
 
 pinned-header > undershoot.top {
-  min-height: 4px;
+  min-height: 40px;
   box-shadow: inset 0 1px color-mix(in srgb, var(--shade-color) 75%, transparent);
   background: linear-gradient(to bottom,
                               color-mix(in srgb, var(--shade-color) 75%, transparent),
@@ -239,9 +239,10 @@ pinned-header > undershoot.top {
 }
 ```
 
-The cue is a widget of 4 px height across the wrapper's width at `y = strip`, child-visible while
-the strip is above 0, and it cannot be targeted. The stock node is 40 px high
-(`gtkscrolledwindow.c:199`) and paints in its first 4 px only. The high-contrast line is the
+The cue is a widget of 40 px height across the wrapper's width at `y = strip`, child-visible while
+the strip is above 0, and it cannot be targeted. It has the stock node's 40 px
+(`gtkscrolledwindow.c:199`) and paints in its first 4 px only: the same box as stock, so the same
+rasterisation of the gradient, to the pixel in every colour variant. The high-contrast line is the
 mixin's `$border_color` (`_drawing.scss:67-69`, `_colors.scss:263`). The wrapper sets
 `GTK_OVERFLOW_HIDDEN` on itself (`gtkwidget.h:531`), so that a copy on its way out paints nothing
 above the list. The provider is bound to the settings as the others are, see `refresh-view.md`.
@@ -473,7 +474,7 @@ case, which is how it is noticed.
 These are outside this file and are in the P55 report:
 
 - **P56, the files.** `src/stylesheet/pinned-header.css` as in "CSS nodes and stylesheet", listed
-  in `src/priel.gresource.xml`. The cue's 4 px are in the CSS file, so no `px` reaches C. The
+  in `src/priel.gresource.xml`. The cue's 40 px are in the CSS file, so no `px` reaches C. The
   wrapper's `snapshot` pushes a clip and snapshots three children and draws nothing itself, which
   is what P56's rule about `snapshot` asks for.
 - **P56, the references.** The eight states without `boxed-` get a `<state>.ui` with the widget.
