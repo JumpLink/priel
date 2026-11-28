@@ -1,0 +1,284 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* PrielPinnedHeader's motion table H1 to H12 (docs/design/pinned-header.md) through the test
+ * seam: one test per row, the position driven through the vertical adjustment. Sections A to E
+ * have 2, 5, 3, 6 and 4 rows: the headers lie at 0, 138, 420, 606 and 936 px, H is 42. */
+
+#include "pinned-header-fixture.h"
+#include "priel-test-log.h"
+#include "priel-refresh-view-private.h"
+#include "priel-scroll-view-private.h"
+
+#define H 42
+
+static void
+expect (PinFixture *f, gboolean pinned, guint start, guint end, int offset)
+{
+  guint s, e;
+  int   o, h;
+
+  g_assert_cmpint (priel_pinned_header_get_pinned (f->wrapper, &s, &e, &o, &h), ==, pinned);
+  if (!pinned)
+    return;
+  g_assert_cmpuint (s, ==, start);
+  g_assert_cmpuint (e, ==, end);
+  g_assert_cmpint (o, ==, offset);
+  g_assert_cmpint (h, ==, H);
+}
+
+static void
+test_h1_rest (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  expect (&f, FALSE, 0, 0, 0);
+  pin_spin (100);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h2_h3_h4 (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 1);
+  expect (&f, TRUE, 0, 2, 0);
+  pin_scroll_to (&f, 60);
+  expect (&f, TRUE, 0, 2, 0);
+  pin_scroll_to (&f, 90);
+  expect (&f, TRUE, 0, 2, 0);
+  pin_scroll_to (&f, 0);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h5_h6_handover (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 96);
+  expect (&f, TRUE, 0, 2, 0);
+  for (int v = 97; v < 138; v += 5) {
+    pin_scroll_to (&f, v);
+    expect (&f, TRUE, 0, 2, -(v - 96));
+  }
+  pin_scroll_to (&f, 138);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_scroll_to (&f, 120);
+  expect (&f, TRUE, 0, 2, -24);
+  pin_scroll_to (&f, 97);
+  expect (&f, TRUE, 0, 2, -1);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h7_jumps (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 700);
+  expect (&f, TRUE, 10, 16, 0);
+  /* 1000 clamps to the end, 876: the header of E is still 60 px down, so D stays. */
+  pin_scroll_to (&f, 1000);
+  expect (&f, TRUE, 10, 16, 0);
+  pin_scroll_to (&f, 250);
+  expect (&f, TRUE, 2, 7, 0);
+  pin_scroll_to (&f, 0);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h8_refresh_gap (void)
+{
+  PinFixture        f;
+  PrielRefreshView *refresh;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  /* The refresh view allocates the wrapper lower: here by 48 px, and the viewport is the shorter. */
+  gtk_widget_set_margin_top (f.scrolled, 48);
+  pin_spin (100);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+  gtk_widget_set_margin_top (f.scrolled, 0);
+  pin_spin (100);
+  expect (&f, TRUE, 2, 7, 0);
+  refresh = NULL;
+  (void) refresh;
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h9_displaced (void)
+{
+  PinFixture f;
+
+  pin_use_scroll_view = TRUE;
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  /* Past the start: the position is the start, nothing is pinned, the pane is displaced. */
+  priel_scroll_view_hold_overdrag (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL, -100);
+  pin_spin (100);
+  expect (&f, FALSE, 0, 0, 0);
+  priel_scroll_view_release_overdrag (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL, 0);
+  pin_spin (400);
+  expect (&f, FALSE, 0, 0, 0);
+  /* Past the end the scroll view puts the position at the end first: D is held, and the copy
+   * moves with the pane because the wrapper is in it. */
+  priel_scroll_view_hold_overdrag (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL, 100);
+  pin_spin (100);
+  expect (&f, TRUE, 10, 16, 0);
+  priel_scroll_view_release_overdrag (PRIEL_SCROLL_VIEW (f.scrolled), GTK_ORIENTATION_VERTICAL, 0);
+  pin_spin (400);
+  expect (&f, TRUE, 10, 16, 0);
+  pin_fixture_finish (&f);
+  pin_use_scroll_view = FALSE;
+}
+
+static void
+test_h10_focus (void)
+{
+  PinFixture      f;
+  GtkWidget      *focus;
+  graphene_rect_t bounds;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  gtk_list_view_scroll_to (f.list, 3, GTK_LIST_SCROLL_FOCUS, NULL);
+  pin_spin (200);
+  focus = gtk_window_get_focus (GTK_WINDOW (f.window));
+  g_assert_nonnull (focus);
+  g_assert_true (gtk_widget_compute_bounds (focus, GTK_WIDGET (f.wrapper), &bounds));
+  g_assert_cmpfloat (bounds.origin.y, >=, H - 1);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h11_height (void)
+{
+  PinFixture   f;
+  GtkSettings *settings = gtk_settings_get_default ();
+  int          dpi;
+  int          h;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+  g_object_get (settings, "gtk-xft-dpi", &dpi, NULL);
+  g_object_set (settings, "gtk-xft-dpi", dpi * 3 / 2, NULL);
+  pin_spin (200);
+  g_assert_true (priel_pinned_header_get_pinned (f.wrapper, NULL, NULL, NULL, &h) || h == 0);
+  if (h)
+    g_assert_cmpint (h, >, H);
+  g_object_set (settings, "gtk-xft-dpi", dpi, NULL);
+  pin_spin (200);
+  g_assert_true (priel_pinned_header_get_pinned (f.wrapper, NULL, NULL, NULL, &h));
+  g_assert_cmpint (h, ==, H);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_h12_model (void)
+{
+  PinFixture f;
+  guint      s, e;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+  g_list_store_remove (f.store, 1);
+  pin_spin (200);
+  if (priel_pinned_header_get_pinned (f.wrapper, &s, &e, NULL, NULL)) {
+    g_assert_cmpuint (s, <, e);
+    g_assert_cmpuint (e, <=, g_list_model_get_n_items (G_LIST_MODEL (f.model)));
+  }
+  pin_fixture_finish (&f);
+}
+
+static void
+test_long_section (void)
+{
+  static const guint sizes[] = { 3, 400, 2, 1, 5 };
+  PinFixture         f;
+
+  pin_fixture_init (&f, sizes, G_N_ELEMENTS (sizes), "rich-list");
+  pin_scroll_to (&f, 4000);
+  expect (&f, TRUE, 3, 403, 0);
+  pin_scroll_to (&f, 12000);
+  expect (&f, TRUE, 3, 403, 0);
+  pin_scroll_to (&f, 0);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_fixture_finish (&f);
+}
+
+static void
+test_one_row_section (void)
+{
+  static const guint sizes[] = { 3, 1, 1, 4 };
+  PinFixture         f;
+  guint              s, e;
+
+  pin_fixture_init (&f, sizes, G_N_ELEMENTS (sizes), "rich-list");
+  for (int v = 1; v < 400; v += 7) {
+    pin_scroll_to (&f, v);
+    if (priel_pinned_header_get_pinned (f.wrapper, &s, &e, NULL, NULL))
+      g_assert_cmpuint (e, >, s);
+  }
+  pin_fixture_finish (&f);
+}
+
+static void
+on_factory_bind (GtkSignalListItemFactory *fa G_GNUC_UNUSED, GtkListHeader *header, gpointer d G_GNUC_UNUSED)
+{
+  gtk_label_set_label (GTK_LABEL (gtk_list_header_get_child (header)), "other");
+}
+
+static void
+test_factory_change_under_screen (void)
+{
+  PinFixture          f;
+  GtkListItemFactory *other = gtk_signal_list_item_factory_new ();
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+  g_signal_connect (other, "setup", G_CALLBACK (pin_header_setup), NULL);
+  g_signal_connect (other, "bind", G_CALLBACK (on_factory_bind), NULL);
+  gtk_list_view_set_header_factory (f.list, other);
+  pin_spin (200);
+  expect (&f, TRUE, 2, 7, 0);
+  pin_scroll_to (&f, 300);
+  expect (&f, TRUE, 2, 7, 0);
+  g_object_unref (other);
+  pin_fixture_finish (&f);
+}
+
+int
+main (int argc, char *argv[])
+{
+  g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
+  adw_init ();
+  g_test_add_func ("/pinned-header-motion/h1-rest", test_h1_rest);
+  g_test_add_func ("/pinned-header-motion/h2-h3-h4-section", test_h2_h3_h4);
+  g_test_add_func ("/pinned-header-motion/h5-h6-handover", test_h5_h6_handover);
+  g_test_add_func ("/pinned-header-motion/h7-jumps", test_h7_jumps);
+  g_test_add_func ("/pinned-header-motion/h8-refresh-gap", test_h8_refresh_gap);
+  g_test_add_func ("/pinned-header-motion/h9-displaced", test_h9_displaced);
+  g_test_add_func ("/pinned-header-motion/h10-focus", test_h10_focus);
+  g_test_add_func ("/pinned-header-motion/h11-height", test_h11_height);
+  g_test_add_func ("/pinned-header-motion/h12-model", test_h12_model);
+  g_test_add_func ("/pinned-header-motion/long-section", test_long_section);
+  g_test_add_func ("/pinned-header-motion/one-row-section", test_one_row_section);
+  g_test_add_func ("/pinned-header-motion/factory-change", test_factory_change_under_screen);
+  return g_test_run ();
+}

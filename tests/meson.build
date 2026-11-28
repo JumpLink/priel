@@ -627,3 +627,15 @@ foreach state : [ 'rest', 'pinned', 'handover', 'plain', 'sidebar', 'refresh-gap
     )
   endforeach
 endforeach
+
+# PrielPinnedHeader's motion table H1 to H12 through the test seam (plan P56).
+test('pinned header motion',
+  executable('test-pinned-header-motion',
+    'pinned-header-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
