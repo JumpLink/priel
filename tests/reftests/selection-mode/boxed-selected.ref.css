@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* Written by gen-ref.py. docs/design/selection-mode.md, "CSS nodes and stylesheet": here
+ * `revealer` stands for selection-check and its revealer in one widget. */
+row.has-selection-check > box.header:dir(ltr) { margin-left: 0; }
+row.has-selection-check > box.header:dir(rtl) { margin-right: 0; }
+row.has-selection-check > box.header > .prefixes > revealer > checkbutton:dir(ltr) { margin-left: 12px; }
+row.has-selection-check > box.header > .prefixes > revealer > checkbutton:dir(rtl) { margin-right: 12px; }
+row.has-selection-check > box.header > .prefixes > revealer + *:dir(ltr) { margin-left: 6px; }
+row.has-selection-check > box.header > .prefixes > revealer + *:dir(rtl) { margin-right: 6px; }
+
+/* "States": a .ui file cannot set GTK_STATE_FLAG_SELECTED or GTK_STATE_FLAG_ACTIVE on a row of
+ * a GtkListBox, so these classes carry the stock colours of row:selected, row.activatable:active
+ * and row:selected:active of a list (_colors.scss:274-278). */
+list > row.selected { background-color: color-mix(in srgb, var(--accent-bg-color) 25%, transparent); }
+list > row.activatable.pressed { background-color: color-mix(in srgb, currentColor 8%, transparent); }
+list > row.selected.pressed { background-color: color-mix(in srgb, var(--accent-bg-color) 39%, transparent); }

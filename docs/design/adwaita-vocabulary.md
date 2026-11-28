@@ -642,10 +642,10 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
   selected and the focus on a button above the list, Tab leaves row 3 selected alone.
   `gtk_widget_grab_focus` on a row changes nothing. The window's `notify::focus-widget` arrives
   before the selection is replaced. `gtk_list_box_row_set_selectable (row, FALSE)` there makes
-  `update_selection_full` return early (`:1808`), and setting it TRUE again from an idle at
+  `update_selection_full` return early (`:1810`), and setting it TRUE again from an idle at
   `G_PRIORITY_HIGH`, with `gtk_list_box_select_row` if the row had been selected, leaves rows 1
   and 3 selected and emits `selected-rows-changed` once, with the selection unchanged.
-- `gtklistbox.c:1828-1845`: an extending selection in a `GtkListBox` first unselects every row
+- `gtklistbox.c:1832-1848`: an extending selection in a `GtkListBox` first unselects every row
   and then selects the range from the row last selected, so it replaces where the list view's
   `modify` and `extend` adds. `gtk_list_box_move_cursor` (`:3164`) moves the cursor and changes
   the selection only without `modify` (`:3287-3288`). *Measured:* a handler on `move-cursor`

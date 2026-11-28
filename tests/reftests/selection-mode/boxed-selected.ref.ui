@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- boxed-selected: a boxed list of AdwActionRow, the mode on, the second row selected -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="vexpand">true</property>
+        <property name="child">
+        <object class="GtkListBox">
+          <property name="selection-mode">none</property>
+          <property name="margin-top">12</property><property name="margin-bottom">12</property><property name="margin-start">12</property><property name="margin-end">12</property><property name="valign">start</property>
+          <style><class name="boxed-list"/></style>
+            <child>
+              <object class="AdwActionRow"><property name="title">Harbour Office</property><property name="subtitle">Berth 12 is free again</property><property name="activatable">true</property><style><class name="has-selection-check"/></style>
+                <child type="prefix"><object class="AdwAvatar"><property name="size">32</property><property name="text">Harbour Office</property><property name="show-initials">true</property><property name="valign">center</property></object></child>
+                <child type="prefix"><object class="GtkRevealer"><property name="transition-type">slide-right</property><property name="reveal-child">true</property><property name="child"><object class="GtkCheckButton"><property name="valign">center</property><property name="can-target">false</property><property name="focusable">false</property><property name="active">false</property><style><class name="selection-mode"/></style></object></property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="AdwActionRow"><property name="title">Wiebke Tamsen</property><property name="subtitle">Mudflat walk on Saturday</property><property name="activatable">true</property><style><class name="has-selection-check"/><class name="selected"/></style>
+                <child type="prefix"><object class="AdwAvatar"><property name="size">32</property><property name="text">Wiebke Tamsen</property><property name="show-initials">true</property><property name="valign">center</property></object></child>
+                <child type="prefix"><object class="GtkRevealer"><property name="transition-type">slide-right</property><property name="reveal-child">true</property><property name="child"><object class="GtkCheckButton"><property name="valign">center</property><property name="can-target">false</property><property name="focusable">false</property><property name="active">true</property><style><class name="selection-mode"/></style></object></property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="AdwActionRow"><property name="title">Island Ferry</property><property name="subtitle">Timetable change from Monday</property><property name="activatable">true</property><style><class name="has-selection-check"/></style>
+                <child type="prefix"><object class="AdwAvatar"><property name="size">32</property><property name="text">Island Ferry</property><property name="show-initials">true</property><property name="valign">center</property></object></child>
+                <child type="prefix"><object class="GtkRevealer"><property name="transition-type">slide-right</property><property name="reveal-child">true</property><property name="child"><object class="GtkCheckButton"><property name="valign">center</property><property name="can-target">false</property><property name="focusable">false</property><property name="active">false</property><style><class name="selection-mode"/></style></object></property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="AdwActionRow"><property name="title">Okke Brodersen</property><property name="subtitle">Your bike is ready</property><property name="activatable">true</property><style><class name="has-selection-check"/></style>
+                <child type="prefix"><object class="AdwAvatar"><property name="size">32</property><property name="text">Okke Brodersen</property><property name="show-initials">true</property><property name="valign">center</property></object></child>
+                <child type="prefix"><object class="GtkRevealer"><property name="transition-type">slide-right</property><property name="reveal-child">true</property><property name="child"><object class="GtkCheckButton"><property name="valign">center</property><property name="can-target">false</property><property name="focusable">false</property><property name="active">false</property><style><class name="selection-mode"/></style></object></property></object></child>
+              </object>
+            </child>
+        </object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>

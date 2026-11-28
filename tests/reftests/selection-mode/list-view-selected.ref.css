@@ -1,0 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* Written by gen-ref.py. docs/design/selection-mode.md, "CSS nodes and stylesheet": here
+ * `revealer` stands for selection-check and its revealer in one widget. */
+grid > revealer > checkbutton:dir(ltr) { margin-right: 12px; }
+grid > revealer > checkbutton:dir(rtl) { margin-left: 12px; }
