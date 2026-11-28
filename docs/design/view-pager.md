@@ -297,3 +297,171 @@ tracker's value with the sign turned.
 | Decision at release | `ebb_settle_direction (offset, velocity, width, device, preset)`: 1 is the page after, −1 the page before, 0 the page the touch began with. An answer that names a side without a counting page counts as 0 | The paging variant of the decision, see "The commit distance" |
 | Touchpad release | the tracker's `end` at `scroll-end`, decided the same way with the velocity in scroll units | One decision for both devices |
 | Haptics | none | Nothing in the pager shows an armed state for a tick to confirm, and no stock page change has one. `touch-arbitration.md` § 8 lists the events by crossing and gives the pager none of its own |
+
+## Motion
+
+The animated value of every settle is the progress, `offset / width`, from −1 to 1, as
+`PrielSwipeBin` animates its own (`swipe-bin.md` § "Motion"). Every settle is an
+`AdwSpringAnimation` with the navigation spring (damping 1, mass 1, stiffness 1000), epsilon at
+its default, **clamp TRUE**: past the page it lands on there is no third page to show, and past
+rest an overshoot would bring in the wrong neighbour for a few frames. The initial velocity is the
+release velocity towards the page after, divided by the width for a touch and by the preset's
+touchpad base distance for a touchpad.
+
+*Measured*, `adw_spring_animation_get_estimated_duration`, clamped, width 360. Back to the start
+page: 189 ms from 20 px, 255 ms from 126 px, 268 ms from 180 px, 292 ms from 359 px. On to the
+neighbour: 290 ms from 20 px at 300 px/s, 277 ms from 126 px at rest, 273 ms from 126 px at
+1000 px/s, 284 ms from 20 px at 2000 px/s, 189 ms from 340 px at rest. Through rest to the page on
+the other side: 294 ms from 20 px at −300 px/s, 304 ms from 200 px at −2000 px/s. No page change
+takes longer than a third of a second.
+
+"Reduced" is `gtk-interface-reduced-motion`, which the pager reads from `GtkSettings` itself. "Off"
+is `gtk-enable-animations` FALSE. The start page is the stack's visible child, which does not
+change before M7.
+
+| # | Trigger | Changes | Indicator | From, to | Driver | Reduced | Off |
+|---|---|---|---|---|---|---|---|
+| M1 | a touch or a touchpad scroll is claimed at rest | the neighbour on the side of the claim becomes child-visible, is measured and is allocated beside the start page. The offset is 0 | the bin adds `sliding` and draws the indicator at the bounds of the start page's button. No pixel changes | | none | same | same |
+| M2 | the finger moves during a claimed swipe | the offset | its bounds follow the fraction, every event | to the clamped travel, see "The gesture" | the finger | same | same |
+| M3 | the offset changes sign, under the finger or during M6 | at offset 0 and within one frame the neighbour that showed becomes child-visible FALSE and the one on the other side child-visible TRUE. With no counting page on the other side nothing changes and the offset holds at 0 | passes over the start page's button and goes on towards the other neighbour's | | none | same | same |
+| M4 | release, and `ebb_settle_direction` names the neighbour that shows | the progress runs to that neighbour | follows to the neighbour's button | current to 1 or −1 | spring, release velocity | same | jumps |
+| M5 | release, and the answer is 0 | the progress runs back | follows back to the start page's button | current to 0 | spring, release velocity | same | jumps |
+| M6 | release, and the answer names the page on the other side | the progress runs through 0 to the other end. M3 happens on the way | follows back over the start page's button and on to the other neighbour's | current to −1 or 1 | one spring, release velocity | same | jumps |
+| M7 | M4 or M6 has ended | the landing, see below: the pager turns the stack to the neighbour, sets the offset to 0 and announces the page | the bin removes `sliding`, adds `landed` and stops drawing. At the first `after-paint` it removes `landed` | | none | same | same |
+| M8 | M5 or M10 has ended | the neighbour becomes child-visible FALSE. The pager is at rest. The stack never changed, and nothing is announced | as M7 | | none | same | same |
+| M9 | a second touch or scroll claims while M4, M5, M6 or M10 runs | the spring stops where it is and is dropped. The swipe goes on from the current offset, towards either side. The start page is still the one the first touch began with | stays where it is and follows the finger | | the finger | same | cannot happen, a settle takes no time |
+| M10 | the cancel. During a claimed swipe: a touch cancel, `enabled` set to FALSE, the pager's direction of text changed. During a swipe or a settle: the neighbour hidden or removed | as M5 with velocity 0. A settle that was on its way to the neighbour turns round. No announcement | follows back to the start page's button | current to 0 | spring, velocity 0 | same | jumps |
+| M11 | the pager is unmapped | a claimed swipe, M5 and M10 end at rest on the start page at once. M4 and M6 jump to their end and M7 follows at once: the stack is turned | as M7 or M8 | | none | same | same |
+| M12 | the drop. During a swipe or a settle the stack's visible child changes and the pager did not change it, or the visible page is hidden or removed, or `stack` is set | everything stops at once: the spring is dropped, the offset is 0, the neighbour becomes child-visible FALSE unless it is now the stack's visible child, and the rest of the touch is ignored. The stack shows its own change as stock. No announcement | as M7. The stock selection is on whichever button the model selects now | | none | same | same |
+| M13 | at rest, a touch or scroll towards a side without a counting page | nothing. The sequence is denied and goes to whoever wants it | none, the bin stays as it is | | | same | same |
+| M14 | at rest, the page changes without a swipe: a switcher button, `pager.previous` or `pager.next`, their keys, or the app's own call | the stack changes at once, as stock, with its crossfade if the app turned `enable-transitions` on. The pager moves nothing. After one of its two actions it announces the page | stock: the `:checked` background leaves one button and appears on the other on the buttons' own 200 ms transition. The bin draws nothing | | stock | stock | stock |
+
+The landing, M7, in this order and in one handler, the spring's `done`:
+
+1. The pager reads `adw_view_stack_get_enable_transitions`, sets it to FALSE
+   (`adw-view-stack.h:153`) and calls `adw_view_stack_set_visible_child` with the neighbour. The
+   stack notifies `visible-child` and the model's selection, and the switcher checks the new
+   button.
+2. It sets the offset to 0, stops drawing the page it left and no longer allocates it. The stack
+   hides that page itself one frame later (`transition_done_cb`, `adw-view-stack.c:933-943`).
+3. It tells every bin that the slide has ended, and the bins swap their classes.
+4. It announces the page, see "Accessibility".
+5. When the stack notifies `transition-running` FALSE (`.h:163`), it sets `enable-transitions`
+   back to what it read. *Measured:* set back right after the call, the new page fades in over
+   about 11 frames instead of standing there.
+
+With animations off `adw_animation_play` emits `done` before it returns
+(`adw-animation.c:229-231`), so the same five steps run inside the tracker's `end` handler.
+
+### Reasons, by row
+
+- **M1.** The neighbour maps at the claim and not at touch-down, so that a tap and a vertical
+  scroll never map a second page. The bin takes the selection over at offset 0, where its
+  rectangle and the stock background are the same picture.
+- **M2.** 1:1 inside the page width, no resistance. The brief asks for it, and a stock carousel
+  does the same.
+- **M3.** Two mapped pages at most. The swap happens at offset 0, where neither neighbour has a
+  pixel on screen.
+- **M4 to M6.** One spring for all three, the one `AdwNavigationView` uses for a page that slides
+  under a finger. The carousel's own spring (1, 0.5, 500) is not used: it belongs to a widget
+  whose pages are content, and the pager stands where a navigation transition would. M6 is the
+  paging half of the preset's `flick_reverses`: a flick back hard enough to pass the start page
+  lands on the page before it, as `AdwSwipeTracker`'s projection does
+  (`adw-swipe-tracker.c:441-470`).
+- **M7.** The stack is turned when the movement has ended and not at the release. *Measured:* a
+  stack turned in the middle of a slide hides the page it left one frame later, and showing that
+  page again needs a repair from `notify::transition-running`. Turned at the end, the stack has
+  nothing to repair. It also means that M9 can catch any settle, because until M7 nothing has
+  been committed. The app hears `notify::visible-child` about 280 ms after the release, which is
+  when `AdwCarousel` emits `page-changed` (`adw-carousel.c:375`).
+- **M8.** A swipe that came back changed nothing, so nobody is told anything.
+- **M9.** `AdwCarousel` pauses its running animation when a swipe begins
+  (`adw-carousel.c:412-416`). The catch happens at the claim and not at touch-down, as in
+  `PrielSwipeBin`. A touch that does not claim, a tap or a vertical drag, leaves the settle
+  running and goes to the page under the finger. The row's M11, a commit that cannot be caught,
+  has no counterpart here: a row's commit runs an action, a page's commit has run nothing yet.
+- **M10.** The row `touch-arbitration.md` § 7 asks this spec to name: back to the page the touch
+  began with, on the navigation spring with its clamp, velocity 0, no haptic and no announcement.
+  `enabled` going FALSE during a settle changes nothing, because the person has lifted already and
+  the page finishes its way.
+- **M11.** An `AdwAnimation` skips to its end when its widget is unmapped
+  (`adw-animation.c:243-245`), so `done` and M7 follow without any code of the pager's. A finger
+  that was still down has not decided anything, so a swipe ends where it began.
+- **M12.** There is no way back to travel, because the page the touch began with is no longer
+  the stack's. A spring towards a page that has gone would show the person something the app has
+  already left. The stack's own change is the truth, so the pager gets out of its way within the
+  frame.
+- **M13.** Decision 16 of `touch-arbitration.md`. V24 and V25 test it.
+- **M14.** The stack has turned before the pager hears of it, so there is no old page left to
+  slide out. A switcher button therefore behaves in a pager exactly as without one, and the
+  crossfade stays the app's choice. Under reduced motion and with animations off the stack does
+  what it does anywhere.
+
+Reduced motion changes no row. libadwaita crossfades a navigation transition only when no gesture
+drives it, and a finger still slides the page. Every motion of the pager is driven by a gesture
+or finishes one.
+
+## The commit distance
+
+It is the swipe row's: `ebb_is_armed`, max(72 px, 35 % of the pager's width), 126 px at 360. The
+pager does not ask for it by name. `ebb_settle_direction` asks `ebb_decide`, which is the function
+the row calls. The offset it is given is the visible one, counted from the start page.
+
+A stock tracker would take the nearest snap point, half the width. Priel does not, because one
+horizontal drag must mean one thing on one screen. A page of rows with swipe actions sits in the
+pager, and the thumb that has learned how far a row goes before it commits meets the page 16 px
+later, on a side where the row has no action. Two distances for the same movement in the same
+place would be the kind of difference people feel and cannot name.
+
+The flick is the preset's as well: 300 px/s for a touch and 600 scroll units per second for a
+touchpad. At or above it a swipe of any length above 0 commits in the flick's direction. The
+dialer's 400 px/s shows that the hand-written pagers needed a flick. The number is not taken over.
+
+Where the page differs from the row, and why it may: the row never reverses, and a flick back
+cancels it, because its other side is another action. The pager reads `flick_reverses`, because
+its other side is only the page before.
+
+*Measured*, `ebb_settle_direction` at width 360 for a touch, as (offset px, velocity px/s):
+
+| Release | Answer | Row |
+|---|---|---|
+| (126, 0) | 1 | M4 |
+| (125, 0) | 0 | M5 |
+| (20, 300) | 1 | M4 |
+| (20, 299) | 0 | M5 |
+| (200, −300) | 1 | M4, a weak flick back from far out still lands |
+| (200, −1000) | 0 | M5 |
+| (20, −300) | −1 | M6, or M5 on the first page |
+| (200, −2000) | −1 | M6, or M5 on the first page |
+
+A negative offset mirrors every row. For a touchpad: (20, 600) is 1, (20, 599) is 0 and
+(20, −600) is −1.
+
+## Pointer, touchpad and keyboard
+
+| Input | What it does | Reason |
+|---|---|---|
+| Two-finger sideways scroll on a touchpad | pages as a touch, through the same tracker and the same decision. The offset grows by the scroll distance over the base distance of 400, times the pager's width | `touch-arbitration.md` § "Pointer, wheel and touchpad". `AdwSwipeTracker`'s base distance, from the preset |
+| The kinetic tail of that scroll | nothing | The same table of P50 |
+| Mouse wheel | never pages. The pager has no `allow-scroll-wheel` | P50 leaves the wheel to this spec. A top-level view is mostly a vertical list, which takes the wheel first. A wheel has no begin and no end, so paging by it needs a pause length that the vocabulary does not hold. And `EbbSwipeTracker` passes every scroll event that is not a touchpad's on |
+| Primary-button drag | nothing by default. With `allow-mouse-drag` TRUE it pages as a touch, without the announcement being any different | The property and the default of the v0 widgets and of `AdwSwipeTracker` |
+| Click on a switcher button | stock, M14 | The buttons are not the pager's |
+| Tab, arrow keys, Space, Enter and the mnemonic on the switcher | stock. The stack and the switchers bind no key. Focus moves between the buttons by GTK's own focus movement (`gtkwindow.c:1349-1352`) | Nothing to add |
+| Ctrl+Page Up, Ctrl+Page Down | `pager.previous` and `pager.next`, M14, bound on the pager's class with `gtk_widget_class_add_binding_action` (`gtkwidget.h:350`) | See below |
+
+**The two keys.** The brief says to add nothing that duplicates what `AdwViewStack` answers. It
+answers no key at all, so with the focus inside a page the way to the next view is Tab, as many
+times as the page has stops, up to the switcher. The stock keys for "the page before, the page
+after" are these two, in `GtkNotebook`, in `AdwTabView` and in the HIG's tab pattern, and
+`touch-arbitration.md` names "the switcher and the keys" as paging's other path. A pager without
+a visible switcher has no other key path at all.
+
+They are a class binding, so they sit in the bubble phase with local scope. They answer when the
+focus is inside the pager and no descendant used the key. A `GtkScrolledWindow` that scrolls
+sideways and a `GtkTextView` keep the keys for themselves, which is row C7 of
+`touch-arbitration.md` said for keys: the inner one that can act wins. A vertical list lets them
+pass. With the focus on the switcher the keys do nothing, and the arrow keys are there.
+
+Both actions take no parameter. Each is enabled while a counting page lies that way, whatever
+`enabled` says, and each skips hidden pages as a swipe does. `pager.previous` is the page before
+in the model's order in both directions of text.

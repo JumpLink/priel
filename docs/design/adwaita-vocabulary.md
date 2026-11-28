@@ -466,6 +466,14 @@ Keys:
   scrolling sideways by a page (`gtkscrolledwindow.c:899-900`) and lets them pass when it cannot
   scroll sideways (`:2995-2998`). `GtkTextView` uses them itself (`gtktextview.c:1737-1740`).
 - `GtkNotebook` names a tab without a label `_("Page %u")` (`gtknotebook.c:4370`).
+- A key bound with `gtk_widget_class_add_binding_action` (`gtkwidget.h:350`) sits in a shortcut
+  controller on the widget itself (`gtkwidget.c:2529-2531`), in the bubble phase
+  (`gtkeventcontroller.c:250`) and with local scope (`gtkenums.h:1097-1098`). It answers a key
+  that reaches the widget from the focus inside it, after every descendant has let the key pass.
+  `AdwTabView` asks for more, the capture phase and global scope, because a tab's keys must work
+  from anywhere in the window. A widget action is installed with
+  `gtk_widget_class_install_action` (`gtkwidget.h:957`) and turned off and on with
+  `gtk_widget_action_set_enabled` (`:976`).
 
 Priel's preset (`src/priel-adwaita-preset.c:33-44`), which holds the tracker's values above in
 the units Ebb works in:
