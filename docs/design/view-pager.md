@@ -574,3 +574,205 @@ switcher with `enabled` FALSE.
 | Animations off | every settle jumps, and the bin goes from `sliding` to `landed` in the handler of the release | |
 
 The gate renders `dragging` in every variant with `dev/variants.sh all`.
+
+## Meeting the others
+
+Who gets a touch is decided in [touch-arbitration.md](touch-arbitration.md). This table says
+where, and adds no rule.
+
+| Touch | Result | Decided in |
+|---|---|---|
+| Sideways on a row, towards a side where the row has an enabled action | the row. The pager has not moved | C8 and point 2, "A pager and a row". V22 |
+| Sideways on a row without an action that way, or beside any row | the pager | C10. V21 |
+| A row with actions on both sides | the row, in both directions. No drag on it pages | decision 12. The class description says it |
+| On a pushed page, a row with a start action, towards the end, and the pager has a page that way | the pager. The row and the navigation view have not moved | C10 and R4. V23 |
+| Towards a side where the pager has no page | the back swipe on a pushed page, the sidebar gesture from its strip, else nobody. The pager does not overshoot | C11 and decision 16. V24, V25, and M13 here |
+| Sideways on a view that scrolls sideways inside a page | the inner view, also at the end of its range, where its band stretches | C7. V15 |
+| A diagonal drag | the pager claims only with at least as much sideways as up or down, at the tracker threshold, and never revises a claim. A scroll view that claimed the vertical part first keeps the touch | point 1, "The diagonal drag" |
+| The pager claims over a pressed row or button | the row does not stay pressed and is not activated at the lift | point 7, the loser's side |
+| A touch cancel while the pager owns the touch | M10 | point 7, the owner's side, which names this spec |
+| Wheel, touchpad, mouse | see "Pointer, touchpad and keyboard" | "Pointer, wheel and touchpad" |
+| Haptics | none | point 8 |
+
+The pager needs nothing from the other widgets and reads none of their state. It is a tracker in
+the bubble phase that enables a direction only where it has a page, and the rest follows from
+P50's rule.
+
+P52 tests these rows of P50's vector table as display tests: **V15, V21, V22, V23, V24 and V25**.
+V62, the wheel over a pager, is P63's, and passes here because the pager never sees a wheel. The
+vector table has no row for a two-finger scroll that pages and none for the pager's
+`allow-mouse-drag`. P52 adds both as display tests of its own: a sideways two-finger scroll of
+more than the commit distance turns the page, and the trace of V21 as a primary-button drag
+moves nothing with the property FALSE and turns the page with it TRUE.
+
+## API
+
+Two public classes. Both are final `GtkWidget`s and buildable, and no version macro is added
+before decision 0001. libadwaita's types are named in the headers, which Priel's public headers
+may do: libadwaita is a public dependency of the library already.
+
+`PrielViewPager`, CSS name `view-pager`. An `AdwViewStack` as its `<child>` is the `stack`
+property.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| property **stack** | `AdwViewStack`, nullable | none | the stack whose pages the pager turns, and the pager's only child. The app builds and fills it as without a pager |
+| property **enabled** | `gboolean` | TRUE | whether a swipe is claimed. FALSE leaves every touch to the page and to whatever is above the pager. The keys, the two actions and the switcher work either way |
+| property **allow-mouse-drag** | `gboolean` | FALSE | whether a drag with the primary mouse button pages, as `AdwSwipeTracker:allow-mouse-drag`. Applies from the next press. A touch pages either way |
+| action **pager.previous** | no parameter | | changes to the counting page before the visible one. Disabled on the first |
+| action **pager.next** | no parameter | | changes to the counting page after the visible one. Disabled on the last |
+
+```c
+#define PRIEL_TYPE_VIEW_PAGER (priel_view_pager_get_type ())
+
+PRIEL_API
+G_DECLARE_FINAL_TYPE (PrielViewPager, priel_view_pager, PRIEL, VIEW_PAGER, GtkWidget)
+
+PRIEL_API GtkWidget    *priel_view_pager_new                  (void);
+PRIEL_API AdwViewStack *priel_view_pager_get_stack            (PrielViewPager *self);
+PRIEL_API void          priel_view_pager_set_stack            (PrielViewPager *self, AdwViewStack *stack);
+PRIEL_API gboolean      priel_view_pager_get_enabled          (PrielViewPager *self);
+PRIEL_API void          priel_view_pager_set_enabled          (PrielViewPager *self, gboolean enabled);
+PRIEL_API gboolean      priel_view_pager_get_allow_mouse_drag (PrielViewPager *self);
+PRIEL_API void          priel_view_pager_set_allow_mouse_drag (PrielViewPager *self, gboolean allow_mouse_drag);
+```
+
+`PrielViewSwitcherBin`, CSS name `view-switcher-bin`. Its `<child>` is the `child` property.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| property **child** | `GtkWidget`, nullable | none | an `AdwViewSwitcher`, an `AdwViewSwitcherBar`, or a widget that holds one |
+| property **pager** | `PrielViewPager`, nullable | none | the pager whose slide the bin follows. The switcher inside must show that pager's stack |
+
+```c
+#define PRIEL_TYPE_VIEW_SWITCHER_BIN (priel_view_switcher_bin_get_type ())
+
+PRIEL_API
+G_DECLARE_FINAL_TYPE (PrielViewSwitcherBin, priel_view_switcher_bin, PRIEL, VIEW_SWITCHER_BIN, GtkWidget)
+
+PRIEL_API GtkWidget      *priel_view_switcher_bin_new       (void);
+PRIEL_API GtkWidget      *priel_view_switcher_bin_get_child (PrielViewSwitcherBin *self);
+PRIEL_API void            priel_view_switcher_bin_set_child (PrielViewSwitcherBin *self, GtkWidget *child);
+PRIEL_API PrielViewPager *priel_view_switcher_bin_get_pager (PrielViewSwitcherBin *self);
+PRIEL_API void            priel_view_switcher_bin_set_pager (PrielViewSwitcherBin *self, PrielViewPager *pager);
+```
+
+In a `.ui` file:
+
+```xml
+<object class="AdwToolbarView">
+  <property name="content">
+    <object class="PrielViewPager" id="pager">
+      <property name="stack">
+        <object class="AdwViewStack" id="stack">
+          <child>
+            <object class="AdwViewStackPage">
+              <property name="title" translatable="yes">Recents</property>
+              <property name="icon-name">document-open-recent-symbolic</property>
+              <property name="child">…</property>
+            </object>
+          </child>
+        </object>
+      </property>
+    </object>
+  </property>
+  <child type="bottom">
+    <object class="PrielViewSwitcherBin">
+      <property name="pager">pager</property>
+      <property name="child">
+        <object class="AdwViewSwitcherBar">
+          <property name="stack">stack</property>
+          <property name="reveal">True</property>
+        </object>
+      </property>
+    </object>
+  </child>
+</object>
+```
+
+Notes for the cases a table row cannot hold:
+
+- **The type an app passes a stack through is `AdwViewStack` itself.** The pager has no page
+  type, no page list and no `add`. `GtkBuildable` builds the pages inline exactly as
+  `AdwViewStack` does, because the element that holds them is an `AdwViewStack`. A `<child>` of
+  the pager that is not one is the builder's usual warning for a wrong child type.
+- **The page accessor is the stack's.** `adw_view_stack_get_visible_child`, its `visible-child`
+  and `visible-child-name` properties, and the selection model of `adw_view_stack_get_pages`. The
+  pager has none of its own, because a second one would have to say which of the two is right
+  during a slide. The answer is the stack's: the start page until M7.
+- **No signal.** A page change is the stack's `notify::visible-child`, at M7 for a swipe and at
+  once for everything else.
+- **No position.** The pager's fraction and the two pages of a slide are read by the bin through
+  a private header. A public position would be a second thing libadwaita has to match on the day
+  the pager retires, and no app needs it while the bin exists.
+- **What the pager does to the stack.** It parents it, allocates it and draws it. It calls
+  `adw_view_stack_set_visible_child` at M7 and for its two actions. For the landing it sets
+  `enable-transitions` to FALSE and back, so an app that listens for
+  `notify::enable-transitions` hears two changes per swipe that it did not make. It changes
+  nothing else, and no page object.
+- **What the app may do to the stack at any time:** everything. "The pages" says what each
+  change does to a swipe that is under way.
+- **`stack` set during a swipe or a settle** is M12 for the old stack. A stack that already has
+  a parent is refused with the warning `gtk_widget_set_parent` gives.
+- **`enabled` and sensitivity.** `enabled` going FALSE during a claimed swipe is M10, and during
+  a settle nothing. An insensitive pager loses its touch by GTK's own cancel, which is M10 too.
+- **`allow-mouse-drag`** reaches the tracker as `ebb_swipe_tracker_set_mouse_enabled`. A mouse
+  drag that pages is reported as a touch and decided as one.
+- **Bins.** A bin holds a reference to its pager, and the pager knows its bins by weak pointers.
+  Setting `pager` or `child` during a slide ends the bin's part in that slide: it removes
+  `sliding` at once, and the stock selection shows.
+- **No `Ebb*` type, no distance and no velocity is public.**
+
+The seam. `src/priel-view-pager-private.h` puts a pager into any row of the state table without a
+touch: an offset in pixels from the visible page, as a claimed swipe would leave it, and a release
+with a velocity and a device. It reports the offset, the start page, the neighbour, whether each
+direction would be enabled for a touch now, and the running animation with its parameters.
+`src/priel-view-switcher-bin-private.h` reports whether the bin is `sliding` or `landed`, the
+fraction it read from the pager and the indicator's bounds. Tests read the announcement through
+the hook of `priel_announce ()`. How a test file reaches the seam is P52's code.
+
+## Retirement
+
+A8 asks libadwaita for this block. If libadwaita ships an `AdwViewStack` that pages under a
+finger and switchers that follow it:
+
+**What Priel deletes.** `src/priel-view-pager.{c,h}`, `src/priel-view-switcher-bin.{c,h}`, their
+two private headers, `src/stylesheet/view-pager.css` and its line in `src/priel.gresource.xml`,
+the string "Page %u", the three test files, `tests/reftests/view-pager/` and this spec.
+`ebb_settle_direction` stays in `behaviour/` for as long as another widget calls it. The preset
+is not touched.
+
+**What an app changes.** It takes the `PrielViewPager` element away from around its
+`AdwViewStack` and the `PrielViewSwitcherBin` from around each switcher, and sets libadwaita's
+property on the stack where it had `enabled`. Nothing else. Its pages were `AdwViewStackPage`s in
+an `AdwViewStack` all along, so every handler on the stack, every page property, every switcher
+and every `.ui` element inside the two wrappers stays as it is. That is less than a change of a
+type name: two elements go, and no page handling is rewritten.
+
+**Alias or deprecation cycle.** A type alias cannot carry an app across. The pager is the
+stack's parent and not a stack, so no `typedef` and no `G_DEFINE` makes one name mean the other,
+and a `.ui` file names the class. A deprecation cycle does it, for one release:
+
+1. Built against the libadwaita that pages, `PrielViewPager` keeps its three properties and adds
+   no tracker. It forwards `enabled` and `allow-mouse-drag` to libadwaita's properties on its
+   stack and is otherwise a plain bin. `PrielViewSwitcherBin` draws nothing and is a plain bin.
+2. Both classes and their functions are marked deprecated in that release, with the sentence
+   above as the replacement. Priel has no deprecation macro today (`src/priel-macros.h` holds
+   `PRIEL_API` only), so this is the release that adds one.
+3. The release after removes them.
+
+An app therefore compiles and runs unchanged on the day libadwaita ships it, and loses two
+wrapper elements when it gets to it.
+
+**If libadwaita ships less.**
+
+| libadwaita ships | Priel keeps | An app changes |
+|---|---|---|
+| a public transition position on `AdwViewStack` and nothing else | both classes. The pager stops allocating and drawing the stack's child itself, the first two findings of "Wrap, compose or carry" are gone | nothing |
+| a stack that pages, with stock switchers that do not follow | the bin, with a `stack` property beside `pager`, reading libadwaita's position. The pager goes through the cycle above | the pager element goes, and the bin's `pager` becomes `stack` |
+| a switcher that draws its selection at a fraction, and no paging | the pager. The bin goes through the cycle above | the bin elements go |
+
+What in this API keeps the answer that small, and must stay so in P52: the pager owns no page and
+has no page type, no accessor and no signal of its own. It has no public position. Its two
+properties carry the names stock uses for the same thing, or Priel's own `enabled`. And the bin
+is a wrapper around the stock switcher and not a switcher.
