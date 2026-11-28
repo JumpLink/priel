@@ -465,3 +465,112 @@ pass. With the focus on the switcher the keys do nothing, and the arrow keys are
 Both actions take no parameter. Each is enabled while a counting page lies that way, whatever
 `enabled` says, and each skips hidden pages as a swipe does. `pager.previous` is the page before
 in the model's order in both directions of text.
+
+## Where it may appear
+
+| Place | A pager | Reason |
+|---|---|---|
+| The top-level views of a window or of a page: three to five views that stand side by side, each with a button in a view switcher | yes | The HIG's view switcher pattern (`view-switchers.rst:14`, `:18`). It is what the five hand-written pagers of VibeOS do |
+| Pages that are pushed and popped | no, `AdwNavigationView` | Those pages have a depth and not an order, and the view has its own back swipe |
+| A row of pictures, cards or onboarding steps | no, `AdwCarousel`, or the media viewer of P57 | Content has no switcher and no titles, and a carousel keeps every page mapped on purpose |
+| Documents that people open and close | no, `AdwTabView` | Tabs are reordered and closed, and a stack's pages are neither |
+| A page that is one sideways scroller from edge to edge, such as a map | not with the gesture. `enabled` FALSE keeps the keys and the switcher | The inner scroller wins every sideways drag (C7 of `touch-arbitration.md`), so the swipe could never start |
+| A pager on a pushed page | yes | `touch-arbitration.md` rows C10, C11 and R4 decide between it and the back swipe |
+
+The API cannot enforce any of this. A pager takes whatever `AdwViewStack` it is given, so the
+class description says it.
+
+### Documentation paragraph
+
+The class description of `PrielViewPager`, as it goes into the header:
+
+> A container that turns the pages of an [class@Adw.ViewStack] by a sideways swipe.
+>
+> Put the stack that holds a window's top-level views into a `PrielViewPager`. The stack stays
+> the app's: add pages to it, read and set its visible page and connect to its signals as without
+> a pager. To have a view switcher's selection follow the finger, put the switcher into a
+> [class@Priel.ViewSwitcherBin].
+>
+> Use a pager only for the views of a view switcher: three to five views that stand side by side
+> and that people change between all the time. Pages that are pushed and popped belong in an
+> [class@Adw.NavigationView], a row of pictures or cards in an [class@Adw.Carousel], and
+> documents that people open and close in an [class@Adw.TabView].
+>
+> A swipe is a shortcut for touchscreens and never the only way to reach a page. Always show a
+> view switcher for the stack. The pager adds Ctrl+Page Up and Ctrl+Page Down and the actions
+> `pager.previous` and `pager.next`, which work whatever [property@Priel.ViewPager:enabled] says.
+>
+> Inside a page, whatever can use a sideways drag itself gets it first: a view that scrolls
+> sideways, and a [class@Priel.SwipeBin] row on a side where it has an action. A row with actions
+> on both sides cannot be paged by a drag on it, only by a drag beside it, by the switcher and by
+> the keys.
+>
+> At its first and last page the pager does not move, so the swipe is free for whatever is above
+> it, such as going back.
+>
+> The stack's visible page changes when a swipe has come to rest, not when the finger lifts. A
+> page is mapped as soon as a swipe towards it begins, and unmapped again if the swipe returns.
+
+The class description of `PrielViewSwitcherBin`:
+
+> A bin around a view switcher that moves the switcher's selection along with a
+> [class@Priel.ViewPager].
+>
+> Put an [class@Adw.ViewSwitcher] or an [class@Adw.ViewSwitcherBar] into the bin and set
+> [property@Priel.ViewSwitcherBin:pager]. While a page slides, the background of the selected
+> button moves between the two buttons with it. At rest the bin draws nothing, and the switcher
+> looks and works as without it. A window that shows a switcher in its header bar when wide and a
+> bar at the bottom when narrow wraps both.
+
+## Accessibility
+
+| Decision | Value | Reason |
+|---|---|---|
+| Role of the pager | `GTK_ACCESSIBLE_ROLE_GROUP`, no name | libadwaita's role for a container that adds no meaning, and the stack's own role. The pages are the stack's `tab-panel`s and carry their titles |
+| Role of the bin | `GTK_ACCESSIBLE_ROLE_GROUP`, no name | The same. The switcher's buttons keep the `tab` role and the `selected` state, both stock |
+| Indicator | `GTK_ACCESSIBLE_ROLE_PRESENTATION` | It repeats where the finger is. The `selected` state says which page is current |
+| The selected tab during a slide | the start page's, until M7 | The model's selection does not change before the stack turns |
+| The neighbour during a slide | mapped, so assistive technology can reach it while it shows, as it reaches every page of a carousel. From M8 on it is gone again | The pager does not write an accessible state on a page object that the stack owns |
+| Announcement | the title of the new page, without the underscore of its mnemonic if the page has `use-underline`, through `priel_announce ()` on the pager at `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM`. At M7, and after `pager.previous` and `pager.next` | Medium is polite, and `AdwToastOverlay` uses it. The focus is inside a page and not on a tab, so the tab's new state alone may never be spoken |
+| With or without a visible switcher | the same announcement | The pager cannot know what is on screen. A stock switcher without a bin, a sidebar and a hidden bar all read the same stack |
+| A page without a title | "Page %u" with the page's place among the counting pages, from 1 | `GtkNotebook`'s name for a tab without a label |
+| Not announced | a click on a switcher button, the app's own call, a cancel, a drop | The person chose the page by its name. The app knows what it did. A cancel changed nothing |
+| Accessible actions | `pager.previous` and `pager.next`. GTK exports a widget's own actions as accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`) | They are widget actions without a parameter. Each is exported while it is enabled, so while a page lies that way |
+| Every page by key | Ctrl+Page Up and Ctrl+Page Down from anywhere inside the pager, by construction. On a switcher: Tab, the arrow keys, Space or Enter and the mnemonics, stock | See "Pointer, touchpad and keyboard" |
+| Every page by pointer | the switcher's buttons, stock. The pager cannot make one appear, so the class description requires it | A pager with no switcher at all has the keys and the two actions, and no pointer path |
+| With `enabled` FALSE or without a touchscreen | all of the above, unchanged | `enabled` turns off the tracker's directions and nothing else |
+| Focus at M7 | stock. The stack moves the focus into the new page if the old one held it (`adw-view-stack.c:1022-1031`) | The pager adds nothing |
+| Focus at M8 | stays where it was. If it had moved into the neighbour during the slide, hiding the neighbour takes it away (`gtkwidget.c:7070`), as when a stack hides a focused page | |
+| The pager and the bin | take no focus and are no tab stop | The pages and the buttons are |
+| Touch targets | none of the pager's or the bin's | The buttons are stock |
+| Reduced motion, animations off | the two columns of the motion table | |
+| High contrast, RTL, large text | see "Variants" | |
+
+Strings, gettext domain `priel`:
+
+| msgid | German | Translator comment |
+|---|---|---|
+| Page %u | Seite %u | Read by screen readers when a swipe or a key changes to a view that has no title. %u is the view's position, starting at 1 |
+
+Everything else the pager says is the app's page title, so the app's translation covers it.
+
+P52's a11y tests assert the two roles, the two accessible actions and their enabled state on the
+first, a middle and the last page, the text and priority of the announcement at M7 and after each
+action, the string above for a page without a title, the absence of an announcement for M8, M10,
+M12 and a click on a switcher button, and that every page is reached by the keys and by the
+switcher with `enabled` FALSE.
+
+## Variants
+
+| Variant | What changes | Reason |
+|---|---|---|
+| Dark | nothing of the pager's or the bin's. The indicator is a share of `currentColor` | *Measured:* the bin's rectangle and the stock background are the same pixels in dark |
+| High contrast | while `sliding`, the indicator has the 1 px inset ring at `--border-opacity`, which is 50 % here. At rest the stock button has the same ring | A 10 % tint is not enough to say "this page is current". The ring is what stock adds to `:checked` under `prefers-contrast: more`, so the outline travels with the indicator and never disappears on the way. Without sight of it, the `selected` state says it |
+| RTL | the first page is the rightmost. The tracker is reversed, so the offset is still positive towards the page after, which now comes in from the left. The switcher mirrors by itself, and the indicator follows the buttons' bounds. *Measured* in the reference for `dragging`: the indicator at x 199 | `AdwNavigationView` reverses its tracker in RTL. The pager reads its own direction of text and sets `ebb_swipe_tracker_set_reversed` when it changes |
+| Large text, 200 % | the bar is 55 px high, its buttons 104 × 49 at x 21, 128 and 235. The indicator takes those bounds, so in `dragging` it is 104 × 49 at x 57. Its radius stays 9 px. The pages grow as the app's content does | The bin reads bounds and holds no size. The stock radius is in pixels too |
+| Large text, the commit distance | unchanged, 126 px at 360 | A distance for the thumb does not depend on the font |
+| Narrow and wide | a bar at the bottom or a switcher in the header bar, each in its own bin. Only the one that is mapped draws | `header-dragging` is the wide case |
+| Reduced motion | nothing | See "Motion" |
+| Animations off | every settle jumps, and the bin goes from `sliding` to `landed` in the handler of the release | |
+
+The gate renders `dragging` in every variant with `dev/variants.sh all`.
