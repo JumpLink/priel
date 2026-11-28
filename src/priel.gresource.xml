@@ -4,6 +4,7 @@
 <gresources>
   <gresource prefix="/eu/jumplink/priel">
     <file>stylesheet/context-bin.css</file>
+    <file>stylesheet/pinned-header.css</file>
     <file>stylesheet/refresh-view.css</file>
     <file>stylesheet/scroll-view.css</file>
     <file>stylesheet/selection-mode.css</file>
