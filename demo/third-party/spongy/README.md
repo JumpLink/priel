@@ -31,8 +31,11 @@ The refresh view, the swipe rows and the context menus stay as they are around t
 rows are the same. What `SpongyScrollView` does not offer, and the demo does not work around:
 
 - **Pull to refresh.** `PrielRefreshView` takes its pull from `PrielScrollView`'s overscroll
-  seam. Spongy draws its own stretch at the top and has no such seam, so a pull at the top
-  stretches the list and does not start a refresh. Refresh through the menu or `Ctrl+R` still works.
+  seam. Spongy has no such seam, so the refresh view falls back to its own touch gesture: the pull
+  and Spongy's stretch at the top are two motions, not the one band of
+  `docs/design/end-of-content.md`. Until `fix(src): find the top through any GtkScrollable`, that
+  gesture took every downward drag on Spongy for a pull, wherever the list stood (Pascal, 6T,
+  2026-11-28).
 - **Release velocity in the probe.** Spongy hands no fling velocity out, so the `handed` column
   stays empty and the stretch is not part of `value`.
 - **Scroll bars and mouse drag.** There are none; `Drag with Mouse` does not apply to the list's
