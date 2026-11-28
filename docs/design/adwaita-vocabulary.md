@@ -667,6 +667,8 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
   12 px and a 32 px avatar at 12 px, exactly as in a row without the revealer. Half open the
   revealer is 23 px wide. Open, the check spans 12 to 46 px and the title or the avatar starts
   at 58 px. Right to left it mirrors. The row stays 50 px high.
+  Beside a 32 px avatar the title starts at 56 px with the check closed, as without one, and at
+  102 px with it open.
 - `widgets/_lists.scss:103-110`: a `.rich-list` row has `padding: 8px 12px`, a minimum height
   of 32 px and `border-spacing` 12 px on a `box` that is its direct child. A plain list row has
   2 px of padding (`:17`).
@@ -689,6 +691,7 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
   34 × 34 px. Inside its padding a plain row with a check is 36 px high where it was 34 px, a
   one-line `.rich-list` row 36 px where it was 34 px, a three-line one beside a 32 px avatar
   112 px where it was 59 px, and an `AdwActionRow` with a subtitle 81 px where it was 50 px.
+  With its padding the plain row is 38 px high at 100 % and the one-line `.rich-list` row 50 px.
 - *Measured:* Tab into a `GtkListView` whose `list.select-item` is disabled focuses an item and
   changes no selection.
 - `_colors.scss:273-274`: a hovered row of a list is `currentColor` at 4 %, a pressed one at

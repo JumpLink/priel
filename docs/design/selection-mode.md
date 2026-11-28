@@ -321,3 +321,149 @@ direct child of a `GtkListView` or a `GtkListBox`. It sets `has-selection-check`
 takes it away when it is unrooted. It opens with the gesture of that list, and a gesture that is
 attached to a list which already has rows tells the checks below it. A check in a list without a
 gesture stays closed. A row holds one check.
+
+## Motion
+
+Nothing here is a settle of Priel's. The checks move on the stock revealer, the colours on the
+stylesheet's transitions, and the one motion the gesture drives itself, S7, is the stock edge
+scroll of a list view's rubberband. The mode is state and never waits for a transition: `active`,
+the selection and `n-selected` are final in the handler that changes them.
+
+"Reduced" is `gtk-interface-reduced-motion`. "Off" is `gtk-enable-animations` FALSE. A check is
+46 px wide when open, 34 px of button and 12 px of gap, in both layouts.
+
+| # | Trigger | Changes | From, to | Driver | Reduced | Off | A second touch |
+|---|---|---|---|---|---|---|---|
+| S1 | the long press fires on a row, the mode off | `active` TRUE. The row is selected, the anchor and focused. Every mapped check opens. The row goes from pressed to selected and pressed, and its mark appears | check width 0 to 46 px. Row colour 8 % of `currentColor` to 39 % of the accent | the revealer, 250 ms, eased out cubic. Colour and mark: the stylesheet, 200 ms | the checks open at once (`gtkrevealer.c:296`). Colour and mark as stock | all at once | ignored until the first finger lifts, see "The extending drag" |
+| S2 | the mode is turned on by any other path | `active` TRUE. Every mapped check opens. Rows selected by that path take the selected colour | check width 0 to 46 px. Row colour none to 25 % of the accent | as S1 | as S1 | all at once | a tap toggles its row at once. The checks go on opening |
+| S3 | a tap, a click or a key toggles a row in the mode | that row's colour and its mark | none to 25 % of the accent, or back | the stylesheet, 200 ms | same | at once | each tap is its own touch and toggles its own row |
+| S4 | the extending drag reaches a row | every row between the anchor and that row takes the anchor's state: colour and mark | as S3 | the finger for which rows. The stylesheet for each row, 200 ms | same | at once | ignored |
+| S5 | `active` changes, in the app's header bar and action bar | the title crossfades. Buttons appear and disappear. The action bar slides | | the app's `GtkStack`, 200 ms. No driver for the buttons. The action bar's revealer, 250 ms | the title still crossfades (`gtkstack.c:1333`). The action bar jumps | all at once | not the gesture's |
+| S6 | a row's selected state changes | the mark in its check | unchecked ring to filled disc with the mark, or back | the stock `check`, 200 ms (`_checks.scss:20-27`) | same | at once | |
+| S7 | during the extending drag the finger is within 30 px of the top or the bottom edge of the scrolling ancestor, and has moved more than the drag threshold since it rested | the ancestor's vertical adjustment, every frame. Rows that come under the finger join the range | by (30 − d) / 3 px a frame towards that edge, where d is the finger's distance from the edge and not less than 0. So at most 10 px a frame | a tick callback on the list that sets the adjustment, as `gtklistbase.c:1381-1396` | same | same | ignored |
+| S8 | the mode is left | every row is unselected. `active` FALSE. Every mapped check closes | check width 46 px to 0. Row colour to none | the revealer, 250 ms. Colour and mark: the stylesheet, 200 ms | the checks close at once | all at once | a tap activates its row, because the mode is off. The checks go on closing |
+| S9 | a row is created, bound or mapped while the mode is on | its check is open in its first frame | | none: a revealer that is not mapped jumps (`gtkrevealer.c:293`) | same | same | |
+| S10 | `active` changes again before the checks have arrived | each check turns round where it is | from the current width | the revealer (`gtkrevealer.c:305`) | at once | at once | |
+
+In S7 the scrolling ancestor is the nearest ancestor of the list that is a `PrielScrollView` or a
+`GtkScrolledWindow`, and the adjustment is `priel_scroll_view_get_vadjustment`
+(`src/priel-scroll-view.h:30`) or `gtk_scrolled_window_get_vadjustment`. Without such an ancestor
+there is no S7. S7 ends when the finger leaves the strip, lifts or is cancelled, and when the
+adjustment is at its end. The adjustment clamps the value, so the list never goes past its first
+or last row and nothing springs back.
+
+### Reasons, by row
+
+- **S1.** The checks open when the long press fires and not when the finger lifts. The mode is
+  what the long press did, and the hand has to see it while it can still drag on. The pressed
+  row does not let go of `:active` at that moment, because stock keeps it until the lift, so the
+  stock selected and pressed colour is what shows. No rule of Priel's fights that.
+- **S1, S8, the revealer.** A check takes width, and the row's content has to make room over
+  time. `GtkRevealer` is how stock gives and takes room, and 250 ms eased out cubic is its
+  default. A spring is for something a finger let go of. Nothing is let go of here.
+- **S2.** One picture for every way in. Only the haptic and the pressed row tell S1 apart.
+- **S3, S4, S6.** A row that becomes selected is stock twice over, in the row and in the check.
+  Both transitions exist in libadwaita and are the same 200 ms.
+- **S4.** A range and not "every row the finger passed": a fast finger skips rows between two
+  events, and a range has no holes. It is also what Shift+click and Shift+arrow give.
+- **S5.** The header bar is the app's. The recipe names stock transitions so that no app has to
+  pick one.
+- **S7.** The stock edge scroll of the rubberband, with its strip and its speed. Two things
+  differ. The speed stops growing at the edge, at 10 px a frame: a finger on a phone slides on
+  over the header bar or the action bar, and a speed that grows with that distance cannot be
+  held. And it waits for the drag threshold, so that a long press on a row at the edge does not
+  scroll before the finger has moved. Stock counts in frames and not in time, so the speed
+  follows the display's refresh rate. That is finding 6.
+- **S7, reduced motion and animations off.** The list scrolls because a finger holds it at the
+  edge. That is scrolling and not a transition, and stock reads neither setting there.
+- **S8.** The selection goes at once and the checks close after it, so each check loses its mark
+  while it slides out. Holding the selection until the checks are closed would make the model
+  lie for a quarter of a second.
+- **S9.** A list view makes rows as they scroll in. A check that opened with a transition in
+  each of them would flicker down the list.
+- **The second touch.** No transition here can be caught, because none follows a finger. So a
+  second touch never meets a moving thing it could hold. It meets the state, which is final.
+
+## Haptics
+
+P50 fixes who fires and when (`touch-arbitration.md` § 8, `:373-374`). This table adds the rule
+for a fast drag, which the client does not have (`docs/haptics.md:9`).
+
+| Moment | Event | Rule |
+|---|---|---|
+| the long press enters the mode | `long-press`, once | when `active` has turned TRUE and the row is selected. No `selection` for that row |
+| a long press in the mode toggles a row | `long-press`, once | the same crossing, the long-press time |
+| the extending drag changes at least one row, in one event or in one frame of S7 | `selection`, once, however many rows that event changed | not if the last haptic of this touch began less than 100 ms before. Then the rows change silently, and no tick is made up for later |
+| the drag passes rows that are already in the range | none | nothing changed |
+| a tap, a click, a key, a header-bar button, a pointer | none | P50: no haptic without a threshold crossed by touch |
+| leaving, a cancel | none | |
+
+**Why 100 ms.** It is the length of the `long-press` effect that began this touch's selection,
+and the longest effect in the map. No tick starts inside another effect, and a drag at any speed
+gives at most ten ticks a second, which a hand feels as ticks. Without the rule a drag at 600 px a
+second over plain rows of 38 px asks for sixteen ticks of 7 ms a second, and S7 at its top speed
+for as many. The time is that of the events, and in S7 that of the frame.
+
+P50 says "once per row" (`:374`). This rule makes it "at most once per row". P50's own vector
+holds: V40 moves 200 px in 600 ms, so a row of 34 px or more is reached more than 100 ms after
+the one before, and no row with a check is lower than 38 px. The count is read from the seam, as
+`haptic_count` is in `src/priel-swipe-bin.c:226`.
+
+## Pointer and keyboard
+
+Every gesture has a key. The keys act while the focus is inside the list, from a key controller
+of the gesture's in the capture phase on the list.
+
+| Input | Outside the mode | In the mode |
+|---|---|---|
+| Tap or click on a row | activates it, stock | toggles it and makes it the anchor. Activates nothing |
+| Ctrl+click | enters with that row selected | toggles it and makes it the anchor |
+| Shift+click | enters with that row selected | every row between the anchor and it takes the anchor's state. With no anchor it toggles the row |
+| Long press by touch | S1 | toggles the row and makes it the anchor, and the drag can follow |
+| Long press or drag by pointer | nothing | nothing. The gesture's drag is touch only, and it does not turn on `enable-rubberband` |
+| Secondary click, the Menu key, Shift+F10 | the row's menu, if it has a `PrielContextBin` | the same |
+| Up, Down, Home, End, Page Up, Page Down | move the focus | move the focus and select nothing |
+| Space | `GtkListView`: enters with the focused row selected. `GtkListBox`: activates the row, stock | toggles the focused row and makes it the anchor |
+| Ctrl+Space | enters with the focused row selected | as Space |
+| Return, Enter | activates the row, stock | as Space. Nothing is activated in the mode |
+| Shift with a movement key | enters, selects the focused row as the anchor, moves the focus and selects up to it | moves the focus. Every row between the anchor and the focus takes the anchor's state. With no anchor the row that had the focus is selected first and is the anchor |
+| Ctrl+A, Ctrl+/ | enters with every row selected | selects every row |
+| Ctrl+Shift+A, Ctrl+\ | nothing | unselects every row. The mode stays on |
+| Escape, the Back key | not handled, the key goes on | leaves the mode |
+
+*Measured* on both lists with injected keys: the movement keys move the focus without a change
+of the selection, Space and Return toggle, Shift+Down and Shift+Up add from the anchor and take
+nothing away, Ctrl+A selects all thirty rows, Ctrl+Shift+A none of them, and Escape arrives.
+
+Space differs between the two lists outside the mode because stock differs: a list view binds
+Space to the row's selection (`gtklistfactorywidget.c:384-397`), a list box to its activation.
+Ctrl+Space is the one key that enters on both.
+
+## Meeting the others
+
+Who gets a touch is decided in [touch-arbitration.md](touch-arbitration.md). This table says what
+the block does beside each neighbour.
+
+| With | What happens |
+|---|---|
+| a row inside a `PrielContextBin` | the long press opens the menu, in the mode and out of it (P50, C16). The app enters the mode from a "Select" item in that menu and from the header-bar button. In the mode a tap on the row toggles it. The check goes into the bin's child, with the row's content |
+| a row inside a `PrielSwipeBin` | a touch that rests is the long press, and its drag is the extending drag: the row's tracker was denied by the claim, so a sideways drift moves nothing (P50, C18). A touch that moves at once is the row's swipe or the list's scroll, as P50 ranks them, in the mode too. This file adds no rule. The check goes into the bin's child and travels with the row |
+| a control in a row that has an `EbbLongPress` | the control's long press wins on the control, the mode is entered elsewhere on the row (P50, C15) |
+| a button or a switch inside a row | outside the mode it works. In the mode a tap on it toggles the row, because the gesture's click claims at the release (HIG `:26`) |
+| the scroll view | a drag that did not rest scrolls (C19). S7 sets its adjustment and nothing else of it |
+| `AdwNavigationView` | the list sees Escape and the Back key first. The recipe in "API" binds the page's `can-pop` |
+
+## Variants
+
+| Variant | What changes | Reason |
+|---|---|---|
+| Dark | nothing of the block's. Every colour is a stock variable or a share of `currentColor` | |
+| High contrast | the row gets nothing beyond its tint: no rule adds to a selected list row under `prefers-contrast: more`. The check carries the cue. Unchecked it is a ring in the border colour, checked a filled disc with a mark (`_checks.scss:29-31`, `:52-56`) | the selected row's cue must not rest on the accent alone, and with the check it does not: ring against disc is a difference of shape. That is why a row in the mode always shows its check |
+| RTL | the check is at the right, which is the start. The revealer slides the other way, stock (`gtkrevealer.c:122-138`). The stylesheet's rules are written in pairs. *Measured:* the positions mirror exactly | |
+| Large text, 200 % | the check stays 34 × 34 px and the gap 12 px. The rows grow with their text: a three-line row from 75 to 128 px, an `AdwActionRow` with a subtitle from 50 to 81 px inside its padding, a plain row from 38 to 40 px. The check stays centred | *measured.* The check is drawn in px, and the hand's target is the row |
+| Large text, S7 | the strip stays 30 px and the speed the same | a distance for the finger does not depend on the font |
+| Narrow and wide | nothing of the block's. The app may put the actions into the header bar on a wide window | |
+| Reduced motion | the checks and the action bar jump. Colours, marks and the title's crossfade stay | see "Motion" |
+| Animations off | everything jumps except S7 | |
+
+The gate renders `selected` in every variant with `dev/variants.sh all`.
