@@ -199,7 +199,7 @@ offset is in pixels, positive towards the page after.
 | `dragging` | first page, offset 120 | the first page 120 px out over the start edge, the second page in the 120 px at the end. The indicator at x 61, a third of the way from the first button at 27 to the second at 130 |
 | `dragging-previous` | second page, offset −120 | the second page 120 px out over the end edge, the first page in the 120 px at the start. The indicator at x 96, a third of the way from 130 back to 27 |
 | `landed` | first page, a settle to the second run to its end, the frame M7 leaves | the second page at rest above a stock bar with the second button selected at full strength. The bin has `landed` and draws nothing |
-| `skipping` | as `dragging`, the second page hidden | the third page in the 120 px at the end. Two buttons, at x 79 and 182, and the indicator at x 113 |
+| `skipping` | as `dragging`, the second page hidden | the third page in the 120 px at the end. Two buttons, at x 79 and 182, and the indicator at x 113. The x values are for LTR. The stock bar is not an exact mirror at 360 px, so in RTL the indicator follows the bar's own button positions, and the reference's margin is 112 px, not the mirror of 113 |
 | `header-dragging` | as `dragging`, the switcher a wide `AdwViewSwitcher` in the header bar's title, no bar | the pages as in `dragging` below the header bar. The indicator is 114 × 34 at x 39 in the bin, a third of the way from the first button at 0 to the second at 117 |
 | `bare-dragging` | as `dragging`, no switcher anywhere | the two pages and nothing else |
 
