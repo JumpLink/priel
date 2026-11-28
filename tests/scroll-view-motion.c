@@ -12,6 +12,7 @@
 #include <priel.h>
 
 #include "ebb-fling.h"
+#include "priel-adwaita-preset.h"
 #include "priel-scroll-view-private.h"
 #include "priel-test-log.h"
 
@@ -277,9 +278,10 @@ static void
 coasts_the_full_distance (GtkWidget *child,
                           double     velocity)
 {
-  Fixture  f;
-  EbbFling fling;
-  double   from, coast, want;
+  Fixture         f;
+  EbbScrollPreset preset;
+  EbbFling        fling;
+  double          from, coast, want;
 
   fixture_init (&f, child);
   gtk_adjustment_set_value (f.vadj, 400);
@@ -287,7 +289,10 @@ coasts_the_full_distance (GtkWidget *child,
   from = gtk_adjustment_get_value (f.vadj);
   g_assert_cmpfloat (end_value (&f) - from, >, 1000);
 
-  ebb_fling_init (&fling, 0.015, 160);
+  /* The distance to expect is the curve's own, read from the preset the view runs on, so this test
+   * owns no number of its own: whatever the fling is worth, all of it has to arrive. */
+  priel_adwaita_scroll_preset (&preset);
+  ebb_fling_init (&fling, preset.fling_friction, preset.fling_ppi);
   ebb_fling_start (&fling, velocity);
   want = fabs (ebb_fling_distance (&fling));
 
