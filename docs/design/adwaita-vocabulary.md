@@ -542,6 +542,100 @@ What the pager's mechanism rests on, read and *measured* on 2026-11-28:
 - An announcement of Priel's is made at `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM`, the polite
   priority `AdwToastOverlay` uses, see "Pulling, uncovering, progress".
 
+## Selection (read for P53)
+
+Read on 2026-11-28 for `selection-mode.md`. Stylesheet and libadwaita lines are `42f647ff`, GTK
+lines are `d706775788` (4.23.2-118), HIG lines are `97028ea`. *Measured* means a prototype of
+stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
+
+- `widgets/_checks.scss:83-95`: `checkbutton.selection-mode` rounds the button and its `check` to
+  100 px and gives the `check` 7 px of padding. The base `check` (`:20-27`) is 14 × 14 px with
+  3 px of padding, changes on `$button_transition`, and draws its empty state as
+  `box-shadow: inset 0 0 0 2px $trough_color`, under `prefers-contrast: more` in `$border_color`
+  (`:29-31`). `:checked` fills with `--accent-bg-color` and draws the mark in `--accent-fg-color`
+  (`:52-56`). `checkbutton` itself has 3 px of padding (`:3-6`). *Measured:* a
+  `.selection-mode` check button with no label is 34 × 34 px. `doc/style-classes.md:450-452`
+  documents the class, and `demo/pages/styles/adw-style-demo-dialog.ui:851-853` uses it.
+- `_colors.scss:276-278`: a selected row of a list is `--accent-bg-color` at 25 %, hovered 32 %,
+  pressed 39 % (`$view_selected_color` and its two neighbours), set by `row:selected` in
+  `widgets/_lists.scss:92-94` and `:83-88`. A boxed list keeps that colour: its own rules only
+  exclude the selected row from hover (`:352`, `:592`), and `.boxed-list-separate` repeats it
+  (`:578-579`). Only inside `.osd` is it `currentColor` at 10 % (`:68-70`). No rule adds anything
+  to a selected list row under `prefers-contrast: more`; only `gridview > child:selected` gets an
+  inset border there (`widgets/_views.scss:59-65`).
+- `doc/style-classes.md:387-399`: a boxed list is meant to have `selection-mode` none.
+- `adw-action-row.c:475`: `adw_action_row_add_prefix` makes the row's `.prefixes` box visible,
+  and only removing the last prefix hides it again (`:524`). *Measured:* a title that starts
+  12 px into the header box starts at 24 px as soon as the row has any prefix, even an invisible
+  one or a revealer that is closed. With a visible `.selection-mode` check as the only prefix the
+  check spans 12 to 46 px and the title starts at 58 px, so the stock gap between them is 12 px.
+  The row stays 50 px high inside its padding.
+- *Measured,* `.rich-list`: a closed `GtkRevealer` that is a child of the row's `box` still costs
+  one `border-spacing` slot of 12 px. A revealer in the first column of a `GtkGrid`, holding the
+  check with `margin-end` 12, is 0 px wide when closed and 46 px when open, and the content
+  beside it does not move until it opens. A row whose content is lower than the check is 34 px
+  high inside its padding, open or closed, because a revealer that slides sideways keeps its
+  child's height. A row of three lines beside a 32 px avatar is 59 px inside its padding, 75 px
+  in all.
+- `gtkrevealer.c:122-138`: `effective_transition` swaps slide-left and slide-right in a
+  right-to-left revealer. `:293`: a revealer that is not mapped jumps.
+- `gtkactionbar.c:178-201`: `GtkActionBar:revealed` drives a revealer inside the bar, with the
+  revealer's defaults. `adw-toolbar-view.c:736-749`: the top and bottom bars of an
+  `AdwToolbarView` sit in revealers too. `adw-header-bar.c` has no transition of its own.
+  `adw-view-switcher-title.ui:7` swaps a header bar's title by a crossfade.
+- `gtklistbase.c:374-448`, `gtk_list_base_select_item (pos, modify, extend)`: with `extend` it
+  acts on the range between the tracked anchor and `pos`. With `modify` as well the range takes
+  the anchor's state: selected without touching the rest, or unselected (`:401-417`). Without
+  `modify` it replaces the selection by the range. The anchor does not move (`:430-431`). Without
+  `extend`, `modify` toggles `pos` and no `modify` replaces the selection by it, and both make
+  `pos` the anchor (`:433-448`). The actions are `list.select-item (ubb)` (`:1333`),
+  `list.select-all` (`:1344`), `list.unselect-all` (`:1355`). Arrow keys select and replace,
+  with Ctrl they only move the focus, with Shift they extend (`:1204-1230`). Ctrl+A and Ctrl+/
+  select all, Ctrl+Shift+A and Ctrl+\ unselect all (`:1370-1376`).
+- `gtklistfactorywidget.c:438-476`: the row of a `GtkListView` selects on release through
+  `list.select-item`, with Ctrl as `modify` and Shift as `extend` and no case for touch, and then
+  activates when the list has `single-click-activate`. Its click gesture is in the bubble phase
+  on the row. `:347-360`: the row offers `listitem.select (bb)`, which calls `list.select-item`
+  with the row's own position, so a caller needs the row widget and no position. Space, alone or
+  with Ctrl or Shift, toggles through it (`:384-397`). `gtklistitembase.c:97-104` sets
+  `GTK_STATE_FLAG_SELECTED` and the accessible `selected` state on the row.
+  `gtklistitemmanager.c:1385` keeps the rows in model order as children of the list.
+- *Measured,* `GtkListView` with a `GtkMultiSelection`:
+  `gtk_widget_action_set_enabled (list, "list.select-item", FALSE)` stops `list.select-item` and
+  every row's `listitem.select`, and leaves `list.select-all` working.
+  `gtk_widget_pick` and a walk to the list's direct child finds the row under a point.
+  `listitem.select (TRUE, FALSE)` on that row toggles it. `(TRUE, TRUE)` from a selected anchor
+  at 1 to row 2 gives {1, 2}, then to row 0 gives {0, 1, 2}: it adds and never takes away. From
+  an anchor that is not selected it selects nothing.
+- `gtklistview.c:1102`: the list is `multi-selectable` to assistive technology exactly when its
+  model is a `GtkMultiSelection`. `gtkmultiselection.h:30`: that type is final.
+  `gtkselectionmodel.h:77-97` is the whole interface.
+- `gtklistbox.c`: a `GtkListBox` does not implement `GtkSelectionModel`. Its selection is its
+  own: `gtk_list_box_select_row`, `gtk_list_box_unselect_row`, `gtk_list_box_get_selected_rows`
+  (`gtklistbox.h:153-225`). `gtk_list_box_set_selection_mode` unselects every row on the way to
+  `none` and updates `multi-selectable` (`:1195-1224`). In `multiple` a touch tap toggles and a
+  plain click replaces (`:1969-1984`), but with `activate-on-single-click` a single press
+  activates the row and neither happens (`:1958`). The keys are those of the list view
+  (`:754-773`, `:1574-1584`). *Measured:* `select_row` does nothing in mode `none`, the row last
+  selected is `gtk_list_box_get_selected_row`, and a row emits `state-flags-changed` with
+  `GTK_STATE_FLAG_SELECTED` when it is selected and unselected.
+- `gtkwindow.c:6721-6733`, `:6889-6894`: `:active` is set on the widget under a press and on
+  every ancestor when the implicit grab begins and cleared when it ends. No gesture's claim or
+  denial touches it, so a pressed row looks pressed until the finger lifts.
+- `gtklistbase.c:1446-1476`: a list view's rubberband scrolls at the edge by
+  `(30 − distance to the edge) / 3` px per frame inside a strip of 30 px (`SCROLL_EDGE_SIZE`,
+  `:1443`), from a tick callback that sets the adjustment (`:1381-1396`), so 10 px a frame at
+  the edge itself. Past the edge the same formula keeps growing. The adjustment clamps the
+  value. Nothing reads `gtk-enable-animations` there.
+- HIG `patterns/containers/selection-mode.rst`: at least three actions (`:17`). A long press
+  selects on a touchscreen (`:23`). The mode is active when one or more items are selected
+  (`:24`). A click anywhere on an item toggles it (`:26`). The header bar shows a cancel button
+  and its heading the number of selected items (`:27`). An action bar at the bottom holds the
+  actions (`:28`). Its API reference names `GtkActionBar` and `.selection-mode`, and no widget.
+- Adwaita's icon theme has `selection-mode-symbolic` and `edit-select-all-symbolic`.
+- docs/haptics.md: `selection` is 7 ms and `long-press` 100 ms in feedbackd's quiet profile, and
+  the client does not limit its rate.
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
