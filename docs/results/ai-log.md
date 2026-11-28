@@ -40,3 +40,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P68 | `paid-opus` draft, signed by delegation (0008), no Fable revision | 0 | none yet |
 | P56 | `paid-sonnet` | 0 | none yet |
 | P69 | `paid-sonnet` | 0 | none yet |
+| P70 | `paid-sonnet` | 0 | none yet |

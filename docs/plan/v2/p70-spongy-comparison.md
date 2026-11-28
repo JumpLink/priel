@@ -1,6 +1,6 @@
 # P70 — The demo's list, with Priel or with libspongy, side by side
 
-Status: open
+Status: done
 Executor: `paid-sonnet` · Needs: P67 · Unblocks: P71, P66
 
 **Goal.** Pascal, 2026-11-28, on the 6T: the VibeOS apps (Material look) feel much smoother than
