@@ -84,7 +84,6 @@ struct _PrielPinnedHeader
   GtkListItemFactory *factory;
   GtkSelectionModel  *model;
   GHashTable         *live; /* the child of a bound GtkListHeader -> the GtkListHeader */
-  gboolean            rebinding;
 
   GtkWidget *focus_root;
   gulong     focus_handler;
@@ -253,8 +252,10 @@ set_hadjustment (PrielPinnedHeader *self,
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_HADJUSTMENT]);
 }
 
+static void child_header_factory_changed (GObject *object, GParamSpec *pspec, PrielPinnedHeader *self);
+
 /* The list hands a new factory to every header widget it has, so headers bound before the wrapper
- * listened are bound again. The two notifications this causes are ours and are ignored. */
+ * listened are bound again. The two notifications this causes are ours and are blocked. */
 static void
 rebind_headers (PrielPinnedHeader *self)
 {
@@ -264,10 +265,10 @@ rebind_headers (PrielPinnedHeader *self)
     return;
 
   g_object_ref (factory);
-  self->rebinding = TRUE;
+  g_signal_handlers_block_by_func (self->child, child_header_factory_changed, self);
   gtk_list_view_set_header_factory (self->child, NULL);
   gtk_list_view_set_header_factory (self->child, factory);
-  self->rebinding = FALSE;
+  g_signal_handlers_unblock_by_func (self->child, child_header_factory_changed, self);
   g_object_unref (factory);
 }
 
@@ -303,9 +304,6 @@ child_header_factory_changed (GObject *object    G_GNUC_UNUSED,
                               GParamSpec *pspec  G_GNUC_UNUSED,
                               PrielPinnedHeader *self)
 {
-  if (self->rebinding)
-    return;
-
   connect_factory (self);
   rebind_headers (self);
   gtk_widget_queue_allocate (GTK_WIDGET (self));
@@ -538,13 +536,23 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
                                    int        baseline)
 {
   PrielPinnedHeader *self = PRIEL_PINNED_HEADER (widget);
+  double             start_value;
 
   if (!self->child) {
     unpin (self);
     return;
   }
 
+  start_value = self->vadjustment ? gtk_adjustment_get_value (self->vadjustment) : 0;
   gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
+
+  /* A list view anchors on its first row when it is allocated at the start, which scrolls the
+   * first header out of view. The start stays the start. */
+  if (self->vadjustment && start_value <= gtk_adjustment_get_lower (self->vadjustment) &&
+      gtk_adjustment_get_value (self->vadjustment) > start_value) {
+    gtk_adjustment_set_value (self->vadjustment, start_value);
+    gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
+  }
   update_pin (self, width, height);
 
   if (self->focus_moved) {
