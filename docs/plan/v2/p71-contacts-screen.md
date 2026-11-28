@@ -23,7 +23,7 @@ signed blocks; this list is the whole design. Anything it leaves open is a gap: 
   nothing).
 - Each row: `PrielSwipeBin`, start action "Call" (suggested role), end action "Delete"
   (destructive, dismisses, with an undo toast); `PrielContextBin` with Call, Message, Favourite,
-  Delete; `PrielSelectionGesture` on the list — a long press enters selection, the header bar shows
+  Delete; `PrielSelectionGesture` on the list — the row menu's "Select" item enters selection (a long press on a `PrielContextBin` row opens its menu, `selection-mode.md` row C16), the header bar shows
   the count and Delete, Escape or the back gesture leaves.
 - **Favourites:** the same rows as a grid of avatars is out of scope; a plain list of 12 is enough.
 - **Recent:** a list of 40 calls with time, in the same engine.
