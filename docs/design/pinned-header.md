@@ -82,7 +82,7 @@ measured, and P56's test asserts it.
 tracks, it creates the header widget of that range's section (`gtk_list_item_manager_ensure_items`,
 `gtklistitemmanager.c:1283`, the header at `:1314-1339`). The rows on screen are always tracked.
 So the header of the section at the top edge exists as a widget, bound and not allocated, however
-far above it lies. *Measured* in a section of 400 rows, 12 000 px in: found, `start 18`,
+far above it lies. *Measured* in a section of 400 rows, 10 000 px in: found, `start 18`,
 `end 418`. This is how the list is built and no header says it. Finding 3.
 
 **Which header, on a fling.** *Measured:* 80 frames, among them twelve of 937 px, twenty of
@@ -118,7 +118,7 @@ above its `page-size`. In each case the list behaves as it does without the wrap
 | Its own scrolling | after allocating it, if its vertical adjustment (`gtk_scrollable_get_vadjustment`, `gtkscrollable.h:56`) is not 0, set it to 0 (`gtkadjustment.h:84`) and allocate it once more | A list view anchors on a row, which puts its header out of view. *Measured:* without this the copy's header was off its place in 80 of 80 allocations, with it in 0, at 1 to 3 second allocations in 80 frames |
 | Too tall | when `H` is more than half the wrapper's height, nothing is pinned | At least half of the view stays list. The block's own number, decision 6 |
 | Focus | `gtk_widget_set_can_focus (copy, FALSE)` (`gtkwidget.h:377`) | See "Accessibility" |
-| Its rows | it has no row factory, so its rows are empty. They lie below its header and outside its `H` px, and a list clips itself (`gtklistbase.c:2072`) | *Measured:* 13 children after a change of section, none drawn or picked |
+| Its rows | it has no row factory, so its rows are empty. They lie below its header and outside its `H` px, and a list clips itself (`gtklistbase.c:2072`) | *Measured:* 13 children after a change of section |
 | Touch | the copy can be targeted | P50, C21: a tap on the header reaches the header's control or nobody, never the row under it. *Measured:* a pick at (180, 10) returns the copy's header |
 
 ## It is not a new surface
@@ -499,10 +499,10 @@ These are outside this file and are in the P55 report:
 1. **A change of the pinned section costs a rebuild of the copy.** The slice changes, and the
    copy's list view drops its children and builds the new section's header and up to 200 empty
    rows (`gtklistview.c:37`). *Measured* in the probe, in Python, under a headless compositor:
-   the slowest allocation of a run was between 6 and 41 ms over ten runs, nearly all of it in the
-   copy, in the 12 to 20 frames of 160 in which the section changed. With a slice of one row one
-   run gave 19 ms against 33 ms. A frame at 60 Hz is 16.7 ms. The frames in between cost a walk
-   over the list's children and nothing else. P56's bench on the 6T's trace is the judge
+   the slowest allocation of a run was between 6 and 41 ms over some twenty runs, nearly all of it
+   in the copy, in the 7 to 20 frames of a run in which the section changed. With a slice of one
+   row three runs gave 5, 8 and 19 ms where the whole section gave 12, 13 and 33 ms beside them. A frame at 60 Hz is 16.7 ms. The frames in between cost a walk
+   over the list's children and nothing else. P56's bench on `bench/traces/flick.trace` is the judge
    ("Follow-ups").
 2. **In the copy's header `start` is 0.** The copy's model is a slice, so its `GtkListHeader`
    counts from the section's first row: `start` 0 and `end` the section's length, where the
@@ -511,7 +511,7 @@ These are outside this file and are in the P55 report:
 3. **The block leans on how the list is built, not on a promise.** That the header widget of the
    section at the upper edge exists while its rows are on screen is in
    `gtklistitemmanager.c:1314-1339` and in no header or documentation. It held in every frame
-   measured, 12 000 px into a section of 400 rows too. If it stops holding the block pins nothing
+   measured, 10 000 px into a section of 400 rows too. If it stops holding the block pins nothing
    ("Retirement").
 4. **The header factory must be a `GtkSignalListItemFactory`.** `bind` is the only public way to
    learn which child of the list is a header and which section it stands for. A

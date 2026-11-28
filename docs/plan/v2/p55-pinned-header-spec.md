@@ -1,6 +1,6 @@
 # P55 — `PrielPinnedHeader`: look and motion, specified
 
-Status: open
+Status: written 2026-11-28, waiting for sign-off (`docs/design/pinned-header.md`)
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P56
 
 **Goal.** `docs/design/pinned-header.md`, complete enough that P56 chooses nothing — a boxed-list
