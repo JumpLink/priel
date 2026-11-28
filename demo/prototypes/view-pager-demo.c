@@ -120,10 +120,10 @@ static void
 activate (GApplication *app, gpointer d G_GNUC_UNUSED)
 {
   static const char *const titles[] = { "Inbox", "Contacts", "Calendar" };
-  GtkWidget *switcher = adw_view_switcher_new ();
-  GtkWidget *header = adw_header_bar_new ();
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *bin;
+  GtkWidget               *switcher = adw_view_switcher_new ();
+  GtkWidget               *header = adw_header_bar_new ();
+  GtkWidget               *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget               *bin;
 
   A.stack = ADW_VIEW_STACK (adw_view_stack_new ());
   for (int i = 0; i < 3; i++) {
