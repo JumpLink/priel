@@ -975,9 +975,9 @@ preferences_changed_cb (GObject *row      G_GNUC_UNUSED,
 }
 
 static void
-catalogue_changed_cb (AdwSwitchRow *row,
+catalogue_changed_cb (AdwSwitchRow     *row,
                       GParamSpec *pspec G_GNUC_UNUSED,
-                      Preferences *prefs)
+                      Preferences      *prefs)
 {
   if (!prefs->loading)
     priel_demo_window_set_catalogue (prefs->window, adw_switch_row_get_active (row));
