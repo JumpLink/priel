@@ -606,3 +606,24 @@ if inject.found() and find_program('python3').found()
     )
   endforeach
 endif
+
+# PrielPinnedHeader in every built state against its stock-widget reference (plan P56,
+# docs/design/pinned-header.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh. The boxed- states are look only and have no widget.
+pinned_header_reftest = executable('pinned-header-reftest',
+  'pinned-header-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+pinned_header_dir = meson.current_source_dir() / 'reftests' / 'pinned-header'
+foreach state : [ 'rest', 'pinned', 'handover', 'plain', 'sidebar', 'refresh-gap', 'displaced-top',
+                  'displaced-end' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest pinned-header: ' + state + ' ' + dir, pinned_header_reftest,
+      args: [ pinned_header_dir / state + '.ui', meson.current_build_dir() / 'pinned-header-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach

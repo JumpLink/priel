@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- handover: the header of C is 20 px below the top edge and has pushed the one of B 22 px out -->
+<!-- Written by gen-ui.py. Edit that, not this. The model and factories are set by tests/pinned-header-reftest.c. -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style><class name="view"/></style>
+    <child>
+      <object class="GtkScrolledWindow" id="scrolled"><property name="hscrollbar-policy">never</property><property name="vscrollbar-policy">external</property><property name="vexpand">true</property><property name="child"><object class="PrielPinnedHeader" id="wrapper"><property name="child"><object class="GtkListView" id="list"><style><class name="rich-list"/></style></object></property></object></property></object>
+    </child>
+  </object>
+</interface>
