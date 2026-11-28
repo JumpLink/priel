@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pascal Garber
+# SPDX-License-Identifier: MIT
+#
+# Vendored unchanged: the nearest .clang-format wins, so the format gate leaves these files alone.
+DisableFormat: true
+SortIncludes: Never
