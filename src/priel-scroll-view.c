@@ -111,7 +111,7 @@ struct _PrielScrollView
   double              threshold;
   gboolean            allow_mouse_drag;
   gboolean            writing;
-  gboolean            allocating;
+  gboolean            in_frame;
   guint               tick_id;
   guint               flywheel_id;
   double              begin_ms;
@@ -950,12 +950,15 @@ value_changed_cb (GtkAdjustment   *adj,
   if (self->writing)
     return;
 
-  /* The child's own layout arithmetic, not someone else scrolling: a GtkListView re-derives the
-   * value from its anchor item in every allocation (gtk_adjustment_configure out of
+  /* A write that arrives while a frame is being produced belongs to the widgets producing it, so
+   * it is the child's own layout arithmetic and not someone else scrolling: a GtkListView
+   * re-derives the value from its anchor item in every allocation (gtk_adjustment_configure out of
    * gtk_widget_allocate) and lands a pixel or two off what the view wrote. Read as a foreign write
    * that cut a fling two frames after the release -- 78 px of 444 on the OnePlus 6T -- and crept
-   * the drag's base away under the finger (docs/plan/v2/p72-scroll-stutter.md). */
-  if (self->allocating)
+   * the drag's base away under the finger. Keyboard, focus, the scrollbar and an assistive tool
+   * all reach the adjustment from a dispatched event or action, which GDK delivers between frames,
+   * never inside one (docs/plan/v2/p72-scroll-stutter.md). */
+  if (self->in_frame)
     return;
 
   for (int a = 0; a < 2; a++) {
@@ -1044,9 +1047,57 @@ size_allocate (GtkWidget *widget,
 
   if (dx != 0 || dy != 0)
     transform = gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (dx, dy));
-  self->allocating = TRUE;
   gtk_widget_allocate (self->window, width, height, baseline, transform);
-  self->allocating = FALSE;
+}
+
+/* The frame, from its first phase to its last. GDK pauses event delivery for all of it and runs the
+ * whole cycle inside one main loop callback, so nothing but the frame's own update, layout and
+ * paint can write an adjustment in between -- which is what tells the child's correction of the
+ * value apart from a scroll made from outside, see value_changed_cb. Both phases are emitted on
+ * every frame without being asked for; the measured order is before-paint, update, the child's
+ * write, layout, paint, after-paint. */
+static void
+frame_entered_cb (GdkFrameClock *clock G_GNUC_UNUSED,
+                  PrielScrollView     *self)
+{
+  self->in_frame = TRUE;
+}
+
+static void
+frame_left_cb (GdkFrameClock *clock G_GNUC_UNUSED,
+               PrielScrollView     *self)
+{
+  self->in_frame = FALSE;
+}
+
+static void
+realize (GtkWidget *widget)
+{
+  PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
+  GdkFrameClock   *clock;
+
+  GTK_WIDGET_CLASS (priel_scroll_view_parent_class)->realize (widget);
+
+  clock = gtk_widget_get_frame_clock (widget);
+  if (clock == NULL)
+    return;
+  g_signal_connect (clock, "before-paint", G_CALLBACK (frame_entered_cb), self);
+  g_signal_connect (clock, "after-paint", G_CALLBACK (frame_left_cb), self);
+}
+
+static void
+unrealize (GtkWidget *widget)
+{
+  PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
+  GdkFrameClock   *clock = gtk_widget_get_frame_clock (widget);
+
+  if (clock != NULL) {
+    g_signal_handlers_disconnect_by_func (clock, frame_entered_cb, self);
+    g_signal_handlers_disconnect_by_func (clock, frame_left_cb, self);
+  }
+  self->in_frame = FALSE;
+
+  GTK_WIDGET_CLASS (priel_scroll_view_parent_class)->unrealize (widget);
 }
 
 static void
@@ -1230,6 +1281,8 @@ priel_scroll_view_class_init (PrielScrollViewClass *klass)
   widget_class->measure = measure;
   widget_class->get_request_mode = get_request_mode;
   widget_class->size_allocate = size_allocate;
+  widget_class->realize = realize;
+  widget_class->unrealize = unrealize;
   widget_class->unmap = unmap;
 
   /**
