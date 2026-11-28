@@ -646,6 +646,41 @@ focus_row (GtkWidget *row)
   gtk_widget_grab_focus (row);
 }
 
+/* The finger came back over rows it had taken: they return to the opposite of the anchor's state. */
+static void
+retreat (PrielSelectionGesture *self,
+         GtkWidget             *row)
+{
+  graphene_rect_t a, o, n;
+  double          ay, oy, ny;
+  GtkWidget      *keep = self->anchor;
+
+  if (!self->reached || !gtk_widget_compute_bounds (self->anchor, self->list, &a) ||
+      !gtk_widget_compute_bounds (self->reached, self->list, &o) || !gtk_widget_compute_bounds (row, self->list, &n))
+    return;
+  ay = a.origin.y;
+  oy = o.origin.y;
+  ny = n.origin.y;
+  /* Only a move towards the anchor gives rows back. */
+  if (fabs (ny - ay) >= fabs (oy - ay) && (ny - ay) * (oy - ay) >= 0)
+    return;
+  for (GtkWidget *c = gtk_widget_get_first_child (self->list); c; c = gtk_widget_get_next_sibling (c)) {
+    graphene_rect_t b;
+    double          y;
+
+    if (!row_ok (self, c) || !gtk_widget_compute_bounds (c, self->list, &b))
+      continue;
+    y = b.origin.y;
+    if (fabs (y - ay) > fabs (oy - ay) || (y - ay) * (oy - ay) < 0)
+      continue;
+    if (fabs (y - ay) > fabs (ny - ay) || (y - ay) * (ny - ay) < 0) {
+      if (row_selected (c) == self->anchor_state)
+        toggle_row (self, c);
+    }
+  }
+  set_anchor (self, keep);
+}
+
 /* The touch has reached ROW: everything between the anchor and it takes the anchor's state. */
 static void
 extend_to (PrielSelectionGesture *self,
@@ -656,10 +691,10 @@ extend_to (PrielSelectionGesture *self,
 
   if (!row || row == self->reached || !self->anchor)
     return;
-  set_reached (self, row);
-
   before = count_selected (self);
   g_object_freeze_notify (G_OBJECT (self));
+  retreat (self, row);
+  set_reached (self, row);
   range_to (self, row);
   update_count (self);
   g_object_thaw_notify (G_OBJECT (self));

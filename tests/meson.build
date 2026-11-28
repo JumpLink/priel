@@ -503,3 +503,15 @@ foreach dir : [ 'ltr', 'rtl' ]
     is_parallel: false,
   )
 endforeach
+
+# PrielSelectionGesture and PrielSelectionCheck on both lists (plan P54, docs/design/selection-mode.md).
+test('selection mode',
+  executable('test-selection-mode',
+    'selection-mode.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
