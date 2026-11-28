@@ -596,9 +596,10 @@ new_message_page (PrielDemoWindow *self,
 
   clamp = adw_clamp_new ();
   adw_clamp_set_child (ADW_CLAMP (clamp), box);
-  scrolled = gtk_scrolled_window_new ();
-  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), clamp);
+  scrolled = priel_scroll_view_new ();
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scrolled), GTK_POLICY_NEVER);
+  priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scrolled), GTK_POLICY_AUTOMATIC);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scrolled), clamp);
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), scrolled);
 
   page = GTK_WIDGET (adw_navigation_page_new (toolbar, demo_message_get_sender (message)));
