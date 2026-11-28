@@ -72,7 +72,7 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
-demo_window_sources = files('demo-contact.c', 'demo-contacts.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
+demo_window_sources = files('demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
 
 executable('priel-demo',
   'main.c',

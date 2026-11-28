@@ -55,16 +55,25 @@ PrielDemoWindow *priel_demo_window_new (AdwApplication *app,
                                         int             scene,
                                         const char     *state);
 
-/* The demo opens on the contacts screen (docs/plan/v2/p71-contacts-screen.md). STATE is one of
- * demo_contacts_state_known (). */
-PrielDemoWindow *priel_demo_window_new_contacts (AdwApplication *app,
-                                                 const char     *state);
+/* The demo opens on its home page of apps (docs/plan/v2/p73-app-suite.md). ID is an app of
+ * demo-apps.c, opened straight away, or NULL for the home page. STATE is one of
+ * demo_contacts_state_known () and applies to the contacts app. */
+PrielDemoWindow *priel_demo_window_new_app (AdwApplication *app,
+                                            const char     *id,
+                                            const char     *state);
 
-/* TRUE: the catalogue of presets 0 to 6; FALSE: the contacts screen. */
+/* Pushes the app ID on the home page (creating it once) and returns it; NULL for an unknown ID. */
+GtkWidget *priel_demo_window_open_app (PrielDemoWindow *self,
+                                       const char      *id);
+/* The app's page once opened, else NULL. */
+GtkWidget *priel_demo_window_get_app (PrielDemoWindow *self,
+                                      const char      *id);
+
+/* TRUE: the catalogue of presets 0 to 6; FALSE: the home page. */
 void     priel_demo_window_set_catalogue (PrielDemoWindow *self,
                                           gboolean         catalogue);
 gboolean priel_demo_window_get_catalogue (PrielDemoWindow *self);
-/* The DemoContacts page, or NULL while the catalogue has been the only screen. */
+/* The contacts page, or NULL while it has not been opened. */
 GtkWidget *priel_demo_window_get_contacts (PrielDemoWindow *self);
 
 void  priel_demo_window_get_switches (PrielDemoWindow   *self,

@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <priel.h>
 
+#include "demo-apps.h"
 #include "demo-contacts.h"
 #include "priel-probe.h"
 #include "priel-scroll-view-private.h"
@@ -30,12 +31,14 @@ typedef struct
   gboolean scroll_view;
   char    *engine;
   gboolean self_test;
+  char    *app;
 } Options;
 
-static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE };
+static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE, NULL };
 
 static const GOptionEntry entries[] = {
-  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with catalogue preset <n> (0 to 6) instead of the contacts screen"), "n" },
+  { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with catalogue preset <n> (0 to 6) instead of the home page"), "n" },
+  { "app", 0, 0, G_OPTION_ARG_STRING, &options.app, N_ ("Open the app <id> straight away (contacts)"), "id" },
   { "state", 0, 0, G_OPTION_ARG_STRING, &options.state, N_ ("Show state <name>"), "name" },
   { "quit-after", 0, 0, G_OPTION_ARG_INT, &options.quit_after, N_ ("Quit after <s> seconds"), "s" },
   { "text-scale", 0, 0, G_OPTION_ARG_DOUBLE, &options.text_scale, N_ ("Scale text by <n>"), "n" },
@@ -151,6 +154,12 @@ handle_local_options_cb (GApplication *app  G_GNUC_UNUSED,
     g_printerr ("priel-demo: unknown engine '%s' (priel, spongy or gtk)\n", options.engine);
     return 1;
   }
+  if (options.app && !demo_apps_find (options.app)) {
+    g_printerr ("priel-demo: unknown app '%s'\n", options.app);
+    return 1;
+  }
+  if (options.scene < 0 && options.state && !options.app && demo_contacts_state_known (options.state))
+    options.app = g_strdup ("contacts");
   if (options.scene < 0 && options.state && !demo_contacts_state_known (options.state))
     options.scene = 0;
   if (options.scene >= 0 && !priel_demo_state_possible (options.scene, options.state)) {
@@ -294,7 +303,7 @@ run_contacts_cases (PrielDemoWindow *window,
                     const char      *name)
 {
   g_autofree char   *scroll_trace = g_build_filename (TRACE_DIR, "vertical-scroll.trace", NULL);
-  GtkWidget         *contacts = priel_demo_window_get_contacts (window);
+  GtkWidget         *contacts;
   AdwNavigationView *nav;
   DemoContactsParts  parts;
   GtkAdjustment     *adjustment;
@@ -304,6 +313,8 @@ run_contacts_cases (PrielDemoWindow *window,
 
   priel_demo_window_set_catalogue (window, FALSE);
   spin (500);
+  contacts = priel_demo_window_open_app (window, "contacts");
+  spin (800);
   nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (contacts, ADW_TYPE_NAVIGATION_VIEW));
   demo_contacts_get_parts (DEMO_CONTACTS (contacts), &parts);
   adjustment = parts.all_vadjustment;
@@ -429,6 +440,38 @@ run_contacts_cases (PrielDemoWindow *window,
          "back swipe: the page pops", name);
 }
 
+/* The shell: a tap on an app of the home page opens it, the back swipe returns home. */
+static void
+run_shell_cases (PrielDemoWindow *window,
+                 const char      *name)
+{
+  AdwNavigationView *nav = ADW_NAVIGATION_VIEW (gtk_widget_get_ancestor (priel_demo_window_get_contacts (window), ADW_TYPE_NAVIGATION_VIEW));
+  GtkWidget         *row = NULL;
+  graphene_rect_t    bounds;
+  GString           *trace;
+
+  trace = trace_new ();
+  trace_line (trace, 6, 400, 300, 400, 250, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  check (g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "home") == 0,
+         "back swipe: the app returns to the home page", name);
+
+  for (GtkWidget *w = find_type (GTK_WIDGET (window), ADW_TYPE_ACTION_ROW); w; w = NULL)
+    row = w;
+  if (row && gtk_widget_compute_bounds (row, GTK_WIDGET (window), &bounds)) {
+    trace = trace_new ();
+    g_string_append_printf (trace, "0 %d %d\n", (int) (bounds.origin.x + bounds.size.width / 2),
+                            (int) (bounds.origin.y + bounds.size.height / 2));
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1000);
+  }
+  check (g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "contacts") == 0,
+         "tap: an app of the home page opens", name);
+}
+
 /* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
  * options asked for goes first, then the others by the switch the preferences use. */
 static void
@@ -482,6 +525,7 @@ run_self_test (PrielDemoWindow *window)
     check (gtk_adjustment_get_value (adjustment) > 100, "a finger drag scrolled the list", name);
 
     run_contacts_cases (window, engine, name);
+    run_shell_cases (window, name);
     priel_demo_window_set_catalogue (window, TRUE);
     spin (300);
   }
@@ -521,7 +565,7 @@ activate_cb (GApplication *app)
     g_object_set (settings, "gtk-enable-animations", FALSE, NULL);
 
   if (options.scene < 0)
-    window = GTK_WINDOW (priel_demo_window_new_contacts (ADW_APPLICATION (app), options.state));
+    window = GTK_WINDOW (priel_demo_window_new_app (ADW_APPLICATION (app), options.app, options.state));
   else
     window = GTK_WINDOW (priel_demo_window_new (ADW_APPLICATION (app), options.scene, options.state));
   if (options.scroll_view || options.engine) {

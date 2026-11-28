@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 16:46+0100\n"
+"POT-Creation-Date: 2026-11-28 20:52+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -265,6 +265,15 @@ msgctxt "message date"
 msgid "%-e %b %Y"
 msgstr "%-e. %b %Y"
 
+#. The header bar: the title and, in selection mode, the count.
+#: demo/demo-apps.c:18 demo/demo-contacts.c:887 demo/demo-contacts.c:939
+msgid "Contacts"
+msgstr "Kontakte"
+
+#: demo/demo-apps.c:18
+msgid "People, favourites and recent calls"
+msgstr "Personen, Favoriten und letzte Anrufe"
+
 #: demo/demo-contact.c:223
 msgid "Today"
 msgstr "Heute"
@@ -293,7 +302,7 @@ msgstr "Samstag"
 msgid "Friday"
 msgstr "Freitag"
 
-#: demo/demo-contacts.c:157 demo/priel-demo-window.c:510
+#: demo/demo-contacts.c:157 demo/priel-demo-window.c:513
 #, c-format
 msgid "‘%s’ deleted"
 msgstr "„%s“ gelöscht"
@@ -305,16 +314,16 @@ msgid_plural "%d contacts deleted"
 msgstr[0] "%d Kontakt gelöscht"
 msgstr[1] "%d Kontakte gelöscht"
 
-#: demo/demo-contacts.c:167 demo/priel-demo-window.c:518
+#: demo/demo-contacts.c:167 demo/priel-demo-window.c:521
 msgid "_Undo"
 msgstr "_Rückgängig"
 
-#: demo/demo-contacts.c:231 demo/demo-contacts.c:458
+#: demo/demo-contacts.c:231 demo/demo-contacts.c:457
 #, c-format
 msgid "Calling %s…"
 msgstr "%s wird angerufen …"
 
-#: demo/demo-contacts.c:241 demo/demo-contacts.c:472
+#: demo/demo-contacts.c:241 demo/demo-contacts.c:471
 #, c-format
 msgid "Writing to %s…"
 msgstr "Nachricht an %s …"
@@ -327,110 +336,110 @@ msgstr "Favorit"
 msgid "Add to Favourites"
 msgstr "Zu Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:315
+#: demo/demo-contacts.c:314
 msgid "Call"
 msgstr "Anrufen"
 
-#: demo/demo-contacts.c:317
+#: demo/demo-contacts.c:316
 msgid "Message"
 msgstr "Nachricht"
 
-#: demo/demo-contacts.c:374
+#: demo/demo-contacts.c:373
 #, c-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] "%d ausgewählt"
 msgstr[1] "%d ausgewählt"
 
-#: demo/demo-contacts.c:377
+#: demo/demo-contacts.c:376
 msgid "Select Contacts"
 msgstr "Kontakte auswählen"
 
-#: demo/demo-contacts.c:527 demo/demo-contacts.c:594
+#: demo/demo-contacts.c:526 demo/demo-contacts.c:593
 msgid "_Call"
 msgstr "_Anrufen"
 
-#: demo/demo-contacts.c:528
+#: demo/demo-contacts.c:527
 msgid "_Message"
 msgstr "_Nachricht"
 
-#: demo/demo-contacts.c:529
+#: demo/demo-contacts.c:528
 msgid "Remove from _Favourites"
 msgstr "Aus den _Favoriten entfernen"
 
-#: demo/demo-contacts.c:529
+#: demo/demo-contacts.c:528
 msgid "Add to _Favourites"
 msgstr "Zu den _Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:531
+#: demo/demo-contacts.c:530
 msgid "_Select"
 msgstr "_Auswählen"
 
-#: demo/demo-contacts.c:532 demo/demo-contacts.c:599
+#: demo/demo-contacts.c:531 demo/demo-contacts.c:598
 #: demo/demo-message-list.c:181 demo/demo-message-list.c:264
 msgid "_Delete"
 msgstr "_Löschen"
 
-#: demo/demo-contacts.c:847 demo/priel-demo-window.ui:8
+#: demo/demo-contacts.c:848 demo/priel-demo-window.ui:8
 msgid "_Record Measurements"
 msgstr "_Messung aufzeichnen"
 
-#: demo/demo-contacts.c:848 demo/priel-demo-window.ui:12
+#: demo/demo-contacts.c:849 demo/priel-demo-window.ui:12
 msgid "_Inspector"
 msgstr "I_nspektor"
 
-#: demo/demo-contacts.c:849 demo/priel-demo-window.ui:16
+#: demo/demo-contacts.c:850 demo/priel-demo-window.ui:16
 msgid "A_daptive Preview"
 msgstr "A_daptive Vorschau"
 
-#: demo/demo-contacts.c:850 demo/priel-demo-window.ui:22
+#: demo/demo-contacts.c:851 demo/demo-home.c:38 demo/priel-demo-window.ui:22
 msgid "_Preferences"
 msgstr "_Einstellungen"
 
-#: demo/demo-contacts.c:851 demo/priel-demo-window.ui:26
+#: demo/demo-contacts.c:852 demo/demo-home.c:39 demo/priel-demo-window.ui:26
 msgid "_Keyboard Shortcuts"
 msgstr "_Tastenkürzel"
 
-#: demo/demo-contacts.c:852 demo/priel-demo-window.ui:30
+#: demo/demo-contacts.c:853 demo/demo-home.c:40 demo/priel-demo-window.ui:30
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
 
-#. The header bar: the title and, in selection mode, the count.
-#: demo/demo-contacts.c:886 demo/demo-contacts.c:938
-msgid "Contacts"
-msgstr "Kontakte"
-
-#: demo/demo-contacts.c:930
+#: demo/demo-contacts.c:931
 msgid "All"
 msgstr "Alle"
 
-#: demo/demo-contacts.c:931
+#: demo/demo-contacts.c:932
 msgid "Favourites"
 msgstr "Favoriten"
 
-#: demo/demo-contacts.c:932
+#: demo/demo-contacts.c:933
 msgid "Recent"
 msgstr "Anrufe"
 
-#: demo/demo-contacts.c:948
+#: demo/demo-contacts.c:949
 msgid "_Cancel"
 msgstr "A_bbrechen"
 
-#: demo/demo-contacts.c:953
+#: demo/demo-contacts.c:954
 msgid "Delete"
 msgstr "Löschen"
 
-#: demo/demo-contacts.c:962 demo/main.c:84 demo/priel-demo-window.ui:72
+#: demo/demo-contacts.c:963 demo/demo-home.c:63 demo/main.c:87
+#: demo/priel-demo-window.ui:72
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
-#: demo/demo-contacts.c:967
+#: demo/demo-contacts.c:968
 msgid "Search"
 msgstr "Suchen"
 
-#: demo/demo-contacts.c:972
+#: demo/demo-contacts.c:973
 msgid "Search contacts"
 msgstr "Kontakte suchen"
+
+#: demo/demo-home.c:66
+msgid "Phone apps written with Priel. Tap one to try its gestures."
+msgstr "Mit Priel geschriebene Telefon-Apps. Tippe auf eine, um ihre Gesten auszuprobieren."
 
 #: demo/demo-message-list.c:118
 msgid "Unread"
@@ -498,7 +507,9 @@ msgstr ""
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:20
 msgid ""
 "Contacts with swipe actions, pull to refresh and pages you swipe between"
-msgstr "Kontakte mit Wischaktionen, Herunterziehen zum Aktualisieren und Seiten zum Wischen"
+msgstr ""
+"Kontakte mit Wischaktionen, Herunterziehen zum Aktualisieren und Seiten zum "
+"Wischen"
 
 #: demo/eu.jumplink.PrielDemo.metainfo.xml.in:25
 msgid "Press and hold a contact to select several"
@@ -512,7 +523,7 @@ msgstr "Das Menü eines Kontakts"
 msgid "A contact opens its own page"
 msgstr "Ein Kontakt öffnet seine eigene Seite"
 
-#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:44 demo/priel-demo-window.c:1044
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in:44 demo/priel-demo-window.c:1047
 msgid "Priel"
 msgstr "Priel"
 
@@ -532,142 +543,146 @@ msgstr "Wischen"
 msgid "touch"
 msgstr "Touch"
 
-#: demo/main.c:38
-msgid "Start with catalogue preset <n> (0 to 6) instead of the contacts screen"
+#: demo/main.c:40
+msgid "Start with catalogue preset <n> (0 to 6) instead of the home page"
 msgstr ""
-"Mit Katalog-Voreinstellung <n> (0 bis 6) statt des Kontaktbildschirms starten"
+"Mit Katalog-Voreinstellung <n> (0 bis 6) statt der Startseite starten"
 
-#: demo/main.c:39
+#: demo/main.c:41
+msgid "Open the app <id> straight away (contacts)"
+msgstr "Die App <id> sofort öffnen (contacts)"
+
+#: demo/main.c:42
 msgid "Show state <name>"
 msgstr "Zustand <name> zeigen"
 
-#: demo/main.c:40
+#: demo/main.c:43
 msgid "Quit after <s> seconds"
 msgstr "Nach <s> Sekunden beenden"
 
-#: demo/main.c:41
+#: demo/main.c:44
 msgid "Scale text by <n>"
 msgstr "Text um <n> skalieren"
 
-#: demo/main.c:42
+#: demo/main.c:45
 msgid "Ask for reduced motion"
 msgstr "Reduzierte Bewegung anfordern"
 
-#: demo/main.c:43
+#: demo/main.c:46
 msgid "Switch animations off"
 msgstr "Animationen ausschalten"
 
-#: demo/main.c:44
+#: demo/main.c:47
 msgid "Same as --engine=priel"
 msgstr "Wie --engine=priel"
 
-#: demo/main.c:45
+#: demo/main.c:48
 msgid "Scroll the list with <name>: priel, spongy or gtk, whatever the preset"
 msgstr ""
 "Die Liste mit <name> scrollen: priel, spongy oder gtk, egal welches Preset"
 
-#: demo/main.c:46
+#: demo/main.c:49
 msgid ""
 "Check the engine, a touch scroll and the switch between engines, then quit"
 msgstr ""
 "Engine, einen Touch-Scroll und den Wechsel zwischen Engines prüfen, dann "
 "beenden"
 
-#: demo/main.c:47
+#: demo/main.c:50
 msgid "Default window size <w>x<h>"
 msgstr "Standardfenstergröße <w>x<h>"
 
-#: demo/main.c:48
+#: demo/main.c:51
 msgid "Record per-frame measurements to <file>"
 msgstr "Messwerte je Bild in <file> aufzeichnen"
 
-#: demo/main.c:49
+#: demo/main.c:52
 msgid "Replay touch <trace>, then quit"
 msgstr "Touch-Aufzeichnung <trace> abspielen, dann beenden"
 
-#: demo/main.c:83 demo/priel-demo-window.ui:98 demo/priel-demo-window.ui:110
+#: demo/main.c:86 demo/priel-demo-window.ui:98 demo/priel-demo-window.ui:110
 msgid "Things to Try"
 msgstr "Zum Ausprobieren"
 
-#: demo/main.c:85 demo/priel-demo-window.c:1027
+#: demo/main.c:88 demo/priel-demo-window.c:1030
 msgid "Preferences"
 msgstr "Einstellungen"
 
-#: demo/main.c:86
+#: demo/main.c:89
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
 
-#: demo/main.c:87
+#: demo/main.c:90
 msgid "Close Window"
 msgstr "Fenster schließen"
 
-#: demo/main.c:88
+#: demo/main.c:91
 msgid "Quit"
 msgstr "Beenden"
 
-#: demo/main.c:91
+#: demo/main.c:94
 msgid "Open Message"
 msgstr "Nachricht öffnen"
 
-#: demo/main.c:92
+#: demo/main.c:95
 msgid "Go Back"
 msgstr "Zurück"
 
-#: demo/main.c:93
+#: demo/main.c:96
 msgid "Open Row Menu"
 msgstr "Zeilenmenü öffnen"
 
-#: demo/main.c:94
+#: demo/main.c:97
 msgid "Delete Message"
 msgstr "Nachricht löschen"
 
-#: demo/main.c:95
+#: demo/main.c:98
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: demo/main.c:96 demo/priel-demo-window.ui:64
+#: demo/main.c:99 demo/priel-demo-window.ui:64
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: demo/main.c:108
+#: demo/main.c:111
 msgid "General"
 msgstr "Allgemein"
 
-#: demo/main.c:111
+#: demo/main.c:114
 msgid "Messages"
 msgstr "Nachrichten"
 
-#: demo/priel-demo-window.c:441
+#: demo/priel-demo-window.c:444
 #, c-format
 msgid "%d new message"
 msgid_plural "%d new messages"
 msgstr[0] "%d neue Nachricht"
 msgstr[1] "%d neue Nachrichten"
 
-#: demo/priel-demo-window.c:446
+#: demo/priel-demo-window.c:449
 msgid "No new messages"
 msgstr "Keine neuen Nachrichten"
 
-#: demo/priel-demo-window.c:512
+#: demo/priel-demo-window.c:515
 #, c-format
 msgid "%d message deleted"
 msgid_plural "%d messages deleted"
 msgstr[0] "%d Nachricht gelöscht"
 msgstr[1] "%d Nachrichten gelöscht"
 
-#: demo/priel-demo-window.c:672 demo/priel-demo-window.c:809
+#: demo/priel-demo-window.c:675 demo/priel-demo-window.c:812
 msgid "Recording"
 msgstr "Aufzeichnung läuft"
 
-#: demo/priel-demo-window.c:881
+#: demo/priel-demo-window.c:884
 msgid "Recording saved"
 msgstr "Aufzeichnung gespeichert"
 
-#: demo/priel-demo-window.c:883
+#: demo/priel-demo-window.c:886
 msgid "Show in _Files"
 msgstr "In _Dateien anzeigen"
 
-#: demo/priel-demo-window.c:1028
+#: demo/priel-demo-window.c:1031
 msgid ""
 "Switched off, a widget is taken out of the list. With all three off and the "
 "scroll engine on GTK, the list is GNOME’s widgets alone."
@@ -675,66 +690,66 @@ msgstr ""
 "Ausgeschaltet, wird ein Widget aus der Liste genommen. Sind alle drei aus "
 "und die Scroll-Engine auf GTK, besteht die Liste nur aus GNOME-Widgets."
 
-#: demo/priel-demo-window.c:1029
+#: demo/priel-demo-window.c:1032
 msgid "Conditions"
 msgstr "Bedingungen"
 
-#: demo/priel-demo-window.c:1033
+#: demo/priel-demo-window.c:1036
 msgid "Swipe Actions"
 msgstr "Wischaktionen"
 
-#: demo/priel-demo-window.c:1034
+#: demo/priel-demo-window.c:1037
 msgid "Pull to Refresh"
 msgstr "Aktualisieren"
 
-#: demo/priel-demo-window.c:1035
+#: demo/priel-demo-window.c:1038
 msgid "Context Menu"
 msgstr "Kontextmenü"
 
-#: demo/priel-demo-window.c:1036
+#: demo/priel-demo-window.c:1039
 msgid "Also the pointer and keyboard path to the swipe actions"
 msgstr "Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur"
 
-#: demo/priel-demo-window.c:1039
+#: demo/priel-demo-window.c:1042
 msgid "Scroll Engine"
 msgstr "Scroll-Engine"
 
-#: demo/priel-demo-window.c:1041
+#: demo/priel-demo-window.c:1044
 msgid "What scrolls the list: fling, wind-up and rubber band under a finger"
 msgstr ""
 "Was die Liste scrollt: Wischschwung, Aufschaukeln und Gummiband unter dem "
 "Finger"
 
-#: demo/priel-demo-window.c:1044
+#: demo/priel-demo-window.c:1047
 msgid "Spongy (VibeOS)"
 msgstr "Spongy (VibeOS)"
 
-#: demo/priel-demo-window.c:1044
+#: demo/priel-demo-window.c:1047
 msgid "GTK"
 msgstr "GTK"
 
-#: demo/priel-demo-window.c:1047
+#: demo/priel-demo-window.c:1050
 msgid "Show the Block Catalogue"
 msgstr "Block-Katalog zeigen"
 
-#: demo/priel-demo-window.c:1048
+#: demo/priel-demo-window.c:1051
 msgid "The first demo: one list of messages with every block switchable"
 msgstr ""
 "Die erste Demo: eine Nachrichtenliste, jeder Baustein einzeln schaltbar"
 
-#: demo/priel-demo-window.c:1050
+#: demo/priel-demo-window.c:1053
 msgid "Long List"
 msgstr "Lange Liste"
 
-#: demo/priel-demo-window.c:1050
+#: demo/priel-demo-window.c:1053
 msgid "1,000 messages instead of twelve"
 msgstr "1.000 Nachrichten statt zwölf"
 
-#: demo/priel-demo-window.c:1052
+#: demo/priel-demo-window.c:1055
 msgid "Drag with Mouse"
 msgstr "Mit der Maus ziehen"
 
-#: demo/priel-demo-window.c:1053
+#: demo/priel-demo-window.c:1056
 msgid ""
 "Swipe rows, pull to refresh and drag the list with the mouse. Scrolling "
 "coasts in a simplified way; a touchscreen shows the real feel"
@@ -742,19 +757,19 @@ msgstr ""
 "Zeilen wischen, zum Aktualisieren ziehen und die Liste mit der Maus ziehen. "
 "Der Nachlauf ist vereinfacht, das echte Gefühl zeigt ein Touchscreen"
 
-#: demo/priel-demo-window.c:1055
+#: demo/priel-demo-window.c:1058
 msgid "Reduced Motion"
 msgstr "Reduzierte Bewegung"
 
-#: demo/priel-demo-window.c:1055
+#: demo/priel-demo-window.c:1058
 msgid "Follows the system until changed here"
 msgstr "Folgt dem System, bis es hier geändert wird"
 
-#: demo/priel-demo-window.c:1295
+#: demo/priel-demo-window.c:1306
 msgid "Restore Messages"
 msgstr "Nachrichten wiederherstellen"
 
-#: demo/priel-demo-window.c:1301
+#: demo/priel-demo-window.c:1312
 msgid "No Messages"
 msgstr "Keine Nachrichten"
 
@@ -815,7 +830,7 @@ msgstr "Dieses Blatt ziehen"
 msgid "Pull it down or flick it away"
 msgstr "Nach unten ziehen oder wegschnippen"
 
-#: src/priel-refresh-view.c:236 src/priel-refresh-view.c:988
+#: src/priel-refresh-view.c:236 src/priel-refresh-view.c:992
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
 
