@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- rest: the first page at rest above a stock bar -->
+<!-- Written by gen-ui.py. Edit that, not this. -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child>
+      <object class="AdwToolbarView">
+        <property name="vexpand">true</property>
+        <property name="content">
+          <object class="PrielViewPager" id="pager">
+            <property name="stack">
+              <object class="AdwViewStack" id="stack">
+                <child>
+                  <object class="AdwViewStackPage" id="page-a">
+                    <property name="name">a</property>
+                    <property name="title">Recents</property>
+                    <property name="icon-name">document-open-recent-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-a">
+                        <property name="label">Recents</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwViewStackPage" id="page-b">
+                    <property name="name">b</property>
+                    <property name="title">Contacts</property>
+                    <property name="icon-name">system-users-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-b">
+                        <property name="label">Contacts</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwViewStackPage" id="page-c">
+                    <property name="name">c</property>
+                    <property name="title">Keypad</property>
+                    <property name="icon-name">input-dialpad-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-c">
+                        <property name="label">Keypad</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </property>
+        <child type="bottom">
+          <object class="AdwViewSwitcherBar">
+            <property name="stack">stack</property>
+            <property name="reveal">true</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

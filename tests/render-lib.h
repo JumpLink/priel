@@ -26,3 +26,14 @@ GdkTexture *priel_test_render_ui_prepared (const char          *ui_path,
                                            PrielTestPrepareFunc prepare,
                                            gpointer             user_data,
                                            GError             **error);
+
+/* The same, with a SHOWN step as well: it runs once the window is mapped at its size, and the tree
+ * gets a further settle after it. A widget that needs an allocation before it can be put into a
+ * state (a pager at an offset) goes here. */
+GdkTexture *priel_test_render_ui_staged (const char          *ui_path,
+                                         int                  width,
+                                         int                  height,
+                                         PrielTestPrepareFunc prepare,
+                                         PrielTestPrepareFunc shown,
+                                         gpointer             user_data,
+                                         GError             **error);

@@ -200,7 +200,9 @@ def css(name):
         if switcher == 'bar':
             out += '.bin .indicator { margin-top: 3px; margin-bottom: 3px; }\n'
         out += '.bin .indicator:dir(ltr) { margin-left: %dpx; }\n' % x
-        out += '.bin .indicator:dir(rtl) { margin-right: %dpx; }\n' % x
+        # skipping: the bar's buttons are not exact mirrors at 360 px (182 and 79, not 181 and 78), so
+        # the rounded interpolation in RTL is one pixel off the mirror of LTR.
+        out += '.bin .indicator:dir(rtl) { margin-right: %dpx; }\n' % (x - 1 if name == 'skipping' else x)
     if shift:
         first, second = shift
         if indicator:

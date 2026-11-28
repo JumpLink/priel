@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- header-dragging: as dragging, with a wide switcher in the header bar -->
+<!-- Written by gen-ui.py. Edit that, not this. -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child>
+      <object class="AdwToolbarView">
+        <property name="vexpand">true</property>
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <property name="show-start-title-buttons">false</property>
+            <property name="show-end-title-buttons">false</property>
+            <property name="title-widget">
+              <object class="PrielViewSwitcherBin" id="bin">
+                <property name="pager">pager</property>
+                <property name="child">
+                  <object class="AdwViewSwitcher">
+                    <property name="stack">stack</property>
+                    <property name="policy">wide</property>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </child>
+        <property name="content">
+          <object class="PrielViewPager" id="pager">
+            <property name="stack">
+              <object class="AdwViewStack" id="stack">
+                <child>
+                  <object class="AdwViewStackPage" id="page-a">
+                    <property name="name">a</property>
+                    <property name="title">Recents</property>
+                    <property name="icon-name">document-open-recent-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-a">
+                        <property name="label">Recents</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwViewStackPage" id="page-b">
+                    <property name="name">b</property>
+                    <property name="title">Contacts</property>
+                    <property name="icon-name">system-users-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-b">
+                        <property name="label">Contacts</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwViewStackPage" id="page-c">
+                    <property name="name">c</property>
+                    <property name="title">Keypad</property>
+                    <property name="icon-name">input-dialpad-symbolic</property>
+                    <property name="child">
+                      <object class="GtkLabel" id="child-c">
+                        <property name="label">Keypad</property>
+                        <property name="xalign">0</property>
+                        <property name="margin-start">12</property>
+                        <property name="margin-end">12</property>
+                        <style><class name="title-2"/></style>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>

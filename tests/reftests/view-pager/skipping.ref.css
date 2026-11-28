@@ -21,7 +21,7 @@
 .bin .indicator { min-width: 100px; }
 .bin .indicator { margin-top: 3px; margin-bottom: 3px; }
 .bin .indicator:dir(ltr) { margin-left: 113px; }
-.bin .indicator:dir(rtl) { margin-right: 113px; }
+.bin .indicator:dir(rtl) { margin-right: 112px; }
 
 /* The seam's offset, which the widget applies as a transform. The minimum width keeps the
  * box's request at 0 or more under the negative margins. */

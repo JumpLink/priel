@@ -37,6 +37,18 @@ priel_test_render_ui_prepared (const char          *ui_path,
                                gpointer             user_data,
                                GError             **error)
 {
+  return priel_test_render_ui_staged (ui_path, width, height, prepare, NULL, user_data, error);
+}
+
+GdkTexture *
+priel_test_render_ui_staged (const char          *ui_path,
+                             int                  width,
+                             int                  height,
+                             PrielTestPrepareFunc prepare,
+                             PrielTestPrepareFunc shown,
+                             gpointer             user_data,
+                             GError             **error)
+{
   g_autoptr (GtkBuilder) builder = NULL;
   g_autoptr (GtkCssProvider) provider = NULL;
   g_autofree char *css_path = NULL;
@@ -115,6 +127,14 @@ priel_test_render_ui_prepared (const char          *ui_path,
                  gtk_widget_get_height (window));
     gtk_window_destroy (GTK_WINDOW (window));
     return NULL;
+  }
+
+  if (shown) {
+    shown (builder, user_data);
+    for (int i = 0; i < 20; i++) {
+      g_main_context_iteration (NULL, FALSE);
+      g_usleep (5000);
+    }
   }
 
   paintable = gtk_widget_paintable_new (window);

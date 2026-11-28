@@ -307,6 +307,26 @@ foreach state : [ 'rest', 'peek-start', 'peek-end', 'below-start', 'below-end', 
   endforeach
 endforeach
 
+# PrielViewPager and PrielViewSwitcherBin in every state against its stock-widget reference
+# (plan P52, docs/design/view-pager.md "Every state"): exact, in LTR and RTL.
+view_pager_reftest = executable('view-pager-reftest',
+  'view-pager-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+view_pager_dir = meson.current_source_dir() / 'reftests' / 'view-pager'
+foreach state : [ 'rest', 'dragging', 'dragging-previous', 'landed', 'skipping', 'header-dragging',
+                  'bare-dragging' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest view-pager: ' + state + ' ' + dir, view_pager_reftest,
+      args: [ view_pager_dir / state + '.ui', meson.current_build_dir() / 'view-pager-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
 # PrielSwipeBin on injected touch (plan P14): the arm distance, one pixel short, the list.
 if inject.found() and find_program('python3').found()
   test('swipe bin display',
