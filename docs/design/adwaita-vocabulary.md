@@ -519,7 +519,8 @@ What the pager's mechanism rests on, read and *measured* on 2026-11-28:
   it (`:7080`).
 - An `AdwAnimation` emits `done` from its tick callback (`adw-animation.c:180-198`, `:717`), so
   in the update phase of a frame, before that frame is painted. With animations off or its widget
-  unmapped it emits `done` inside `adw_animation_play` (`:229-231`).
+  unmapped it emits `done` inside `adw_animation_play` (`:229-231`). An unmap while it plays skips
+  it to its end (`:243-245`), so `done` follows there too.
 - `AdwNavigationView` installs its page changes as widget actions, `navigation.push` and
   `navigation.pop` (`adw-navigation-view.c:2115`, `:2117`). Under reduced motion it crossfades
   only a transition that no gesture drives (`:898-899`): a finger still slides the page.

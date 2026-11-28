@@ -582,15 +582,15 @@ where, and adds no rule.
 
 | Touch | Result | Decided in |
 |---|---|---|
-| Sideways on a row, towards a side where the row has an enabled action | the row. The pager has not moved | C8 and point 2, "A pager and a row". V22 |
+| Sideways on a row, towards a side where the row has an enabled action | the row. The pager has not moved | C8 and point 2, "Nesting depth against gesture kind". V22 |
 | Sideways on a row without an action that way, or beside any row | the pager | C10. V21 |
 | A row with actions on both sides | the row, in both directions. No drag on it pages | decision 12. The class description says it |
 | On a pushed page, a row with a start action, towards the end, and the pager has a page that way | the pager. The row and the navigation view have not moved | C10 and R4. V23 |
 | Towards a side where the pager has no page | the back swipe on a pushed page, the sidebar gesture from its strip, else nobody. The pager does not overshoot | C11 and decision 16. V24, V25, and M13 here |
 | Sideways on a view that scrolls sideways inside a page | the inner view, also at the end of its range, where its band stretches | C7. V15 |
-| A diagonal drag | the pager claims only with at least as much sideways as up or down, at the tracker threshold, and never revises a claim. A scroll view that claimed the vertical part first keeps the touch | point 1, "The diagonal drag" |
-| The pager claims over a pressed row or button | the row does not stay pressed and is not activated at the lift | point 7, the loser's side |
-| A touch cancel while the pager owns the touch | M10 | point 7, the owner's side, which names this spec |
+| A diagonal drag | the pager claims only with at least as much sideways as up or down, at the tracker threshold, and never revises a claim. A scroll view that claimed the vertical part first keeps the touch | point 1, "The axis lock, once" |
+| The pager claims over a pressed row or button | the row does not stay pressed and is not activated at the lift | point 7, the gesture that had not claimed |
+| A touch cancel while the pager owns the touch | M10 | point 7, the owner's cancel row, which it leaves to this spec |
 | Wheel, touchpad, mouse | see "Pointer, touchpad and keyboard" | "Pointer, wheel and touchpad" |
 | Haptics | none | point 8 |
 
@@ -776,3 +776,109 @@ What in this API keeps the answer that small, and must stay so in P52: the pager
 has no page type, no accessor and no signal of its own. It has no public position. Its two
 properties carry the names stock uses for the same thing, or Priel's own `enabled`. And the bin
 is a wrapper around the stock switcher and not a switcher.
+
+## Follow-ups for other phases
+
+These are outside this file and are in the P51 report:
+
+- **P52, the files.** The switcher type is `PrielViewSwitcherBin`:
+  `src/priel-view-switcher-bin.{c,h}` and `src/priel-view-switcher-bin-private.h`, beside the
+  pager's three. P52's gate greps `src/priel-view-pager*.c` for literals and
+  `src/priel-view-pager.h` for `Ebb`. Both greps take the bin's files as well.
+- **P52, the gate's wording.** Its display line says "a drag at the first page rubber-bands and
+  returns". By decision 16 of `touch-arbitration.md` and "The gesture" here it reads: a drag at
+  the first page towards the side without a page is not claimed and moves nothing.
+- **P52, the tracker.** The pager sets the origin at the first `update` after `begin`. It never
+  marks the tracker as settling and connects no `interrupt` handler, because M9 catches at the
+  claim: its `begin` handler pauses and drops the spring and goes on from the current offset, as
+  `tracker_begin_cb` of `PrielSwipeBin` does. The two probes set the directions at touch-down and
+  at scroll-begin. A touchpad's release velocity is in scroll units and is divided by the
+  preset's base distance.
+- **P52, the preset.** `priel_adwaita_preset ()` is not changed. The pager is the first widget
+  that calls `ebb_settle_direction`.
+- **P52, a hidden page.** The gate's "a page hidden mid-drag behaves as the spec says" is two
+  tests: the neighbour hidden is M10, the visible page hidden is M12.
+- **P52, haptics.** Its rule "at the moments the spec names" names none.
+- **P52, the reftests.** The test files `tests/reftests/view-pager/<state>.ui` sit beside the
+  references and are wired as the swipe bin's are (`tests/meson.build:289-303`), per state, `ltr`
+  and `rtl`, at 360 × 240. A change to a reference is a change to `gen-ref.py`.
+- **P52, the strings.** `src/priel-view-pager.c` goes into `po/POTFILES.in` and "Seite %u" into
+  `po/de.po`. `src/priel.gresource.xml` lists `stylesheet/view-pager.css`.
+- **P52, the vectors.** V15 and V21 to V25, and the two display tests "Meeting the others" adds
+  for the touchpad and for `allow-mouse-drag`.
+- **P52, the report for A8.** Two things would make both findings of "Wrap, compose or carry"
+  and the one of "The indicator" unnecessary: a public call on `AdwViewStack` that shows two
+  pages at a position between them, and a switcher that draws its selection at that position.
+- **P63.** The pager gives the wheel no property, so the "Pages" column of P50's pointer table is
+  "never" for a wheel. V62 holds without any code in the pager. `allow-mouse-drag` exists, so
+  that row of the table applies.
+- **P64, P65.** `demo.md` has no pager scene. Preset 7 can take the three pages of the
+  references, Recents, Contacts and Keypad, with an `AdwViewSwitcherBar` in a bin.
+- **P66, on the device.** The commit distance on a whole page, the third of a second between the
+  lift and the stack's notification, the flick back through to the page before (M6), and a page
+  change with no haptic.
+- **The brief of P51.** Point 4 names `ebb_rubber_band` for the ends, which decision 16 has
+  ruled out since. Point 8 expects keys from `AdwViewStack`, which binds none. The gate renders
+  at `tests/render`'s default of 320 × 120, and the references are measured at 360 × 240. The
+  deliverables say `<state>.ref.ui (+ .css)`, and the file beside it is `<state>.ref.css`.
+- **Concept §8.2, row 1.** It needs no correction. Its "the switcher's indicator follows the
+  drag, its buttons stay the pointer and keyboard path" is what the bin does.
+
+## Findings
+
+1. A page that slides in beside another is written again, because no stock widget that has a
+   position can hold a stack's pages ("Wrap, compose or carry").
+2. The pager shows, allocates and draws a child of the stack, with public calls and without the
+   stack's promise ("Wrap, compose or carry").
+3. The bin walks the children of a stock switcher to find its buttons. If the walk fails, the
+   switcher behaves as stock ("The indicator").
+4. Three values of the indicator are SCSS values and not CSS variables: 10 %, 9 px and the ring.
+   The stylesheet repeats them and a reftest watches them ("CSS nodes and stylesheet"). No
+   radius, opacity, colour, duration or spring is new.
+5. While a page slides, the selected button shows no hover and no press ("The indicator").
+6. The stack's visible page changes when the slide has ended, about 280 ms after the lift, and
+   not at the lift ("Motion", M7).
+7. `enable-transitions` on the app's stack changes twice per swipe, by the pager's hand ("API").
+8. The pager does not rubber-band at its ends, against the brief's point 4 and with decision 16
+   ("The gesture").
+9. The pager adds two keys, against the wording of the brief's point 8 and with P50's
+   accessibility table ("Pointer, touchpad and keyboard").
+10. A pager without any switcher has keys and actions and no pointer path. The API cannot
+    require a switcher, so the class description does ("Accessibility").
+11. The page commits at 126 px of 360 and not at stock's half page of 180 ("The commit
+    distance").
+
+## Decisions for sign-off
+
+1. **Wrap a stock `AdwViewStack`, write the slide again.** No `AdwCarousel`, no page type of
+   Priel's. Findings 1 and 2 are the price.
+2. **Two widgets, no switcher of Priel's.** `PrielViewPager` for the pages and
+   `PrielViewSwitcherBin` around a stock switcher or bar. The bin draws the selection only while
+   a page moves and hands it back to stock at rest.
+3. **The stack turns when the slide has ended**, not at the lift. Until then any settle can be
+   caught by a second touch, and nothing has to be repaired in the stack.
+4. **The commit distance is the row's:** max(72 px, 35 % of the width), 126 px at 360, and the
+   preset's flick of 300 px/s. A flick back through the start page lands on the page before it.
+5. **No overshoot and no rubber band at the first and last page.** The pager steps out, as
+   decision 16 says, and the brief's `ebb_rubber_band` is not used.
+6. **The navigation spring with its clamp for every settle,** and reduced motion changes
+   nothing, because a finger drives or began every motion.
+7. **Pages touch edge to edge.** No gap, no dimming, no shadow, no haptic.
+8. **A hidden page is skipped.** The neighbour hidden during a swipe is the cancel, M10. The
+   visible page changed by anyone else is the drop, M12.
+9. **Ctrl+Page Up and Ctrl+Page Down,** with the actions `pager.previous` and `pager.next`, in
+   the bubble phase with local scope. They work with `enabled` FALSE.
+10. **The wheel never pages** and gets no property. `allow-mouse-drag` exists, default FALSE.
+11. **The announcement is the page's title** at medium priority, after a swipe and after the two
+    actions, with or without a visible switcher. "Page %u", "Seite %u", for a page without a
+    title.
+12. **The API:** `stack`, `enabled` and `allow-mouse-drag` on the pager, `child` and `pager` on
+    the bin. No signal, no position and no page accessor, because the stack has them.
+13. **Retirement by a deprecation cycle of one release,** in which both classes become plain
+    bins. An app then removes two wrapper elements and changes nothing else.
+
+The device review of P66 checks 3, 4 and 7 by feel on the 6T. A change of the commit distance is
+one function in `behaviour/` and its vector table. A change of 3 is the repair from
+`notify::transition-running` that the vocabulary records as *measured*.
+
+Signed off:
