@@ -48,6 +48,8 @@ if [ "$WHAT" = list ]; then
   shot contacts "$OUT/2-selection.png" --state=selecting --size=360x700 "$@"
   PRIEL_VARIANT=dark shot contacts "$OUT/3-context-menu.png" --state=menu-open --size=360x700 "$@"
   shot contacts "$OUT/4-detail.png" --state=detail --size=360x700 "$@"
+  shot contacts "$OUT/5-clock.png" --app=clock --size=360x700 "$@"
+  shot contacts "$OUT/6-settings.png" --app=settings --size=360x700 "$@"
 elif [ "$WHAT" = all ]; then
   mkdir -p "$OUT"
   for s in home long-list swipe-actions pull-to-refresh back-swipe bottom-sheet context-menu; do
