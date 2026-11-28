@@ -44,8 +44,8 @@ file starts that way.
    navigation spring with the release velocity, to the neighbour or back. A flick shorter than
    the commit distance that carries enough velocity still commits (the dialer's 400 px/s is
    evidence of the need, not a value to copy — give the value from the vocabulary and the
-   tracker's preset). At the first and last page: `ebb_rubber_band` as every Adwaita swipe does,
-   with the clamp. A second touch on a running settle. The switcher's indicator in each row.
+   tracker's preset). At the first and last page: no overshoot (P50 decision 16, which
+   overrides the `ebb_rubber_band` this brief first asked for). A second touch on a running settle. The switcher's indicator in each row.
 5. **The commit distance.** Say whether it is the swipe row's max(72 px, 35 %) or the stack's
    own, and why one horizontal gesture in Priel may or may not differ from the other.
 6. **No new value.** Page spacing, the gap between pages while dragging, any dimming of the

@@ -52,7 +52,7 @@ python3 -I bench/analyse.py /tmp/vp.csv --assert handoff=0.9..1.1
   animations-off columns.
 - **display:** injected traces — a drag past the commit distance turns the page; one pixel short
   returns; a flick under the distance with enough velocity commits; a drag at the first page
-  rubber-bands and returns; a vertical drag inside a page scrolls and the pager claims nothing;
+  moves nothing and the pager steps out (P50 decision 16, `view-pager.md` decision 5); a vertical drag inside a page scrolls and the pager claims nothing;
   a page hidden mid-drag behaves as the spec says.
 - **arbitration:** the rows of `docs/design/touch-arbitration.md`'s vector table that name this
   widget, as display tests — including a horizontal drag on a `PrielSwipeBin` row inside a paged
