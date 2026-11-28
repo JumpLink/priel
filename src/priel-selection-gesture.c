@@ -1492,6 +1492,14 @@ priel_selection_gesture_new (void)
   return g_object_new (PRIEL_TYPE_SELECTION_GESTURE, NULL);
 }
 
+/**
+ * priel_selection_gesture_get_list:
+ * @self: a selection gesture
+ *
+ * Gets the list the gesture is attached to.
+ *
+ * Returns: (transfer none) (nullable): the list view or list box
+ */
 GtkWidget *
 priel_selection_gesture_get_list (PrielSelectionGesture *self)
 {
@@ -1556,6 +1564,14 @@ priel_selection_gesture_get_n_selected (PrielSelectionGesture *self)
   return self->n_selected;
 }
 
+/**
+ * priel_selection_gesture_get_key_capture_widget:
+ * @self: a selection gesture
+ *
+ * Gets the widget whose keys the gesture also handles.
+ *
+ * Returns: (transfer none) (nullable): the widget
+ */
 GtkWidget *
 priel_selection_gesture_get_key_capture_widget (PrielSelectionGesture *self)
 {
