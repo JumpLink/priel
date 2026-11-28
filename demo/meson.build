@@ -6,7 +6,7 @@ i18n = import('i18n')
 m_dep = meson.get_compiler('c').find_library('m', required: false)
 
 demo_c_args = [ '-DGETTEXT_PACKAGE="priel"' ]
-demo_inc = include_directories('.', 'data', 'third-party/spongy')
+demo_inc = include_directories('.', 'data', 'apps', 'third-party/spongy')
 
 # The data set and the message row, the demo's one list.
 # The states of docs/design/demo.md hold a widget at a distance, which only the private seam does.
@@ -72,7 +72,7 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
-demo_window_sources = files('demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
+demo_window_sources = files('apps/demo-app-scroller.c', 'apps/demo-clock.c', 'apps/demo-settings.c', 'demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
 
 executable('priel-demo',
   'main.c',
