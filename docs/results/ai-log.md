@@ -33,3 +33,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P62 | `paid-sonnet` | 0 | none yet |
 | P63 | `paid-sonnet` | 0 | none yet |
 | P53 | `paid-opus` with Fable | 0 | none yet |
+| P52 | `paid-sonnet` | 0 | none yet |

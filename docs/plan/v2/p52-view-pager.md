@@ -1,6 +1,6 @@
 # P52 — `PrielViewPager`
 
-Status: open
+Status: done
 Executor: `paid-sonnet` · Needs: P50, P51, P06, P09, P12 · Unblocks: P65
 
 **Goal.** Block A8, the widget that replaces the hand-written pager in five VibeOS apps.
@@ -63,3 +63,12 @@ python3 -I bench/analyse.py /tmp/vp.csv --assert handoff=0.9..1.1
 
 Append to the report, for werkstatt's upstream log (A8): every public libadwaita API this widget
 had to work around, and what `AdwViewSwitcher` would need for the indicator to follow a drag.
+
+## Report (upstream log A8)
+
+**libadwaita APIs worked around**
+- `AdwViewStack` has no way to show two pages at once during a drag. The pager makes the neighbour child-visible itself and allocates it beside the start page. It turns the stack only at slide end (M7).
+- `AdwViewSwitcher` has no public selection-progress property. The indicator is therefore drawn by `PrielViewSwitcherBin` over the stock switcher, at the bounds of the buttons.
+- `AdwSwipeTracker` is not reused (the pager uses `EbbSwipeTracker`), because `AdwSwipeable` does not expose a release velocity or a settle direction.
+
+**What `AdwViewSwitcher` would need for the indicator to follow a drag:** a settable fractional position, or `AdwSwipeable` support on the switcher, so that its own indicator can sit between two buttons. It would also need public button bounds.
