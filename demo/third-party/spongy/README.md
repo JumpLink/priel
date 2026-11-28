@@ -18,6 +18,10 @@ under the same finger can be felt and measured on each.
 `behaviour/` do not include it, `libpriel-0.so` exports no symbol of it, and the demo does not link
 the installed `libspongy-gtk-1.so`.
 
+**Temporary.** This copy is a yardstick, not a dependency. Priel takes ideas from libspongy and
+builds them its own way, with tests. Once Pascal's comparison on the 6T is done and what it found
+is in `PrielScrollView`, this directory and the `spongy` engine are removed.
+
 **Updating.** Copy the four files again from a newer VibeOS checkout and change the commit above.
 `.clang-format` here switches formatting off, so the format gate skips these files.
 
