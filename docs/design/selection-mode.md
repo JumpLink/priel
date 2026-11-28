@@ -176,7 +176,7 @@ too (C19, `:97`). This section says what the person sees.
 | Ctrl+Shift+A | no | it is "none of these", said inside the mode |
 | The model is replaced or emptied | no. `n-selected` follows | the mode belongs to the list, not to its items |
 | The list is unmapped | no | a page that comes back shows what it showed |
-| `list` is set to NULL, or the list is disposed | yes, without a transition | nothing is left to show it on |
+| `list` is set to NULL, or the list is disposed | yes. S8 for whatever is still mapped | nothing is left to hold the mode |
 
 Leaving unselects every row, turns `active` off and closes the checks, in that order and in one
 handler. The list does not scroll, the focus stays where it is, and no haptic fires. Nothing is
@@ -537,3 +537,337 @@ The API cannot check any of this, so the class description says it.
   header bar, and the actions in a bar at the bottom (HIG `:27-28`). Actions that need a row are
   disabled while `n-selected` is 0.
 - **Put the list into a scroll view.** Without one the drag selects only what is on screen.
+
+## API
+
+Two public classes. Both are final and buildable, and no version macro is added before decision
+0001. GTK's types are named in the headers.
+
+`PrielSelectionGesture`, a `GObject`. It is not a `GtkEventController`, because that class cannot
+be derived outside GTK (`gtkeventcontrollerprivate.h:90`). It adds stock controllers to the list
+and takes them away again.
+
+| Member | Type | Default | Meaning |
+|---|---|---|---|
+| property **list** | `GtkWidget`, nullable | none | the `GtkListView` or `GtkListBox` the gesture works on. Any other widget is refused with a warning, and so is a list that already has a gesture. The property then stays as it was |
+| property **active** | `gboolean` | FALSE | whether the list is in selection mode. TRUE enters with the selection as it is (S2). FALSE leaves and unselects every row (S8). It stays FALSE without a list and on a list that cannot select more than one item |
+| property **n-selected** | `guint`, read-only | 0 | the number of selected items of the list. 0 while `active` is FALSE |
+| property **key-capture-widget** | `GtkWidget`, nullable | none | a widget of the app's around the list and its bars. While the mode is on, an Escape or a Back key that arrives there unhandled leaves the mode. Named as `GtkSearchBar:key-capture-widget` (`gtksearchbar.c:359-364`) |
+
+```c
+#define PRIEL_TYPE_SELECTION_GESTURE (priel_selection_gesture_get_type ())
+
+PRIEL_API
+G_DECLARE_FINAL_TYPE (PrielSelectionGesture, priel_selection_gesture, PRIEL, SELECTION_GESTURE, GObject)
+
+PRIEL_API PrielSelectionGesture *priel_selection_gesture_new                    (void);
+PRIEL_API GtkWidget             *priel_selection_gesture_get_list               (PrielSelectionGesture *self);
+PRIEL_API void                   priel_selection_gesture_set_list               (PrielSelectionGesture *self, GtkWidget *list);
+PRIEL_API gboolean               priel_selection_gesture_get_active             (PrielSelectionGesture *self);
+PRIEL_API void                   priel_selection_gesture_set_active             (PrielSelectionGesture *self, gboolean active);
+PRIEL_API guint                  priel_selection_gesture_get_n_selected         (PrielSelectionGesture *self);
+PRIEL_API GtkWidget             *priel_selection_gesture_get_key_capture_widget (PrielSelectionGesture *self);
+PRIEL_API void                   priel_selection_gesture_set_key_capture_widget (PrielSelectionGesture *self, GtkWidget *widget);
+```
+
+`PrielSelectionCheck`, a `GtkWidget`, CSS name `selection-check`. It has no property and takes no
+child. It centres its check vertically by itself.
+
+```c
+#define PRIEL_TYPE_SELECTION_CHECK (priel_selection_check_get_type ())
+
+PRIEL_API
+G_DECLARE_FINAL_TYPE (PrielSelectionCheck, priel_selection_check, PRIEL, SELECTION_CHECK, GtkWidget)
+
+PRIEL_API GtkWidget *priel_selection_check_new (void);
+```
+
+In a `.ui` file, a row the app builds and the gesture beside the list:
+
+```xml
+<object class="GtkListBox" id="list">
+  <property name="selection-mode">none</property>
+  <style><class name="rich-list"/></style>
+  <child>
+    <object class="GtkListBoxRow">
+      <property name="child">
+        <object class="GtkGrid">
+          <child>
+            <object class="PrielSelectionCheck">
+              <layout><property name="column">0</property></layout>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <property name="spacing">12</property>
+              <property name="hexpand">true</property>
+              <layout><property name="column">1</property></layout>
+              <!-- the row's content -->
+            </object>
+          </child>
+        </object>
+      </property>
+    </object>
+  </child>
+</object>
+<object class="PrielSelectionGesture" id="selection">
+  <property name="list">list</property>
+  <property name="key-capture-widget">toolbar_view</property>
+</object>
+```
+
+In an `AdwActionRow` the check is the last `<child type="prefix">`.
+
+The recipe for the app's bars, as the class description gives it. Every line is a property
+binding to the gesture or one call:
+
+| The app's widget | Bound to | Meaning |
+|---|---|---|
+| the Select button of the header bar | `visible` to `active`, inverted. Clicked: `active` TRUE | the visible way in |
+| the Cancel button | `visible` to `active`. Clicked: `active` FALSE | the way out |
+| the title's `GtkStack` | its visible child follows `active`. The second child shows `n-selected` in a plural string of the app's | "The transition into the mode" |
+| the `GtkActionBar` | `revealed` to `active`. Its actions are enabled while `n-selected` is not 0 | |
+| the `AdwNavigationPage` | `can-pop` to `active`, inverted | in the mode the back button, the back swipe and the back shortcuts are off (`adw-navigation-view.c:666-676`), and Cancel stands where the back button stood |
+| the page's `AdwToolbarView` | it is the gesture's `key-capture-widget` | with `can-pop` FALSE the view stops Escape and the Back key without doing anything (`adw-navigation-view.c:1150-1152`). The toolbar view is below the view, so the gesture hears them first and leaves the mode |
+
+What the table does not say:
+
+- **The lifetime.** While it is attached the list holds a reference to the gesture, as a widget
+  holds its controllers (`gtkwidget.c:12035`), and the gesture holds a weak pointer to the list.
+  So a gesture that a `.ui` file creates lives as long as its list, and the app keeps no
+  reference it does not want.
+- **No model and no list of items.** Who is selected is read where the app read it before:
+  `gtk_selection_model_get_selection` on its model, or `gtk_list_box_get_selected_rows`.
+- **No signal.** The mode is `notify::active`, the count `notify::n-selected`, and a change of
+  the selection the list's own `selection-changed` or `selected-rows-changed`. In every change
+  the gesture makes, both properties have their final value before either notifies.
+- **No action.** The gesture is no widget and installs none. An app that wants one makes a
+  `GPropertyAction` on `active`.
+- **Select all and none** are the list's: `gtk_selection_model_select_all` or
+  `gtk_list_box_select_all`, and their counterparts. On a `GtkListView` outside the mode the
+  first also enters, by the rule in "Entering". On a `GtkListBox` it does nothing outside the
+  mode (`gtklistbox.c:963`), so the app sets `active` first.
+- **What the gesture does to the list.** It adds four controllers: the long press, the drag
+  grouped with it, a click in the capture phase and a key controller in the capture phase. On a
+  `GtkListView` it disables `list.select-item` for as long as it is attached. On a `GtkListBox` it
+  sets `selection-mode`, connects to `move-cursor`, and sets `selectable` on one row for one idle
+  in the focus guard. Setting `list` to NULL or to another list undoes all of it.
+- **What the app may do to the list at any time:** everything. It may change the model, the
+  selection and, on a `GtkListBox`, the `selection-mode`. `multiple` is the mode on and `none`
+  the mode off, whoever set it. In `single` and `browse` the gesture does nothing and `active` is
+  FALSE, as on a list view whose model selects one item.
+- **`active` set to FALSE during the extending drag** ends the drag. The touch stays claimed
+  until it lifts and does nothing more.
+- **`list` changed, or the list made insensitive or unmapped, during a touch** cancels the
+  gesture's controllers by GTK's own rules. The rows changed so far stay changed.
+- **`key-capture-widget`** gets one key controller in the bubble phase, so a popover or a search
+  entry inside it that handles Escape keeps it. It acts only while the mode is on. The widget is
+  held by a weak pointer.
+- **No switch for the long press.** A list that should not enter by touch has no gesture.
+- **No `Ebb*` type, no distance and no time is public.**
+
+The seam. `src/priel-selection-gesture-private.h` drives the gesture without a touch: a long press
+that fires on a given row at a given time, a move of that touch to a row or to a height in the
+list's coordinates at a given time, one frame of S7, a lift and a cancel. It reports the anchor,
+the row reached last, whether a touch is owned, whether S7's tick runs and how far its last frame
+went, and the count of haptic events by kind, as `haptic_count` in `src/priel-swipe-bin.c:226`.
+`src/priel-selection-check-private.h` hands out the check's revealer and check button. A reftest
+sets `GTK_STATE_FLAG_ACTIVE` on a row itself for `pressed` and `entered`. Tests read the
+announcements through the hook of `priel_announce ()`. How a test file reaches the seam is P54's
+code.
+
+## Retirement
+
+A9 asks libadwaita for this block. Part of it may come from GTK, because the lists are GTK's.
+
+**What Priel deletes.** `src/priel-selection-gesture.{c,h}`, `src/priel-selection-check.{c,h}`,
+their two private headers, `src/stylesheet/selection-mode.css` and its line in
+`src/priel.gresource.xml`, the three strings, the three test files,
+`tests/reftests/selection-mode/`, `demo/prototypes/selection-demo.c` and this spec. Nothing in
+`behaviour/` goes, because the block uses only the haptics client from there. The preset is not
+touched.
+
+**What an app changes.** It replaces the `PrielSelectionGesture` object by stock's and the
+`PrielSelectionCheck` in each row by stock's check, and renames the two properties its bars are
+bound to. Nothing else. Its model was its own `GtkSelectionModel` or its own list box all along,
+so every handler on the selection, every action that reads it, the header bar, the action bar
+and the rows stay as they are. That is a change of type names and no change of model handling.
+
+**Alias or deprecation cycle.** A type alias cannot carry an app across. A `.ui` file names the
+class, a `GType` is registered under one name, and stock's properties will not be called `active`
+and `n-selected` by luck. A deprecation cycle does it, for one release:
+
+1. Built against the stock that has the mode, `PrielSelectionGesture` keeps its four properties
+   and adds no controller. It forwards `active` to stock's mode and reads `n-selected` from the
+   list as before. `PrielSelectionCheck` stays as it is where stock draws no check, and is an
+   empty widget of no width where stock draws one.
+2. Both classes and their functions are marked deprecated in that release, with the paragraph
+   above as the replacement. Priel has no deprecation macro today (`src/priel-macros.h` holds
+   `PRIEL_API` only). The first block that retires adds one.
+3. The release after removes them.
+
+An app therefore compiles and runs unchanged on the day stock ships it.
+
+**If stock ships less.**
+
+| Stock ships | Priel keeps | An app changes |
+|---|---|---|
+| a mode on `GtkListView`: a property that stops a click from selecting | both classes. The gesture gives up its boolean and the handling of `list.select-item`, and finding 7 is gone | nothing |
+| a `GtkListBox` that keeps a multiple selection when the focus comes in | both classes. The focus guard and finding 2 are gone | nothing |
+| the long press and the extending drag inside the lists, and no check | the check. The gesture goes through the cycle above | the gesture object goes, and the bindings name the list's property |
+| a row with a selection check of its own, such as a property on `AdwActionRow`, and no gesture | the gesture, and the check for rows the app builds | its action rows lose their `PrielSelectionCheck` prefix |
+
+What in this API keeps the answer that small, and must stay so in P54: the gesture owns no model,
+no item and no list of selected items. On a `GtkListBox` the mode is the stock property and not a
+copy of it. The check is the stock `.selection-mode` button and draws nothing. The gesture never
+touches a header bar. And the two properties an app binds to are one boolean and one number.
+
+The four VibeOS apps do not get there by a rename. `apps/contacts/src/ct-list.c:882` and
+`apps/files/src/fm-list.c` keep their own record of who is selected. Moving them onto this block
+means giving that record up for the list's selection, once, and that is the rewrite retirement
+then does not ask for again.
+
+## Follow-ups for other phases
+
+These are outside this file and are in the P53 report:
+
+- **P54, the files.** There are two types: `src/priel-selection-check.{c,h}` and
+  `src/priel-selection-check-private.h` beside the gesture's three. P54's gate greps
+  `src/priel-selection-gesture.h` for `Ebb`. The grep takes `src/priel-selection-check.h` as well.
+  Its grep for literals in `src/priel-selection-*.c` already covers both.
+- **P54, the stylesheet.** `src/stylesheet/selection-mode.css` as in "CSS nodes and stylesheet",
+  listed in `src/priel.gresource.xml`. Its lengths are in the CSS file, so no `px` reaches C. The
+  strip of S7, its divisor and the 100 ms of "Haptics" are named constants with the source line
+  beside them, as `SCROLL_EDGE_SIZE` is in GTK. The gate's grep for `[0-9]+px` and `500` passes
+  with them.
+- **P54, the reftests.** The test files `tests/reftests/selection-mode/<state>.ui` sit beside the
+  references and get a `selection_mode_dir` in `tests/meson.build`, wired as the swipe bin's are
+  (`tests/meson.build:289-303`), per state, `ltr` and `rtl`, at 360 × 320. A change to a
+  reference is a change to `gen-ref.py`. The test program puts the block into each state as
+  "States" says how to reach it, and sets the row's `:active` flag for `pressed` and `entered`.
+- **P54, the strings.** `src/priel-selection-gesture.c` goes into `po/POTFILES.in` and the three
+  strings into `po/de.po`. Two of them are the first plural strings under `src/`, so the file
+  adds `g_dngettext ("priel", …)` beside the `_()` of `src/priel-refresh-view.c:19`.
+- **P54, haptics.** Its rule "at most one per threshold crossing per touch" holds. The 100 ms
+  rule of "Haptics" is what a test counts: a drag that reaches three rows inside 100 ms gives one
+  `selection`, and V40 gives one per row.
+- **P54, the vectors.** V39 to V42, and three display tests this file adds: the extending drag
+  held in the bottom strip scrolls the list and selects the rows that come in (S7), a second
+  finger's tap during the drag changes nothing, and a tap on a button inside a row in the mode
+  toggles the row and does not press the button.
+- **P54, the keyboard on both lists.** The a11y gate's path runs once on a `GtkListView` and once
+  on a `GtkListBox`, with the Tab into the list of finding 2 on the second.
+- **P54, the demo prototype.** One page with a `GtkListView` and one with a boxed list of
+  `AdwActionRow`, each with the recipe of "API", so the self-test covers both columns of "Driving
+  the two lists".
+- **P54, the report for A9.** What stock would have to offer is the table "If stock ships less".
+  The extending drag could live inside `GtkListView`: `gtklistbase.c` already has the range, the
+  anchor and the edge scroll for its rubberband, and lacks only a touch that starts them.
+- **P50.** § 8 says `selection` "once per row" (`touch-arbitration.md:374`). With "Haptics" it
+  reads "at most once per row, and not within 100 ms of the touch's last haptic". V40 is not
+  changed. Pascal signs that wording with this file, see decision 9.
+- **P61.** Nothing. A control with an `EbbLongPress` inside a selection row is C15 as written.
+- **P64, P65.** Preset 8 of `demo.md` needs a list with a selection, which the message list does
+  not have today (`demo.md:189`, `GtkNoSelection`). It can take the four rows of the references.
+- **P66, on the device.** The 100 ms between ticks on a fast drag, the speed of S7 under a
+  finger, the pressed row turning to the selected colour under the finger at the long press, and
+  the checks sliding in while the finger is still down.
+- **A grid.** `GtkGridView` and `GtkFlowBox` are refused. The files app has a grid. A check over
+  an item and a drag in two directions are a spec of their own, when an app needs it.
+- **The brief of P53.** Point 5 says "after the mode is open, a drag over rows extends". By C19 a
+  drag that did not rest scrolls, in the mode too, and only the touch that made the long press
+  extends. Point 4 names "`AdwHeaderBar`'s own swap", and `adw-header-bar.c` has no transition.
+  The brief sends the reader to `swipe-bin.md` for a row that both swipes and selects, and that
+  file says nothing about it. P50 does. The gate renders at `tests/render`'s default of
+  320 × 120, and the references are measured at 360 × 320. The deliverables say
+  `<state>.ref.ui (+ .css)`, and the file beside it is `<state>.ref.css`.
+- **Concept §8.2, row 2, and the A9 row.** Both say "the header bar swaps". The block swaps
+  nothing: the app's bars follow two properties. The A9 row says the drag has to be arbitrated
+  against scrolling by the list's own tracker. By P50 it needs no arbitration, because the touch
+  is owned from the long press on.
+
+## Findings
+
+1. The block is two types and neither is a list. The gesture is a plain object that adds stock
+   controllers, because a controller cannot be derived outside GTK. The check is a widget,
+   because that object cannot draw into a row ("What the block is", "API").
+2. On a `GtkListBox` in the mode the gesture takes `selectable` from a row for one idle when the
+   focus comes into the list, and emits `move-cursor` again with `modify`. Both undo a stock rule,
+   that the focus selects ("Driving the two lists").
+3. Outside the mode a `GtkListView` tells assistive technology that it is `multi-selectable` and
+   that each row is not selected. A `GtkListBox` says neither. Both are stock, and the gesture
+   writes no accessible state ("Accessibility").
+4. No check appears on hover outside the mode, and a secondary click does not select, against
+   the HIG's `:23`. A secondary click opens the row's menu ("Entering").
+5. Unselecting the last row does not leave the mode, against one direction of the HIG's `:24`
+   ("Leaving").
+6. S7 moves by pixels per frame, as stock does. At its top it is 600 px a second on a 60 Hz
+   display and 900 on a 90 Hz one ("Motion").
+7. On a `GtkListView` the gesture disables the list's own `list.select-item` while it is
+   attached and enables it only inside its own calls. An app that activates that action itself
+   gets nothing ("Driving the two lists").
+8. A fast drag gives fewer ticks than rows: at most one `selection` in 100 ms. P50 says "once
+   per row" ("Haptics").
+9. Two lengths of the stylesheet are SCSS values in libadwaita and not CSS variables: 12 px and
+   6 px. The stylesheet repeats them and the reftests watch them. No colour, radius, opacity or
+   duration is new ("CSS nodes and stylesheet").
+10. The rules for an `AdwActionRow` name libadwaita's nodes `box.header` and `.prefixes`. If
+    libadwaita changes them, a closed check costs 12 px again, and `boxed-rest` fails ("CSS nodes
+    and stylesheet").
+11. In the mode nothing inside a row acts. A tap toggles, Return toggles, and a button in the
+    row is not pressed ("Pointer and keyboard", "Meeting the others").
+12. A row with a check is at least 34 px high inside its padding, in the mode and out of it. A
+    plain row of one label is higher with a check than without ("The check button").
+13. Only the touch that made the long press extends the selection. A drag that starts in the
+    mode without a rest scrolls, with C19 and against the wording of the brief's point 5 ("The
+    extending drag").
+14. The header bar is the app's. The block gives two properties and a recipe, and the brief's
+    "`AdwHeaderBar`'s own swap" does not exist ("The transition into the mode").
+15. Outside the mode plain Space enters on a `GtkListView` and activates on a `GtkListBox`,
+    because stock binds it differently. Ctrl+Space enters on both ("Pointer and keyboard").
+16. From the long press until the lift the pressed row shows the stock selected and pressed
+    colour, 39 % of the accent, and no rule of Priel's changes that ("Entering").
+17. With `can-pop` FALSE an `AdwNavigationView` swallows Escape. That is why the gesture has
+    `key-capture-widget` ("API").
+
+## Decisions for sign-off
+
+1. **An object on the app's list and a check in each row.** `PrielSelectionGesture` and
+   `PrielSelectionCheck`. No wrapper, no model of Priel's, no header bar of Priel's. Finding 1 is
+   the price.
+2. **The selection stays the list's.** On a `GtkListBox` the mode is the stock `selection-mode`.
+   On a `GtkListView` it is one boolean and a disabled `list.select-item`. Findings 2 and 7 are
+   the price.
+3. **Entering** by a long press at `gtk-long-press-time`, by the app's button with no row
+   selected, by Ctrl+click, Shift+click, Ctrl+Space, Shift with a movement key and Ctrl+A. On a
+   `GtkListView` any selection that becomes non-empty enters.
+4. **Unselecting the last row does not leave.** Escape, the Back key and the app's Cancel do.
+   Recommended, because the alternative swaps the header bar under a finger that is still
+   choosing. The alternative is the HIG's sentence taken both ways.
+5. **No check on hover.** Recommended for a library that starts from the phone. The alternative
+   is a second, overlaid check for pointers, which is a new layout.
+6. **The check** is the stock `.selection-mode` button at the start of the row, 34 px with a
+   12 px gap, on a stock revealer that slides over 250 ms. A closed check costs no width, and a
+   row with a check keeps its height when the mode opens.
+7. **The header bar is the app's,** with the recipe of "API": a crossfading title, Cancel, an
+   action bar, and `can-pop` bound to the mode.
+8. **The drag selects a range,** from the anchor to the row under the finger. It never gives a
+   row back and it takes the anchor's state, so a long press that unselected drags an unselect.
+   At the edge the list scrolls at up to 10 px a frame inside a 30 px strip.
+9. **Haptics:** `long-press` on entering and on a long press in the mode, `selection` when the
+   drag changes rows, and never two haptics of one touch within 100 ms. This changes the wording
+   of P50's § 8 from "once per row" to "at most once per row". Recommended. The alternative with
+   no change to P50 is a tick for every row, which buzzes on plain rows.
+10. **In the mode nothing in a row acts.** A tap, a click, Space and Return toggle the row.
+11. **Announcements:** three strings at medium priority, when the mode opens, when the count has
+    changed and when the mode ends. Single rows are spoken by their own stock state.
+12. **The API:** `list`, `active`, `n-selected` and `key-capture-widget` on the gesture, nothing
+    on the check. No signal, no action, no list of items.
+13. **Only `GtkListView` and `GtkListBox`.** A grid is a later spec.
+14. **Retirement by a deprecation cycle of one release,** in which the gesture forwards to
+    stock. An app then renames two types and two properties and changes nothing in its model.
+
+The device review of P66 checks 8 and 9 by feel on the 6T, and the look of decision 6 under a
+finger that is still down. A change of the 100 ms or of the 10 px a frame is one constant each.
+
+Signed off: 

@@ -718,6 +718,9 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
 - `po/de.po:468-472`: a count in a sentence is a plural string with both German forms. No string
   under `src/` is a plural yet, so the first one adds `g_dngettext ("priel", …)`.
 - HIG `selection-mode.rst:23`: outside the mode an item is also selected by a secondary click.
+- `gtklistbox.c:963`: `gtk_list_box_select_all` returns at once unless the mode is `multiple`.
+- `gtkwidget.c:12035`: `gtk_widget_add_controller` takes ownership of the controller, so a widget
+  holds what is attached to it and not the other way round.
 
 ## Variants and how to produce them
 
