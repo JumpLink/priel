@@ -163,3 +163,161 @@ too (C19, `:97`). This section says what the person sees.
 | The lift | ends the drag. Nothing else happens, and no row is activated | |
 | A cancel | the rows changed so far stay changed | P50's cancel table (`touch-arbitration.md:349`) |
 | A second finger | changes nothing while the drag lasts. The gesture claims its tap and drops it | otherwise the row's own click would act under a finger the person is not watching |
+
+## Leaving
+
+| What | Leaves the mode | Reason |
+|---|---|---|
+| Escape or the Back key, with the focus inside the list | yes | `AdwNavigationView` goes back on these two keys (`adw-navigation-view.c:2120-2122`), and the mode is the nearest thing to go back from. The list sees the key before the view does |
+| Escape or the Back key, with the focus elsewhere inside `key-capture-widget` | yes | after a tap on a header-bar button the focus is in the header bar. See "API" |
+| The header bar's Cancel | yes. The app sets `active` to FALSE | HIG `:27` |
+| An action from the action bar | the app's choice. After an action that used the selection it sets `active` to FALSE | the rows it acted on are done or gone |
+| Unselecting the last row | **no.** The mode stays on with no row selected | a person who takes back a wrong row is still choosing. Leaving there would close every check and swap the header bar under the finger, and the next tap would open a row where it was meant to select one |
+| Ctrl+Shift+A | no | it is "none of these", said inside the mode |
+| The model is replaced or emptied | no. `n-selected` follows | the mode belongs to the list, not to its items |
+| The list is unmapped | no | a page that comes back shows what it showed |
+| `list` is set to NULL, or the list is disposed | yes, without a transition | nothing is left to show it on |
+
+Leaving unselects every row, turns `active` off and closes the checks, in that order and in one
+handler. The list does not scroll, the focus stays where it is, and no haptic fires. Nothing is
+animated that stock does not animate: the revealers close, and the rows lose their colour on the
+stylesheet's transition.
+
+The HIG says the mode is active when one or more items are selected (`:24`). This file keeps one
+direction of that sentence, see "Entering", and not the other. It is finding 5.
+
+## Driving the two lists
+
+The selection is never copied. The gesture changes it through what each list already offers, and
+reads it back from the list.
+
+| What | `GtkListView` | `GtkListBox` |
+|---|---|---|
+| Where the selection is | the app's `GtkSelectionModel`, which the list view holds. A `GtkMultiSelection` in practice | the list box's own selected rows. `GtkListBox` does not implement `GtkSelectionModel` |
+| Where the mode is | a boolean in the gesture | the stock `selection-mode`: `multiple` is on, `none` is off. The gesture sets it and follows `notify::selection-mode`, so an app that sets it gets the same result |
+| What the app must set | a model that can select more than one item. While the model is NULL, a `GtkNoSelection` or a `GtkSingleSelection` the gesture does nothing and `active` stays FALSE | `selection-mode` `none`. A list that needs `single` outside the mode is not a selection list |
+| Outside the mode | `list.select-item` is disabled, so no click, key or pointer selects. Activation is untouched. *Measured:* a tap activates and selects nothing | stock for `none` |
+| In the mode | `list.select-item` stays disabled. The gesture enables it for the length of each call of its own and disables it again. Enabled for longer, a pointer over a row would select it in a list with `single-click-activate` (`gtklistfactorywidget.c:482-498`) | stock for `multiple`, except the three rows marked below |
+| Toggle a row | `listitem.select (TRUE, FALSE)` on the row widget. It also makes the row the list's anchor | `gtk_list_box_select_row` or `gtk_list_box_unselect_row` |
+| A range | `listitem.select (TRUE, TRUE)` on the far row. Every item between the anchor and it takes the anchor's state | the same result with one `select_row` or `unselect_row` per row, because the stock extend unselects everything first (`gtklistbox.c:1832-1848`) |
+| The anchor | the list's own, tracked by the list view | the row toggled last, as a weak pointer in the gesture. It says where a range starts and not who is selected |
+| The row under a point | `gtk_widget_pick`, then up to the list's direct child | `gtk_list_box_get_row_at_y` |
+| A row that cannot be selected | an item whose `GtkListItem:selectable` is FALSE is skipped | a row that is not selectable or not sensitive is skipped |
+| All, none | `list.select-all`, `list.unselect-all` | `gtk_list_box_select_all`, `gtk_list_box_unselect_all` |
+| Leaving | `gtk_selection_model_unselect_all` | `gtk_list_box_set_selection_mode (none)`, which unselects (`gtklistbox.c:1195-1224`) |
+| `n-selected` | the size of `gtk_selection_model_get_selection`, read again on `selection-changed`, `items-changed` and `notify::model` | the length of `gtk_list_box_get_selected_rows`, read again on `selected-rows-changed` |
+| The selection changed by the app | a selection that becomes non-empty turns `active` on | cannot happen in `none` |
+| A plain tap or click in the mode | the gesture's click toggles and claims, so the row's own click does nothing | the same. The stock click would replace the selection for a pointer |
+| Movement keys in the mode | stock, and with the action disabled they move the focus and select nothing, *measured* | a handler on `move-cursor` stops the emission and emits it again with `modify` TRUE. Then every movement key moves the focus and nothing else, *measured* |
+| The focus coming into the list | nothing to do. *Measured:* Tab into the list changes no selection | stock replaces the selection by the row the focus lands on (`gtklistbox.c:3360-3411`). The guard below prevents it |
+
+**The list-box focus guard.** While the mode is on, the gesture follows `notify::focus-widget` of
+the list's root. When the focus was outside the list and is now on a row or inside one, it calls
+`gtk_list_box_row_set_selectable (row, FALSE)` at once and, from an idle at `G_PRIORITY_HIGH`,
+sets it TRUE again and selects the row if it had been selected. *Measured:* with rows 1 and 3
+selected, Tab from a button above the list leaves 1 and 3 selected, where stock leaves 3 alone.
+`selected-rows-changed` is emitted once with the selection unchanged. The gesture's own
+`gtk_widget_grab_focus` on a row needs no guard, because that call selects nothing. It is
+finding 2.
+
+**The focus follows the hand.** The long press and every tap, click or key that toggles a row put
+the keyboard focus on that row with `gtk_widget_grab_focus`. On either list that selects nothing,
+*measured*. So Escape and the Back key reach the list after any touch on a row.
+
+## States
+
+Every row has a reference built from stock widgets in `tests/reftests/selection-mode/`, written
+by `gen-ref.py` in that directory. P54 puts the block into each state through the seam, renders at
+360 × 320 and compares, in light, dark, `hc`, `hc-dark` and RTL. The gate of the P53 brief renders
+each reference at the default size of `tests/render`, 320 × 120 (`tests/render.c:15`), which shows
+that it loads and nothing more. The sizes in this file are those of 360 px.
+
+The sample is four rows: Harbour Office, Wiebke Tamsen, Island Ferry and Okke Brodersen. Unless a
+row says otherwise the list is a `GtkListBox` with `.rich-list` in a scrolled window, and each row
+is a 32 px avatar beside three lines.
+
+| State | How to reach it | Shows |
+|---|---|---|
+| `rest` | the gesture is attached, every row has a check, `active` is FALSE | four rows exactly as without checks. Each avatar starts at 12 px. No check has a pixel |
+| `pressed` | a finger is down on the second row and the long-press time has not passed | the second row is the stock pressed row, 8 % of `currentColor`. No check |
+| `entered` | the long press on the second row has fired and the finger is still down | every check is open, from 12 to 46 px, and every avatar starts at 58 px. The second check is checked. The second row is the stock selected and pressed row, 39 % of the accent |
+| `selected` | the mode is on, the second row is selected, no finger is down | as `entered`, with the second row at the stock selected colour, 25 % of the accent |
+| `empty` | `active` set to TRUE with no row selected, or the last row unselected | every check open, none checked, no row coloured |
+| `range` | long press on the second row, drag to the fourth, lift | the second, third and fourth row selected and checked |
+| `all` | Ctrl+A | all four rows selected and checked |
+| `boxed-rest` | a boxed list of `AdwActionRow`, each with an avatar as a prefix and a check added after it. `active` is FALSE | each avatar starts 12 px into the row and each title 56 px, as in a row without a check |
+| `boxed-selected` | the same list, the mode on, the second row selected | each check from 12 to 46 px, each avatar from 58 px, each title from 102 px. The second row checked and at 25 % of the accent, inside the card |
+| `plain-rest` | a plain list, each row a check and one label. `active` is FALSE | four rows of 38 px with their labels at the start edge |
+| `plain-selected` | the same list, the mode on, the second row selected | each check open at the start edge, each label 46 px further in. The second row checked and coloured |
+| `list-view-selected` | a `GtkListView` with `.rich-list`, each item a check, an avatar and one line. The mode on, the second item selected | as `selected` for rows of one line, 50 px high |
+
+Notes on the references:
+
+- A `GtkRevealer` with a `GtkCheckButton.selection-mode` stands for `PrielSelectionCheck`, and
+  each `.ref.css` repeats the rules of "CSS nodes and stylesheet" with `revealer` where the
+  stylesheet has `selection-check > revealer`.
+- A `.ui` file cannot set `GTK_STATE_FLAG_SELECTED` or `GTK_STATE_FLAG_ACTIVE` on a row of a
+  `GtkListBox`. The references give the row the class `selected` or `pressed`, and the `.ref.css`
+  gives those classes the three stock colours (`_colors.scss:274-278`).
+- A `.ui` file cannot select an item of a `GtkMultiSelection` either. `list-view-selected` uses a
+  `GtkSingleSelection`, whose selected item is the same flag on the same node.
+- The pointer's hover is stock on both lists, 4 % on a row and 32 % on a selected one, and has no
+  reference.
+
+## CSS nodes and stylesheet
+
+```
+selection-check                      PrielSelectionCheck, at the start of a row
+╰── revealer                         slide-right, open while the mode is on
+    ╰── checkbutton.selection-mode   stock. :checked while the row is :selected
+        ╰── check
+
+row.has-selection-check              the row that holds a check. The check sets the class
+```
+
+The list gets no class and no node. Nothing in the stylesheet depends on the mode: an open check
+is a revealer that is open, and a selected row is the stock `row:selected`.
+
+`src/stylesheet/selection-mode.css`:
+
+```css
+selection-check > revealer > checkbutton:dir(ltr) { margin-right: 12px; }
+selection-check > revealer > checkbutton:dir(rtl) { margin-left: 12px; }
+
+row.has-selection-check > box.header:dir(ltr) { margin-left: 0; }
+row.has-selection-check > box.header:dir(rtl) { margin-right: 0; }
+
+row.has-selection-check > box.header > .prefixes > selection-check > revealer > checkbutton:dir(ltr) {
+  margin-left: 12px;
+  margin-right: 0;
+}
+row.has-selection-check > box.header > .prefixes > selection-check > revealer > checkbutton:dir(rtl) {
+  margin-right: 12px;
+  margin-left: 0;
+}
+
+row.has-selection-check > box.header > .prefixes > selection-check + *:dir(ltr) { margin-left: 6px; }
+row.has-selection-check > box.header > .prefixes > selection-check + *:dir(rtl) { margin-right: 6px; }
+```
+
+The first pair is the gap of a check in a row the app builds. The rest is the `AdwActionRow`
+layout. A prefix box costs 12 px as soon as it exists: 6 px of spacing in the header and 6 px of
+its own margin (`_lists.scss:129-133`, `:156-165`). So the header gives up its 12 px at the start,
+the check carries them inside the revealer, where they close with it, and the prefix after the
+check gets the 6 px that the spacing before it no longer adds up to. *Measured,* closed, half open
+and open, left to right and right to left: see "The check button".
+
+No colour, no radius, no opacity and no transition is written. The three lengths are stock ones:
+12 px is the header's margin and the gap after a `.selection-mode` prefix, 6 px the prefix
+spacing. They are SCSS values in libadwaita and not CSS variables, which is finding 9.
+
+The library has one loader for the stylesheets of all its widgets: one provider per display at
+`GTK_STYLE_PROVIDER_PRIORITY_THEME`, where libadwaita adds its own, so an app's and a user's CSS
+still win. P54 adds its file to `src/priel.gresource.xml`. The wording is the same in
+[context-bin.md](context-bin.md).
+
+A check finds its row and its list when it is rooted: the row is the nearest ancestor that is a
+direct child of a `GtkListView` or a `GtkListBox`. It sets `has-selection-check` on that row and
+takes it away when it is unrooted. It opens with the gesture of that list, and a gesture that is
+attached to a list which already has rows tells the checks below it. A check in a list without a
+gesture stays closed. A row holds one check.
