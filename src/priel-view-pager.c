@@ -1104,9 +1104,8 @@ priel_view_pager_init (PrielViewPager *self)
 
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
 
-  /* Both probes first, so that they answer before the tracker's own gestures can claim. */
+  /* A touch and a primary-button drag both need the answer before the tracker claims. Both probes first, so that they answer before the tracker's own gestures can claim. */
   self->probe_drag = gtk_gesture_drag_new ();
-  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->probe_drag), TRUE);
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (self->probe_drag), GTK_PHASE_CAPTURE);
   g_signal_connect (self->probe_drag, "drag-begin", G_CALLBACK (probe_drag_begin_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->probe_drag));

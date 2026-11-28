@@ -345,6 +345,24 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# PrielViewPager on injected touch and mouse (plan P52): the gesture and the vectors V15, V21 to V25.
+if inject.found() and find_program('python3').found()
+  test('view pager display',
+    executable('test-view-pager',
+      'view-pager.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 600,
+    is_parallel: false,
+  )
+endif
+
 # PrielSwipeBin's motion table M1 to M16 through the test seam (plan P14).
 test('swipe bin motion',
   executable('test-swipe-bin-motion',
