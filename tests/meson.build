@@ -427,6 +427,17 @@ test('a11y swipe bin',
   is_parallel: false,
 )
 
+test('a11y view pager',
+  executable('test-a11y-view-pager',
+    'a11y-view-pager.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
