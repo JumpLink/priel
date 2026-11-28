@@ -13,7 +13,8 @@ directory decides *in which order* and *when a phase is done*.
 | First device | OnePlus 6T, VibeOS 0.1.3 / LineageOS |
 
 [v0's README](../v0/README.md) owns the shared rules, the executor legend (**S** `paid-sonnet`,
-**F** `paid-opus` with Fable, **P** Pascal) and the gate conventions. They apply here unchanged,
+**F** `paid-opus` with Fable, **P** Pascal; v2 adds **O**, `paid-opus` without Fable, for a short
+draft that Fable then revises) and the gate conventions. They apply here unchanged,
 including rule 1 (an S phase makes no visual decision), rule 2 (specs carry a state table and a
 motion table), rule 3 (the vocabulary file is the authority for every value), rule 7 (a parallel
 phase works in its own worktree on `phase/pNN` and touches only its own files) and rule 8 (every
@@ -78,6 +79,9 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | [64](p64-demo-spec.md) | The demo's eight new presets, specified | F | 51, 53, 55, 57, 59 | `docs/design/demo.md` revised |
 | [65](p65-demo.md) | The demo built, screenshots, metainfo | S | 52, 54, 56, 58, 60, 61, 62, 63, 64 | presets 7 to 14 |
 | [66](p66-device-review.md) | The P1 review, with the device in hand | F, P | 65 | accepted or defects |
+| [67](p67-prototype-scroll-views.md) | Every touch-scrolled demo list in `PrielScrollView` | S | P33, 52, 61, 63 | no stock scrolling left in the prototypes |
+| [68](p68-end-of-content-spec.md) | One end of content, specified | O, F | P32, 50 | `docs/design/end-of-content.md` |
+| [69](p69-end-of-content.md) | One end of content, built | S | 67, 68 | refresh pull and band as one |
 
 The "Needs" column is authoritative. The tracks:
 
@@ -92,6 +96,7 @@ headers       50 → 55 → 56
 viewer        50 → 57 → 58
 sidebar       50 → 59 → 60
 demo          51 + 53 + 55 + 57 + 59 → 64 → 65    65 also needs every build phase
+device notes  67, 68 → 69 → 66                     from Pascal's 6T notes of 2026-11-28
 review        65 → 66 (Pascal, batched)
 ```
 
