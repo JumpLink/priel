@@ -375,6 +375,18 @@ test('swipe bin motion',
   is_parallel: false,
 )
 
+# PrielViewPager's motion table M1 to M14 through the test seam (plan P52).
+test('view pager motion',
+  executable('test-view-pager-motion',
+    'view-pager-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # The refresh view's pointer path on injected wheel, two-finger scroll and mouse drags (plan P63).
 if inject.found() and find_program('python3').found()
   test('refresh view pointer',
