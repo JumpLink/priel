@@ -43,7 +43,7 @@ has specified it.
 ./dev/variants.sh all -- ./dev/gates.sh a11y visual
 ./dev/headless-run --size 360x740 -- build/demo/prototypes/priel-selection-demo --self-test
 ! grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(|0\.55|[0-9]+px|500' src/priel-selection-*.c
-! grep -rn 'Ebb' src/priel-selection-gesture.h
+! grep -rn 'Ebb' src/priel-selection-gesture.h src/priel-selection-check.h
 ./dev/check-symbols.sh && ./dev/girs-check.sh
 ```
 
