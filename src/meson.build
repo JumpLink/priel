@@ -23,6 +23,8 @@ priel_headers = files(
   'priel-scroll-view.h',
   'priel-swipe-action.h',
   'priel-swipe-bin.h',
+  'priel-view-pager.h',
+  'priel-view-switcher-bin.h',
 )
 
 priel_sources = files(
@@ -35,6 +37,8 @@ priel_sources = files(
   'priel-scroll-view.c',
   'priel-swipe-action.c',
   'priel-swipe-bin.c',
+  'priel-view-pager.c',
+  'priel-view-switcher-bin.c',
   'priel-stylesheet.c',
 )
 

@@ -13,6 +13,8 @@
 #include "priel-scroll-view.h"
 #include "priel-swipe-action.h"
 #include "priel-swipe-bin.h"
+#include "priel-view-pager.h"
+#include "priel-view-switcher-bin.h"
 #include "priel-version.h"
 
 #undef _PRIEL_INSIDE

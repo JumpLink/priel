@@ -663,3 +663,8 @@ msgstr "Nach unten ziehen oder wegschnippen"
 #: src/priel-refresh-view.c:211 src/priel-refresh-view.c:809
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
+
+#: src/priel-view-pager.c:405
+#, c-format
+msgid "Page %u"
+msgstr "Seite %u"

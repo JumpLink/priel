@@ -8,3 +8,4 @@ demo/main.c
 demo/priel-demo-window.c
 demo/priel-demo-window.ui
 src/priel-refresh-view.c
+src/priel-view-pager.c
