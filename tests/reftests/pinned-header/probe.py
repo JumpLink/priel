@@ -8,6 +8,7 @@
 # painted header was not the one the finished layout asks for.
 #
 #   ./dev/headless-run --size 800x600 -- python3 tests/reftests/pinned-header/probe.py [out.png]
+import os
 import sys
 import gi
 gi.require_version('Gtk', '4.0')
@@ -17,6 +18,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gsk, Gtk
 Adw.init()
 SIZES = [2, 12, 1, 3, 400, 6, 9, 1, 30]
 CLASSES = sys.argv[2].split(',') if len(sys.argv) > 2 else ['rich-list']
+FOCUS_RULE = not os.environ.get('P55_NO_FOCUS_RULE')
 STARTS = [sum(SIZES[:i]) for i in range(len(SIZES))]
 
 
@@ -45,7 +47,8 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
         self.shown = None
         self.strip = self.height = 0
         self.allocs = 0
-        self.kids = self.bad = self.changes = self.tmax = self.fixes = 0
+        self.kids = self.bad = self.changes = self.tmax = self.fixes = self.moved = self.tcopy = 0
+        self.focus_moved = False
         self.connect('notify::vadjustment', self.adj)
 
     def adj(self, *a):
@@ -86,6 +89,32 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
         self.allocs += 1
         t0 = GLib.get_monotonic_time()
         self.lv.allocate(w, h, b, None)
+        self.place(w)
+        if self.focus_moved:
+            # the list scrolls a newly focused row to its own upper edge, which is under the copy
+            self.focus_moved = False
+            row = self.focus_row()
+            if FOCUS_RULE and row is not None and row.get_child_visible():
+                top = round(row.compute_bounds(self)[1].origin.y)
+                if top < self.strip:
+                    self.vadjustment.set_value(self.vadjustment.get_value() - (self.strip - top))
+                    self.lv.allocate(w, h, b, None)
+                    self.place(w)
+                    self.moved += 1
+        self.tmax = max(self.tmax, GLib.get_monotonic_time() - t0)
+
+    def focus_row(self):
+        row = self.get_root().get_focus()
+        while row is not None and row.get_parent() is not self.lv:
+            row = row.get_parent()
+        return row
+
+    def place(self, w):
+        t0 = GLib.get_monotonic_time()
+        self.place_copy(w)
+        self.tcopy = max(self.tcopy, GLib.get_monotonic_time() - t0)
+
+    def place_copy(self, w):
         self.res = self.resolve(self.height)
         pinned = self.res is not None and self.res[2] is not None
         if pinned and self.shown != self.res[:2]:
@@ -119,7 +148,6 @@ class Pin(Gtk.Widget, Gtk.Scrollable):
                 n += 1
                 k = k.get_next_sibling()
             self.kids = max(self.kids, n)
-        self.tmax = max(self.tmax, GLib.get_monotonic_time() - t0)
 
     def do_get_border(self):
         b = Gtk.Border()
@@ -153,7 +181,16 @@ win = Gtk.Window(child=sw, default_width=360, default_height=294, decorated=Fals
 win.present()
 loop = GLib.MainLoop()
 adj = sw.get_vadjustment()
-stat = dict(frames=0, late=0, wrong_label=0)
+stat = dict(frames=0, late=0, wrong_label=0, focus_frames=0, focus_under_copy=0)
+focus = list(range(60, 9, -1)) + list(range(10, 40))
+
+
+def focus_changed(*a):
+    pin.focus_moved = True
+    pin.queue_allocate()
+
+
+win.connect('notify::focus-widget', focus_changed)
 seq = [937] * 12 + [-413] * 20 + [7] * 40 + [-3000, 5000, -9000, 20000, -20000, 160]
 state = dict(i=0, armed=False)
 
@@ -163,9 +200,14 @@ def truth():
 
 
 def tick(widget, clock):
-    if state['i'] >= len(seq):
+    if state['i'] >= len(seq) + len(focus):
         GLib.timeout_add(300, finish)
         return False
+    if state['i'] >= len(seq):
+        pin.lv.scroll_to(focus[state['i'] - len(seq)], Gtk.ListScrollFlags.FOCUS, None)
+        state['i'] += 1
+        state['focus'] = True
+        return True
     adj.set_value(adj.get_value() + seq[state['i']])
     state['i'] += 1
     state['armed'] = True
@@ -176,6 +218,11 @@ def after_paint(clock):
     if not state['armed']:
         return
     t = truth()
+    if state.get('focus'):
+        row = pin.focus_row()
+        stat['focus_frames'] += 1
+        if row is None or not row.get_child_visible() or round(row.compute_bounds(pin)[1].origin.y) < pin.strip:
+            stat['focus_under_copy'] += 1
     stat['frames'] += 1
     if pin.painted is None or pin.painted[0] != t:
         stat['late'] += 1
@@ -195,7 +242,8 @@ def finish():
     print('child of scrolled window:', type(sw.get_child()).__name__, 'copy height', pin.height,
           'most children of the copy', pin.kids, 'copy label', pin.copy_label())
     print('copy header off its place in', pin.bad, 'allocations; section changes', pin.changes,
-          '; slowest allocation', pin.tmax, 'us; second allocations of the copy', pin.fixes)
+          '; slowest allocation', pin.tmax, 'us, of which the copy at most', pin.tcopy, 'us; second allocations of the copy', pin.fixes,
+          '; list moved for the focus', pin.moved)
     print('header binds (item, start, end, n-items), last 4:', seen[-4:])
     n = 0
     k = pin.holder.get_first_child()
