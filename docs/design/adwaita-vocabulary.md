@@ -697,6 +697,27 @@ stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK 4.24.1.
 - `_colors.scss:273-274`: a hovered row of a list is `currentColor` at 4 %, a pressed one at
   8 % (`$view_hover_color`, `$view_active_color`), set on `row.activatable` in
   `widgets/_lists.scss:83-88`.
+- `gtklistbox.c:1203-1216`: `gtk_list_box_set_selection_mode` unselects every row when the new
+  mode is `none` or the old one was `multiple`, and writes `multi-selectable` for assistive
+  technology (`:1218-1220`).
+- `gtklistbase.c:1373-1376`: a list view binds Ctrl+A and Ctrl+/ to `list.select-all` and
+  Ctrl+Shift+A and Ctrl+\ to `list.unselect-all`. `gtklistbox.c:767-774`: a list box binds
+  Ctrl+A and Ctrl+Shift+A only.
+- `gtklistitembase.c:104`: the row of a list view writes its accessible `selected` state itself,
+  TRUE or FALSE. `gtklistbox.c:3617-3623`: a row of a list box has that state only while the
+  list's `selection-mode` is not `none` and the row is selectable.
+- `gtklistbox.c:863-877`: `gtk_list_box_get_row_at_y` returns a row only for a y inside that
+  row's own height. A header is outside it and gives no row.
+- `gtkeventcontrollerprivate.h:90`: the class structure of `GtkEventController` is private, so a
+  library outside GTK cannot derive a controller. An object that adds stock controllers to a
+  widget is what is left.
+- `gtkwidget.c:2527-2531`, `gtkeventcontroller.c:250`: a widget class's key bindings run from a
+  shortcut controller in the bubble phase. A key controller in the capture phase on a widget
+  below sees the key first. `AdwNavigationView` binds Escape and Back that way
+  (`adw-navigation-view.c:2120-2122`).
+- `po/de.po:468-472`: a count in a sentence is a plural string with both German forms. No string
+  under `src/` is a plural yet, so the first one adds `g_dngettext ("priel", …)`.
+- HIG `selection-mode.rst:23`: outside the mode an item is also selected by a secondary click.
 
 ## Variants and how to produce them
 

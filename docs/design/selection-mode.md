@@ -204,7 +204,7 @@ reads it back from the list.
 | The row under a point | `gtk_widget_pick`, then up to the list's direct child | `gtk_list_box_get_row_at_y` |
 | A row that cannot be selected | an item whose `GtkListItem:selectable` is FALSE is skipped | a row that is not selectable or not sensitive is skipped |
 | All, none | `list.select-all`, `list.unselect-all` | `gtk_list_box_select_all`, `gtk_list_box_unselect_all` |
-| Leaving | `gtk_selection_model_unselect_all` | `gtk_list_box_set_selection_mode (none)`, which unselects (`gtklistbox.c:1195-1224`) |
+| Leaving | `gtk_selection_model_unselect_all` | `gtk_list_box_set_selection_mode (none)`, which unselects (`gtklistbox.c:1203-1216`) |
 | `n-selected` | the size of `gtk_selection_model_get_selection`, read again on `selection-changed`, `items-changed` and `notify::model` | the length of `gtk_list_box_get_selected_rows`, read again on `selected-rows-changed` |
 | The selection changed by the app | a selection that becomes non-empty turns `active` on | cannot happen in `none` |
 | A plain tap or click in the mode | the gesture's click toggles and claims, so the row's own click does nothing | the same. The stock click would replace the selection for a pointer |
@@ -399,10 +399,10 @@ for a fast drag, which the client does not have (`docs/haptics.md:9`).
 | leaving, a cancel | none | |
 
 **Why 100 ms.** It is the length of the `long-press` effect that began this touch's selection,
-and the longest effect in the map. No tick starts inside another effect, and a drag at any speed
+and no effect in the map is longer. No tick starts inside another effect, and a drag at any speed
 gives at most ten ticks a second, which a hand feels as ticks. Without the rule a drag at 600 px a
 second over plain rows of 38 px asks for sixteen ticks of 7 ms a second, and S7 at its top speed
-for as many. The time is that of the events, and in S7 that of the frame.
+on a 60 Hz display for as many. The time is that of the events, and in S7 that of the frame.
 
 P50 says "once per row" (`:374`). This rule makes it "at most once per row". P50's own vector
 holds: V40 moves 200 px in 600 ms, so a row of 34 px or more is reached more than 100 ms after
@@ -439,6 +439,11 @@ Space differs between the two lists outside the mode because stock differs: a li
 Space to the row's selection (`gtklistfactorywidget.c:384-397`), a list box to its activation.
 Ctrl+Space is the one key that enters on both.
 
+Ctrl+/ and Ctrl+\ are the list view's second pair for all and none (`gtklistbase.c:1374`,
+`:1376`). A list box binds only the pair with A (`gtklistbox.c:767-774`), and in `none` its
+`select-all` does nothing. The gesture's controller handles all four keys on both lists, so the
+two lists answer alike.
+
 ## Meeting the others
 
 Who gets a touch is decided in [touch-arbitration.md](touch-arbitration.md). This table says what
@@ -467,3 +472,68 @@ the block does beside each neighbour.
 | Animations off | everything jumps except S7 | |
 
 The gate renders `selected` in every variant with `dev/variants.sh all`.
+
+## Accessibility
+
+| Decision | Value | Reason |
+|---|---|---|
+| The gesture | no role. It is an object and not a widget | |
+| Role of the check | `PrielSelectionCheck` is `GTK_ACCESSIBLE_ROLE_PRESENTATION`. Neither it nor the check button below it is presented (`gtkaccessible.c:1413-1432`, `a11y/gtkatspicontext.c:677-688`) | it repeats the row's `selected` state. A check box that takes no input would be a control that does nothing |
+| The selected state of a row | stock, and nothing is written by Priel. In the mode every row of either list says `selected` TRUE or FALSE (`gtklistitembase.c:104`, `gtklistbox.c:1677-1679`) | the selection is the list's real one |
+| Outside the mode | a row of a `GtkListBox` has no `selected` state (`gtklistbox.c:3617-3623`). A row of a `GtkListView` says `selected` FALSE | stock for each list. The second is finding 3 |
+| `multi-selectable` on the list | stock. A `GtkListBox` has it exactly while the mode is on (`gtklistbox.c:1218-1220`). A `GtkListView` has it whenever its model is a `GtkMultiSelection` (`gtklistview.c:1102`), so in the mode and out of it | finding 3 |
+| The mode opens | one announcement that names the mode and the count, the first string below. Through `priel_announce ()` on the list at `GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM` | medium is polite, and it is what `src/priel-swipe-bin.c:340` and `src/priel-refresh-view.c:223` use. The checks and the changed header bar are seen and not spoken |
+| The count changes in the mode | the second string, same accessible, same priority. At most once per turn of the main loop, from an idle, with the count as it then is. During an extending drag not before the finger lifts | a range and Ctrl+A change many rows and are one change to the person. The header bar's title shows the count and is not spoken by itself |
+| A single row | not announced by Priel. The row has the focus, and its own `selected` state changes | stock speaks the state of the focused row. The count follows as above |
+| The mode ends | the third string, same accessible, same priority. No count | the rows lose their state without a key on any of them |
+| Who caused it | makes no difference. A change of `active` or of the count by the app's own call is announced like one by a touch | the header-bar buttons are the app's call and the person's doing. The gesture cannot tell them from other calls |
+| Not announced | a change of the selection that leaves the count as it was. A cancel. A long press that was not claimed | nothing changed that the count does not say |
+| By keyboard, in full | enter with Ctrl+Space on a row, extend with Shift and a movement key, all with Ctrl+A, none with Ctrl+Shift+A, toggle with Space, leave with Escape. Every key is in "Pointer and keyboard" | a gesture with no key is a defect. All of them were *measured* on both lists |
+| By pointer | Ctrl+click and Shift+click, and the app's header-bar button | |
+| Accessible actions | none of Priel's, because the gesture is no widget. The list view's `list.select-all` and `list.unselect-all` are exported by GTK as stock | |
+| Focus | follows the hand, see "Driving the two lists". Entering and leaving do not move it. Neither the check nor its revealer takes the focus or is a tab stop | |
+| Touch targets | the row. The check is none, at any size | HIG `:26` |
+| Reduced motion, animations off | the two columns of the motion table | |
+| High contrast, RTL, large text | see "Variants" | |
+
+Strings, gettext domain `priel`. The first two are plural strings.
+
+| msgid | German | Translator comment |
+|---|---|---|
+| Selection mode, %u item selected · plural: Selection mode, %u items selected | Auswahlmodus, %u Element ausgewählt · Auswahlmodus, %u Elemente ausgewählt | Read by screen readers when a list enters selection mode. %u is the number of selected items and can be 0 |
+| %u item selected · plural: %u items selected | %u Element ausgewählt · %u Elemente ausgewählt | Read by screen readers when the number of selected items changes while a list is in selection mode. %u can be 0 |
+| Selection mode ended | Auswahlmodus beendet | Read by screen readers when a list leaves selection mode |
+
+The library has no other string. "Select", "Cancel", "Select All" and the title with the count
+are in the app's header bar, so they are the app's strings and in the app's catalogue.
+
+P54's a11y tests assert: the `selected` state of each row in `selected`, `range` and `all` on both
+lists, and its absence on a `GtkListBox` outside the mode. That the check is not presented. The
+text and priority of the announcement for S1, for S2 with no row and with all rows, for a toggle,
+for a range of three rows as one announcement after the lift, and for S8. The absence of one for
+a cancelled press. And the whole keyboard path on both lists: enter, toggle, extend, all, none,
+leave.
+
+## Where it may appear
+
+The API cannot check any of this, so the class description says it.
+
+- **Use it** on a list whose items have at least three actions that are worth doing to several
+  items at once, in an app where that is common (HIG `:15-17`). Messages, files, contacts.
+- **Do not use it** for one or two actions. A `PrielSwipeBin` row or a menu does those.
+- **Not on a list whose rows are controls:** a boxed list of switch rows, entry rows or rows with
+  buttons. In the mode a tap anywhere on a row toggles it and the control inside does not act.
+- **Not on a navigation list** that keeps one row selected to show where the person is. That
+  list needs `single`, and this one is `none` outside the mode.
+- **Only a `GtkListView` or a `GtkListBox`.** A `GtkGridView`, a `GtkColumnView` and a
+  `GtkFlowBox` are refused. A grid's drag has two directions and its check lies over the item,
+  and neither is specified here. See "Follow-ups for other phases".
+- **Every row gets a check, or none does.** A row without one is selected by colour alone, which
+  high contrast does not allow.
+- **The app owes the pointer and the keyboard a visible way in:** a header-bar button, and for
+  rows inside a `PrielContextBin` a "Select" item in the row's menu, because there the long press
+  opens the menu (P50, C16).
+- **The app owes the way out and the count:** Cancel and the number of selected items in the
+  header bar, and the actions in a bar at the bottom (HIG `:27-28`). Actions that need a row are
+  disabled while `n-selected` is 0.
+- **Put the list into a scroll view.** Without one the drag selects only what is on screen.
