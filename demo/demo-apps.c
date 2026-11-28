@@ -11,6 +11,7 @@
 #include "apps/demo-messages.h"
 #include "demo-contacts.h"
 #include "demo-settings.h"
+#include "apps/demo-photos.h"
 
 /* The constructors and engine setters return and take their own type; the casts hide that from
  * the table, so a row stays one line of plain names. */
@@ -26,6 +27,8 @@ static const DemoApp apps[] = {
     NEW (demo_settings_new), ENGINE (demo_settings_set_engine) },
   { "messages", N_ ("Messages"), N_ ("Conversations, bubbles and archive"), "chat-message-new-symbolic",
     NEW (demo_messages_new), ENGINE (demo_messages_set_engine) },
+  { "photos", N_ ("Photos"), N_ ("Photos by month, with a viewer you swipe and zoom"), "image-x-generic-symbolic",
+    NEW (demo_photos_new), ENGINE (demo_photos_set_engine) },
 };
 
 guint

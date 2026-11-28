@@ -1441,6 +1441,38 @@ msgstr "Seite %u"
 
 #~ msgid "Open the app <id> straight away (contacts)"
 #~ msgstr "Die App <id> sofort öffnen (contacts)"
+#: demo/apps/demo-photos.c
+msgid "Photos"
+msgstr "Fotos"
+
+#: demo/apps/demo-photos.c
+msgid "Select Photos"
+msgstr "Fotos auswählen"
+
+#: demo/apps/demo-photos.c
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: demo/apps/demo-photos.c
+msgid "Close"
+msgstr "Schließen"
+
+#: demo/apps/demo-photos.c
+#, c-format
+msgid "Photo %d"
+msgstr "Foto %d"
+
+#: demo/apps/demo-photos.c
+#, c-format
+msgid "%u of %u"
+msgstr "%u von %u"
+
+#: demo/apps/demo-photos.c
+#, c-format
+msgid "%d photo deleted"
+msgid_plural "%d photos deleted"
+msgstr[0] "%d Foto gelöscht"
+msgstr[1] "%d Fotos gelöscht"
 
 #~ msgid "Swipe a row to delete it or mark it as read"
 #~ msgstr "Eine Zeile wischen, um sie zu löschen oder als gelesen zu markieren"
