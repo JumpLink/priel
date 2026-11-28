@@ -515,3 +515,25 @@ test('selection mode',
   timeout: 300,
   is_parallel: false,
 )
+
+test('a11y selection mode',
+  executable('test-a11y-selection-mode',
+    'a11y-selection-mode.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
+
+test('selection mode motion',
+  executable('test-selection-mode-motion',
+    'selection-mode-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
