@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- plain-selected: a plain list, the mode on, the second row selected -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style><class name="view"/></style>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="vexpand">true</property>
+        <property name="child">
+        <object class="GtkListBox">
+          <property name="selection-mode">none</property>
+            <child>
+              <object class="GtkListBoxRow"><property name="child">
+                <object class="GtkGrid">
+                  <child><object class="PrielSelectionCheck"/></child>
+                  <child><object class="GtkLabel"><property name="label">Harbour Office</property><property name="xalign">0</property><property name="ellipsize">end</property><property name="hexpand">true</property><style></style></object></child>
+                </object>
+              </property></object>
+            </child>
+            <child>
+              <object class="GtkListBoxRow"><property name="child">
+                <object class="GtkGrid">
+                  <child><object class="PrielSelectionCheck"/></child>
+                  <child><object class="GtkLabel"><property name="label">Wiebke Tamsen</property><property name="xalign">0</property><property name="ellipsize">end</property><property name="hexpand">true</property><style></style></object></child>
+                </object>
+              </property></object>
+            </child>
+            <child>
+              <object class="GtkListBoxRow"><property name="child">
+                <object class="GtkGrid">
+                  <child><object class="PrielSelectionCheck"/></child>
+                  <child><object class="GtkLabel"><property name="label">Island Ferry</property><property name="xalign">0</property><property name="ellipsize">end</property><property name="hexpand">true</property><style></style></object></child>
+                </object>
+              </property></object>
+            </child>
+            <child>
+              <object class="GtkListBoxRow"><property name="child">
+                <object class="GtkGrid">
+                  <child><object class="PrielSelectionCheck"/></child>
+                  <child><object class="GtkLabel"><property name="label">Okke Brodersen</property><property name="xalign">0</property><property name="ellipsize">end</property><property name="hexpand">true</property><style></style></object></child>
+                </object>
+              </property></object>
+            </child>
+        </object>
+        </property>
+      </object>
+    </child>
+  </object>
+</interface>

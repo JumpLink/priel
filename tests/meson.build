@@ -537,3 +537,23 @@ test('selection mode motion',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielSelectionGesture and PrielSelectionCheck in every state against its stock-widget reference
+# (plan P54, docs/design/selection-mode.md "States"): exact, in LTR and RTL.
+selection_mode_reftest = executable('selection-mode-reftest',
+  'selection-mode-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+selection_mode_dir = meson.current_source_dir() / 'reftests' / 'selection-mode'
+foreach state : [ 'rest', 'pressed', 'entered', 'selected', 'empty', 'range', 'all', 'boxed-rest',
+                  'boxed-selected', 'plain-rest', 'plain-selected', 'list-view-selected' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest selection-mode: ' + state + ' ' + dir, selection_mode_reftest,
+      args: [ selection_mode_dir / state + '.ui', meson.current_build_dir() / 'selection-mode-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach

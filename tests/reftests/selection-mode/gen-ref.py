@@ -7,6 +7,9 @@
 #
 #   tests/reftests/selection-mode/gen-ref.py
 #
+# It also writes X.ui, the same list with PrielSelectionCheck and no state classes: the reftest puts
+# the real widgets into the state through the gesture.
+#
 # A GtkRevealer with a GtkCheckButton.selection-mode stands for PrielSelectionCheck. The .ref.css
 # repeats the rules of "CSS nodes and stylesheet" with `revealer` in place of `selection-check`.
 import os
@@ -81,7 +84,12 @@ def prop(name, value):
     return '<property name="%s">%s</property>' % (name, escape(value))
 
 
+REAL = False
+
+
 def check(on, checked, binding=''):
+    if REAL:
+        return '<object class="PrielSelectionCheck"/>'
     return ('<object class="GtkRevealer">' + prop('transition-type', 'slide-right')
             + prop('reveal-child', 'true' if on else 'false')
             + '<property name="child"><object class="GtkCheckButton">' + prop('valign', 'center')
@@ -136,12 +144,12 @@ def list_box(form, on, selected, pressed):
                    + prop('margin-start', '12') + prop('margin-end', '12') + prop('valign', 'start'))
         out.append('          <style><class name="boxed-list"/></style>')
     for i, row in enumerate(ROWS):
-        state = (['selected'] if i in selected else []) + (['pressed'] if i == pressed else [])
+        state = [] if REAL else (['selected'] if i in selected else []) + (['pressed'] if i == pressed else [])
         out.append('            <child>')
         if form == 'boxed':
             out.append('              <object class="AdwActionRow">' + prop('title', row[0])
                        + prop('subtitle', row[2]) + prop('activatable', 'true')
-                       + classes(['has-selection-check'] + state))
+                       + classes(([] if REAL else ['has-selection-check']) + state))
             # adw_action_row_add_prefix prepends, so the check is added last to come first
             out.append('                <child type="prefix">' + avatar(row[0]) + '</child>')
             out.append('                <child type="prefix">' + check(on, i in selected) + '</child>')
@@ -175,10 +183,10 @@ def list_view(on, selected):
     return '\n'.join([
         '        <object class="GtkListView">',
         '          <style><class name="rich-list"/></style>',
-        '          <property name="model"><object class="GtkSingleSelection">',
-        '            ' + prop('autoselect', 'false') + prop('can-unselect', 'true'),
+        '          <property name="model"><object class="%s">' % ('GtkMultiSelection' if REAL else 'GtkSingleSelection'),
+        '            ' + ('' if REAL else prop('autoselect', 'false') + prop('can-unselect', 'true')),
         '            <property name="model"><object class="GtkStringList"><items>' + items + '</items></object></property>',
-        '            ' + prop('selected', str(selected[0])),
+        '            ' + ('' if REAL else prop('selected', str(selected[0]))),
         '          </object></property>',
         '          <property name="factory"><object class="GtkBuilderListItemFactory">',
         '            <property name="bytes"><![CDATA[' + template + ']]></property>',
@@ -188,6 +196,12 @@ def list_view(on, selected):
 
 
 def write(name, comment, form, on, selected, pressed):
+    global REAL
+    for REAL in (False, True):
+        write_one(name, comment, form, on, selected, pressed)
+
+
+def write_one(name, comment, form, on, selected, pressed):
     body = list_view(on, selected) if form == 'list-view' else list_box(form, on, selected, pressed)
     ui = (SPDX_UI + '<!-- %s: %s -->\n' % (name, comment) + '<interface>\n'
           '  <object class="GtkBox" id="root">\n'
@@ -207,6 +221,10 @@ def write(name, comment, form, on, selected, pressed):
     css = CSS_HEAD + (CSS_BOXED if form == 'boxed' else CSS_GRID)
     if form != 'list-view':
         css += CSS_STATE
+    if REAL:
+        with open(os.path.join(HERE, name + '.ui'), 'w') as f:
+            f.write(ui)
+        return
     with open(os.path.join(HERE, name + '.ref.ui'), 'w') as f:
         f.write(ui)
     with open(os.path.join(HERE, name + '.ref.css'), 'w') as f:
