@@ -81,3 +81,19 @@ if get_option('examples') and get_option('tests')
     include_directories: [ priel_inc, ebb_inc ],
   )
 endif
+
+
+# Plan P56: PrielPinnedHeader over 1,000 rows, on injected touch and the probe's measurement.
+if get_option('examples') and get_option('tests')
+  executable('priel-pinned-header-demo',
+    'pinned-header-demo.c',
+    '../priel-probe.c',
+    link_with: [ libebb ],
+    dependencies: [ libpriel_internal_dep, gtk_dep, adw_dep, m_dep ],
+    include_directories: [ priel_inc, ebb_inc, include_directories('..'), include_directories('../../tests') ],
+    c_args: [
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+    ],
+  )
+endif
