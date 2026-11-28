@@ -15,7 +15,7 @@ pixel in light, dark, high contrast and high contrast dark.
 The view lays a **gap** above its child. A finger that pulls down at the top of the list opens the
 gap and uncovers an **indicator** that lies still beneath the list's upper edge. While the finger
 pulls, the indicator is the refresh icon, the one the header-bar button for the same action
-carries. Past 72 px the icon goes to full strength and a release refreshes. The gap then settles
+carries. Past 144 px of finger travel the icon goes to full strength and a release refreshes. The gap then settles
 at 48 px, the icon gives way to an `AdwSpinner`, and the gap closes when the app says the work is
 done. Only the content ever moves. The indicator does not travel, turn or grow.
 
@@ -29,7 +29,7 @@ the spinner floats over the content instead, see "Floating indicator".
 | What moves | the child, allocated at `y = gap` with the height `view height − gap`, never below its minimum height | A child that was only shifted would lose its last 48 px while refreshing, and the end of the list could not be reached. The spike moved the list the same way and kept every frame (0002, the fling row) |
 | Request | the child's. The gap adds nothing | A refresh must not resize a window |
 | Gap while pulling | `travel (pull)`, below, rounded to whole pixels | `AdwBottomSheet` rounds every position (`adw-bottom-sheet.c:630`) |
-| Arm distance | 72 px of visible travel at every window size and text scale | The swipe row's number, so the thumb learns one distance. The row's `35 %` part is left out: it scales with a row's width, and 35 % of a 700 px view is 245 px, more than a thumb pulls. 72 is two 36 px steps |
+| Arm distance | 144 px of finger travel at every window size and text scale | One number on the thing the person moves: twice the preset's `arm_px`, read from `band_arm_px`. Under the band it uncovers 62 to 72 px of gap, so the whole icon is there before anything arms (`end-of-content.md`, "Arming") |
 | Holding gap | 48 px, which is the indicator's natural height with its margins | 12 + 24 + 12, all spacing steps, and within 2 px of a header bar. C measures the indicator and never holds the number |
 | Indicator box | 24 × 24 px, 12 px above and below, centred in the view's width | See "Indicator" |
 | Clip | the indicator is clipped to the gap | See `uncovering-boxed`: a boxed-list page is transparent above its list, and without the clip the lower half of the icon shows through the page margin |
@@ -40,26 +40,22 @@ the spinner floats over the content instead, see "Floating indicator".
 as `AdwSwipeTracker` does (`adw-swipe-tracker.c:743`), so nothing jumps when the gesture starts.
 
 ```
-e      = MAX (0, pull − arm)                          arm = 72
-travel = MIN (pull, arm) + arm × ebb_rubber_band (e / arm, 0.1 × arm)
-       = MIN (pull, 72) + 10 × e / (10 + e)           in pixels
+travel = ebb_rubber_band (0.55 × pull, 1 / D) = 0.55 × pull × D / (D + 0.55 × pull)
 ```
 
-The content follows the finger 1:1 up to the arm distance, as every Adwaita swipe does inside its
-range. Beyond it libadwaita's own overshoot applies with the arm distance as the swipeable's
-distance. No constant is new: 72 is the preset's `arm_px` and 0.1 is libadwaita's
-`OVERSHOOT_DISTANCE_MULTIPLIER`. The multiplier joins the Adwaita preset in `src/`. It is not a
-literal in the widget.
+`D` is the view's height, read each frame. This is the band of `scroll-view.md`, the only curve at
+any end (amended by `end-of-content.md`): 0.55 is the preset's `rubber_band_c`, not a literal in the
+widget. The overshoot multiplier of libadwaita (0.1) stays in the preset and nothing reads it.
 
-Why not a softer band from the first pixel: under a resisting list the finger cannot tell how far
-it still has to go. With 1:1 the arm distance is a place on the glass, and the stiffening right
-behind it is the tactile half of "armed".
+Why no wall at the arm distance: the answer to "how far is left" is the icon, which reaches full
+strength and ticks where the pull arms. The stiffening the old formula added there was never
+visible at the top of a list whose other end was elastic.
 
-Vectors, a test each:
+Vectors, a test each, the gap at `D` 294 (finger travel in px):
 
-| pull | 0 | 24 | 48 | 71 | 72 | 73 | 96 | 120 | 200 | limit |
-|---|---|---|---|---|---|---|---|---|---|---|
-| gap | 0 | 24 | 48 | 71 | 72 | 73 | 79 | 80 | 81 | below 82 |
+| pull | 0 | 24 | 48 | 72 | 144 | 200 | 400 |
+|---|---|---|---|---|---|---|---|
+| gap | 0 | 12.63 | 24.22 | 34.90 | 62.39 | 80.05 | 125.84 |
 
 A pull that goes back above its start pins at 0 and moves its reference along, as the tracker does
 at a bound (`adw-swipe-tracker.c:427`). The first movement down pulls again at once, with no dead
@@ -84,15 +80,15 @@ indicator has a surface, because it lies over rows.
 
 Two widgets carry the icon's opacity, so `--dim-opacity` never reaches C:
 
-- The outer one (`.cue`) gets `gtk_widget_set_opacity (MIN (1, pull / 72))`. A pull fraction is a
+- The outer one (`.cue`) gets `gtk_widget_set_opacity (MIN (1, pull / 144))`. A pull fraction is a
   position, not a look.
 - The inner one (the image) is styled by the stylesheet below: `--dim-opacity` until the view has
   the class `.armed`, then 1, over 200 ms `cubic-bezier(0.25, 0.46, 0.45, 0.94)`. That is the
   stylesheet's `$ease-out-quad`, the curve rows and buttons use, and not `ease-out`, which only the
   backdrop transition uses.
 
-`.armed` is on exactly while a pull is claimed and `pull ≥ 72`. It comes off when the finger goes
-back below 72 and when the finger lifts. At an armed release the icon's own fade and the stack's
+`.armed` is on exactly while a pull is claimed and `pull ≥ 144`. It comes off when the finger goes
+back below 144 and when the finger lifts. At an armed release the icon's own fade and the stack's
 crossfade to the spinner run over the same 200 ms, and both take the icon away.
 
 **High contrast.** There `--dim-opacity` is 90 %, and a step from 90 to 100 cannot be seen. Under
@@ -133,10 +129,10 @@ the widget into each state through its seam at 360 × 294 and compares, in light
 | State | Seam input | Shows |
 |---|---|---|
 | `rest` | no pull, `refreshing` FALSE | the child alone. No gap, no indicator |
-| `uncovering` | pull 24 | gap 24 px. The icon's upper half shows, the list covers the rest. Outer opacity 24/72 |
+| `uncovering` | pull 24 | gap 13 px at `D` 294. The icon's upper part shows, the list covers the rest. Outer opacity 24/144 |
 | `uncovering-boxed` | pull 24, child a boxed-list page | the same on the window colour. The icon is cut at the gap, not at the first card |
-| `pulling` | pull 48 | gap 48 px, the whole icon, outer opacity 48/72, not armed |
-| `armed` | pull 96 | gap 79 px, the icon at full opacity, `.armed` on the view |
+| `pulling` | pull 48 | gap 24 px at `D` 294, outer opacity 48/144, not armed |
+| `armed` | pull 200 | gap 80 px at `D` 294, the icon at full opacity, `.armed` on the view |
 | `refreshing` | `refreshing` TRUE, settled | gap 48 px, the spinner |
 | `refreshing-toolbar` | the same under a flat `AdwToolbarView` top bar, in a `.view` | header bar, gap and list in one colour, no line or shadow between bar and gap |
 | `refreshing-boxed` | the same, child a boxed-list page | the gap in the window colour, 24 px of page margin below it |
@@ -258,8 +254,8 @@ other adds its file.
 | Against a back swipe | the view decides at 8 px, `AdwNavigationView` at 16 px. A touch that starts downward and steeper than 45° at the top of a list is a pull and cannot turn into a back swipe. One that starts flatter is denied here and everything else works as before | Recorded as 0002 asks. The axes differ, so no rule is needed beyond the first movement's dominant axis, which is the tracker's own |
 | Reversal past the start | the gap pins at 0, the sequence stays claimed, the list does not scroll in this touch | GTK has no public way to hand a claimed sequence to another gesture, and `AdwSwipeTracker` pins the same way at a bound. A finger that pulled and then pushed up has changed its mind, and the next touch scrolls. 0002 recorded this, and it stays |
 | Overshoot glow | none during a claimed pull. Unchanged for every sequence the view does not claim, including every drag while `refreshing` is TRUE | 0002. The moving content is the feedback, and both together would say the same thing twice |
-| Decision at release | distance only: `pull ≥ 72` refreshes, 71 does not. No flick rule in either direction | The icon is the promise, and what it shows at the release is what happens. A fast downward flick at the top of a list is the commonest way to arrive there, and a request to a server must not depend on a velocity |
-| Haptics | `armed` once per gesture, at the first crossing of 72. `commit` at an armed release. Nothing on a cancel, nothing at the rubber band | As the swipe row. Going back and forth across 72 changes the icon each time and ticks once |
+| Decision at release | distance only: `pull ≥ 144` refreshes, 143 does not. No flick rule in either direction | The icon is the promise, and what it shows at the release is what happens. A fast downward flick at the top of a list is the commonest way to arrive there, and a request to a server must not depend on a velocity |
+| Haptics | `armed` once per gesture, at the first crossing of 144. `commit` at an armed release. Nothing on a cancel, nothing at the rubber band | As the swipe row. Going back and forth across 144 changes the icon each time and ticks once |
 
 ## Motion
 
@@ -272,22 +268,23 @@ table are the test under "Floating indicator". The floating indicator's only ani
 revealer's position, which GTK drives.
 
 The initial velocity is the content's velocity at the release in px/s, downward positive. That is
-the finger's velocity times the slope of `travel`, which is 1 up to 72 px and
-`100 / (10 + e)²` beyond. The handoff is continuous at every pull distance.
+the finger's velocity times the slope of `travel`, `0.55 × D² / (D + 0.55 × pull)²`
+(`end-of-content.md`, "Motion"). The handoff is continuous at every pull distance.
 
 *Measured*, `adw_spring_animation_get_estimated_duration`, clamped, velocity 0: 48 to 0 and 0 to
-48 take 426 ms, 82 to 48 takes 414 ms.
+48 take 426 ms. The duration from the new armed gap (62 to 72 px) to 48 is to be taken again;
+no device or timing run was made for P69 (see the P69 report).
 
 "Reduced" is `gtk-interface-reduced-motion`, "off" is `gtk-enable-animations` FALSE.
 
 | # | Trigger | Changes | From, to | Driver | Reduced | Off |
 |---|---|---|---|---|---|---|
 | M1 | the finger moves during a claimed pull | gap | to `travel (pull)` | the finger, every event | same | same |
-| M2 | the same | `.cue` opacity | to `MIN (1, pull / 72)` | the finger | same | same |
-| M3 | pull reaches 72 | `.armed` added, image opacity `--dim-opacity` to 1, `armed` haptic the first time | | CSS, 200 ms | same | jumps |
-| M4 | pull falls below 72 | `.armed` removed, image opacity back | | CSS, 200 ms | same | jumps |
-| M5 | release, pull below 72 | gap | current to 0 | spring, release velocity | same | jumps |
-| M6 | release, pull at least 72 | `refreshing` becomes TRUE and notifies, then `refresh-requested`, `commit` haptic, the announcement. Gap current to 48. `.armed` removed, stack to the spinner | | spring, release velocity. Stack crossfade | same | jumps, stack switches |
+| M2 | the same | `.cue` opacity | to `MIN (1, pull / 144)` | the finger | same | same |
+| M3 | pull reaches 144 | `.armed` added, image opacity `--dim-opacity` to 1, `armed` haptic the first time | | CSS, 200 ms | same | jumps |
+| M4 | pull falls below 144 | `.armed` removed, image opacity back | | CSS, 200 ms | same | jumps |
+| M5 | release, pull below 144 | gap | current to 0 | spring, release velocity | same | jumps |
+| M6 | release, pull at least 144 | `refreshing` becomes TRUE and notifies, then `refresh-requested`, `commit` haptic, the announcement. Gap current to 48. `.armed` removed, stack to the spinner | | spring, release velocity. Stack crossfade | same | jumps, stack switches |
 | M7 | `refreshing` set FALSE, gap resting at 48 | gap | 48 to 0 | spring, velocity 0 | jumps | jumps |
 | M8 | `refreshing` set FALSE while M6, M9, M10, M17 or M20 runs | nothing yet. M7 starts when that animation is done, or M18 if the indicator floats | | | as M7 or M18 | as M7 or M18 |
 | M9 | `refreshing` set TRUE by the app, gap at 0, content at its top | the indicator appears with the spinner. Gap 0 to 48. The announcement | | spring, velocity 0 | jumps | jumps |

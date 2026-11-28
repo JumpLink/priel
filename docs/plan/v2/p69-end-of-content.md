@@ -1,6 +1,6 @@
 # P69 — One end of content, built
 
-Status: open
+Status: done
 Executor: `paid-sonnet` · Needs: P68, P67 · Unblocks: P66
 
 **Goal.** `PrielRefreshView` and `PrielScrollView` behave at their ends exactly as the signed

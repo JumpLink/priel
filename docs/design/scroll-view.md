@@ -470,7 +470,7 @@ Nothing here adds a second rule. The table is that rule applied.
 |---|---|---|
 | Pull down at the top, inside a `PrielRefreshView` that is eligible | The refresh view claims. Its gap opens, the scroll view does not displace | It is the ancestor and decides no later: it measures `hypot (dx, dy)` against the same 8 px, the scroll view the larger axis. Its claim cancels the scroll view's drag (`gtkwidget.c:2360`) |
 | Pull down at the top, refresh view `refreshing` or disabled, or none there | The scroll view claims and the band stretches at the top | The refresh view steps out and "every touch scrolls" |
-| Both at once | While `refreshing`, the refresh view's gap is outside the scroll view and the displacement inside. They add, and each closes on its own spring | Two nodes, two translations, no shared state |
+| Both at once | While `refreshing`, the refresh view's gap is outside the scroll view and the displacement inside. They add, and each closes on its own spring | Two nodes, two translations, no shared state. The band is the same curve on either side of the claim (`end-of-content.md`), so the person cannot feel which widget took the touch |
 | Pull up at the end, or any drag along a scrollable axis | The scroll view claims at 8 px | Nobody else wants it |
 | Sideways drag on a row of a vertical list | The scroll view denies at 8 px. `PrielSwipeBin` claims at 16 px, or `AdwNavigationView`'s back swipe does | The dominant axis is not scrollable |
 | Diagonal, more down than sideways | The scroll view claims at 8 px and the swipe bin's sequence is cancelled | Dominant axis. The swipe bin wants at least as much sideways as vertical |
