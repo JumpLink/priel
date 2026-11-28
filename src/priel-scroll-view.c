@@ -183,13 +183,34 @@ extent (PrielScrollView *self,
   return a == H ? gtk_widget_get_width (GTK_WIDGET (self)) : gtk_widget_get_height (GTK_WIDGET (self));
 }
 
-/* Device pixels per logical pixel on the screen the view is on; 1 until it has a surface. */
+/* Device pixels per logical pixel on the screen the view is on; 1 until it has a surface.
+ *
+ * PRIEL_DEVICE_SCALE overrides it, which is how a measurement reaches the grid of a screen it is
+ * not running on: a headless compositor draws one device pixel per logical pixel, so a trace
+ * replayed under one cannot show what a phone at scale 3 puts on screen -- the figure the whole
+ * measurement is about (libspongy keeps SPONGY_DENSITY for the same reason). This is the only
+ * place the scale is read, so nothing else changes with it. */
 static double
 device_scale (PrielScrollView *self)
 {
-  GtkNative  *native = gtk_widget_get_native (GTK_WIDGET (self));
-  GdkSurface *surface = native != NULL ? gtk_native_get_surface (native) : NULL;
-  double      scale = surface != NULL ? gdk_surface_get_scale (surface) : 0;
+  static double forced = -1;
+  GtkNative    *native;
+  GdkSurface   *surface;
+  double        scale;
+
+  if (forced < 0) {
+    const char *env = g_getenv ("PRIEL_DEVICE_SCALE");
+
+    forced = env != NULL ? g_ascii_strtod (env, NULL) : 0;
+    if (!isfinite (forced) || forced < 0)
+      forced = 0;
+  }
+  if (forced > 0)
+    return forced;
+
+  native = gtk_widget_get_native (GTK_WIDGET (self));
+  surface = native != NULL ? gtk_native_get_surface (native) : NULL;
+  scale = surface != NULL ? gdk_surface_get_scale (surface) : 0;
 
   return scale > 0 ? scale : 1;
 }
