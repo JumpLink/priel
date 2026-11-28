@@ -169,6 +169,12 @@ libspongy. So P57, P58, P59, P60, P64 and P65 are paused. P70 puts libspongy bes
 same list, P71 builds one real screen from every block, and both go to the device after each
 step. What Pascal feels there decides whether the paused phases resume as written.
 
+P72 found the "hakt": a `GtkListView` child's own layout write cut every fling after 78 px. Since
+then the rule is **every package ends on the 6T with something Pascal can feel or see**, no spec
+or design doc for feel work, one gate run before the merge. P73 turns the demo into a suite of
+phone apps ([p73-app-suite.md](p73-app-suite.md)); the paused media viewer lives on in its Photos
+app, built in the demo first.
+
 ## What needs Pascal
 
 | Phase | What | Blocks |
