@@ -586,3 +586,23 @@ if inject.found() and find_program('python3').found()
     )
   endforeach
 endif
+
+# The whole keyboard path of PrielSelectionGesture on both lists, with injected keys (plan P54).
+if inject.found() and find_program('python3').found()
+  selection_keys = executable('test-a11y-selection-keys',
+    'a11y-selection-keys.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: [
+      '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+    ],
+  )
+  foreach path : [ 'box', 'view' ]
+    test('a11y selection keys: ' + path, selection_keys,
+      args: [ '-p', '/a11y-selection-keys/' + path ],
+      suite: 'display',
+      timeout: 120,
+      is_parallel: false,
+    )
+  endforeach
+endif

@@ -1020,6 +1020,8 @@ is_move_key (guint keyval)
   }
 }
 
+static gboolean extend_to_focus_idle (gpointer data);
+
 static gboolean
 key_pressed_cb (GtkEventControllerKey *controller G_GNUC_UNUSED,
                 guint                             keyval,
@@ -1087,7 +1089,27 @@ key_pressed_cb (GtkEventControllerKey *controller G_GNUC_UNUSED,
     update_count (self);
     g_object_thaw_notify (G_OBJECT (self));
   }
+  /* A list view's own Shift+move extends through list.select-item, which stays off: the focus
+   * has moved by the time the idle runs, and the range goes from the anchor to it. */
+  if (shift && !ctrl && is_move_key (keyval) && self->is_view && self->active)
+    g_idle_add_full (G_PRIORITY_HIGH_IDLE, extend_to_focus_idle, g_object_ref (self), NULL);
   return GDK_EVENT_PROPAGATE;
+}
+
+static gboolean
+extend_to_focus_idle (gpointer data)
+{
+  PrielSelectionGesture *self = data;
+  GtkWidget             *row = self->list ? focused_row (self) : NULL;
+
+  if (row && self->active && self->anchor && !self->owned) {
+    g_object_freeze_notify (G_OBJECT (self));
+    extend_to (self, row, now_ms ());
+    update_count (self);
+    g_object_thaw_notify (G_OBJECT (self));
+  }
+  g_object_unref (self);
+  return G_SOURCE_REMOVE;
 }
 
 static gboolean
