@@ -1,6 +1,6 @@
 # P51 — `PrielViewPager`: look and motion, specified
 
-Status: open
+Status: written 2026-11-28, waiting for sign-off (`docs/design/view-pager.md`)
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P52
 
 **Goal.** `docs/design/view-pager.md`, complete enough that P52 chooses nothing — a sideways drag
