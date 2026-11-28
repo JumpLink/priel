@@ -82,6 +82,8 @@ fixture_init (Fixture *f, gboolean titled, gboolean underline)
   f->bin = g_object_new (PRIEL_TYPE_VIEW_SWITCHER_BIN, "child", switcher, "pager", f->pager, NULL);
   gtk_box_append (GTK_BOX (box), GTK_WIDGET (f->bin));
   gtk_box_append (GTK_BOX (box), GTK_WIDGET (f->pager));
+  /* The commit distance is a share of the width: pin it, whatever the window is. */
+  gtk_widget_set_halign (box, GTK_ALIGN_START);
   gtk_widget_set_size_request (box, 360, 400);
   f->window = gtk_window_new ();
   gtk_window_set_child (GTK_WINDOW (f->window), box);
