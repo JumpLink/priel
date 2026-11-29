@@ -419,6 +419,8 @@ struct _DemoCanvas
   gboolean pinching, ignore_drag;
   double   zoom0, pan0_x, pan0_y, f0_x, f0_y;
   guint    tap_id, idle_id;
+  gint64   last_tap;
+  double   tap_x, tap_y;
 };
 
 G_DEFINE_FINAL_TYPE (DemoCanvas, demo_canvas, GTK_TYPE_WIDGET)
@@ -508,8 +510,7 @@ demo_canvas_snapshot (GtkWidget   *widget,
 
   if (!self->open || !self->n)
     return;
-  gtk_widget_get_color (widget, &bg);
-  bg.alpha *= CLAMP (self->v.t, 0, 1);
+  bg = (GdkRGBA){ 0, 0, 0, CLAMP (self->v.t, 0, 1) };
   graphene_rect_init (&all, 0, 0, W, H);
   gtk_snapshot_append_color (snapshot, &bg, &all);
 
@@ -841,20 +842,48 @@ drag_update_cb (GtkGestureDrag *gesture,
   gtk_widget_queue_draw (GTK_WIDGET (self));
 }
 
+static gboolean tap_cb (gpointer data);
+
 static void
-drag_end_cb (GtkGestureDrag *gesture G_GNUC_UNUSED,
-             double ox               G_GNUC_UNUSED,
-             double oy               G_GNUC_UNUSED,
-             DemoCanvas             *self)
+tap_at (DemoCanvas *self,
+        double      x,
+        double      y)
+{
+  gint64 now = g_get_monotonic_time ();
+
+  if (self->tap_id && now - self->last_tap < 400000 && hypot (x - self->tap_x, y - self->tap_y) < 60) {
+    g_clear_handle_id (&self->tap_id, g_source_remove);
+    self->last_tap = 0;
+    canvas_zoom_to (self, self->v.zoom > 1.05 ? 1 : ZOOM_DOUBLE, x, y);
+    return;
+  }
+  g_clear_handle_id (&self->tap_id, g_source_remove);
+  self->last_tap = now;
+  self->tap_x = x;
+  self->tap_y = y;
+  self->tap_id = g_timeout_add (300, tap_cb, self);
+}
+
+static void
+drag_end_cb (GtkGestureDrag *gesture,
+             double          ox,
+             double          oy,
+             DemoCanvas     *self)
 {
   Axis     axis = self->axis;
   gboolean ignored = self->ignore_drag;
   double   W = gtk_widget_get_width (GTK_WIDGET (self)), H = gtk_widget_get_height (GTK_WIDGET (self));
+  double   sx, sy;
 
   self->axis = AXIS_NONE;
   self->ignore_drag = FALSE;
-  if (!self->open || self->closing || self->pinching || ignored || axis == AXIS_NONE)
+  if (!self->open || self->closing || self->pinching || ignored)
     return;
+  if (axis == AXIS_NONE) {
+    if (hypot (ox, oy) < 8 && gtk_gesture_drag_get_start_point (gesture, &sx, &sy))
+      tap_at (self, sx, sy);
+    return;
+  }
 
   if (axis == AXIS_DISMISS) {
     if (fabs (self->v.dy) > MAX (72, H * 0.2) || fabs (self->vel_y) > 0.6)
@@ -941,32 +970,6 @@ tap_cb (gpointer data)
 }
 
 static void
-click_pressed_cb (GtkGestureClick *gesture G_GNUC_UNUSED,
-                  int                      n_press,
-                  double                   x,
-                  double                   y,
-                  DemoCanvas              *self)
-{
-  if (!self->open || self->closing || n_press != 2)
-    return;
-  g_clear_handle_id (&self->tap_id, g_source_remove);
-  canvas_zoom_to (self, self->v.zoom > 1.05 ? 1 : ZOOM_DOUBLE, x, y);
-}
-
-static void
-click_released_cb (GtkGestureClick *gesture G_GNUC_UNUSED,
-                   int                      n_press,
-                   double x                 G_GNUC_UNUSED,
-                   double y                 G_GNUC_UNUSED,
-                   DemoCanvas              *self)
-{
-  if (!self->open || self->closing || n_press != 1)
-    return;
-  g_clear_handle_id (&self->tap_id, g_source_remove);
-  self->tap_id = g_timeout_add (250, tap_cb, self);
-}
-
-static void
 demo_canvas_dispose (GObject *object)
 {
   DemoCanvas *self = DEMO_CANVAS (object);
@@ -988,7 +991,7 @@ demo_canvas_class_init (DemoCanvasClass *klass)
 static void
 demo_canvas_init (DemoCanvas *self)
 {
-  GtkGesture *drag = gtk_gesture_drag_new (), *zoom = gtk_gesture_zoom_new (), *click = gtk_gesture_click_new ();
+  GtkGesture *drag = gtk_gesture_drag_new (), *zoom = gtk_gesture_zoom_new ();
 
   gtk_widget_add_css_class (GTK_WIDGET (self), "photo-canvas");
   gtk_widget_set_hexpand (GTK_WIDGET (self), TRUE);
@@ -1000,11 +1003,8 @@ demo_canvas_init (DemoCanvas *self)
   g_signal_connect (zoom, "begin", G_CALLBACK (zoom_begin_cb), self);
   g_signal_connect (zoom, "scale-changed", G_CALLBACK (zoom_scale_changed_cb), self);
   g_signal_connect (zoom, "end", G_CALLBACK (zoom_end_cb), self);
-  g_signal_connect (click, "pressed", G_CALLBACK (click_pressed_cb), self);
-  g_signal_connect (click, "released", G_CALLBACK (click_released_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (drag));
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (zoom));
-  gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (click));
 }
 
 /* ---- the strips: the photos of a month, three to a row, as a list model with sections ---- */
@@ -1736,6 +1736,7 @@ demo_photos_init (DemoPhotos *self)
   g_signal_connect (back, "clicked", G_CALLBACK (close_clicked_cb), self);
   self->counter = gtk_label_new ("");
   gtk_widget_add_css_class (self->counter, "osd");
+  gtk_widget_add_css_class (self->counter, "photo-counter");
   gtk_widget_set_valign (self->counter, GTK_ALIGN_CENTER);
   center = gtk_center_box_new ();
   gtk_center_box_set_start_widget (GTK_CENTER_BOX (center), back);

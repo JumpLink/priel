@@ -16,6 +16,7 @@
 #include "apps/demo-messages.h"
 #include "demo-apps.h"
 #include "demo-contacts.h"
+#include "apps/demo-photos.h"
 #include "priel-probe.h"
 #include "priel-scroll-view-private.h"
 #include "spongy-gtk.h"
@@ -447,6 +448,99 @@ run_contacts_cases (PrielDemoWindow *window,
          "back swipe: the page pops", name);
 }
 
+/* One case per gesture of the Photos viewer, under an injected finger. */
+static void
+touch (const char *line_trace)
+{
+  GString *trace = trace_new ();
+
+  g_string_append (trace, line_trace);
+  play (trace);
+  g_string_free (trace, TRUE);
+}
+
+static void
+run_photos_cases (PrielDemoWindow *window,
+                  const char      *name)
+{
+  GtkWidget      *page = priel_demo_window_open_app (window, "photos");
+  DemoPhotosParts parts;
+  GtkWidget      *tile;
+  graphene_rect_t bounds;
+  GString        *trace;
+  guint           index;
+
+  spin (800);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.n_photos > 30, "photos: the grid holds the photos", name);
+  tile = demo_photos_get_tile (DEMO_PHOTOS (page), 1);
+  if (!tile || !gtk_widget_compute_bounds (tile, GTK_WIDGET (window), &bounds)) {
+    check (FALSE, "photos: a tile is on screen", name);
+    return;
+  }
+  {
+    g_autofree char *line = g_strdup_printf ("0 %d %d\n", (int) (bounds.origin.x + bounds.size.width / 2),
+                                             (int) (bounds.origin.y + bounds.size.height / 2));
+
+    touch (line);
+  }
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_open, "photos tap: a tile opens the viewer", name);
+  index = parts.viewer_index;
+
+  trace = trace_new ();
+  trace_line (trace, 300, 400, 60, 400, 150, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_index == index + 1, "photos swipe: the next photo", name);
+
+  touch ("0 180 400 0\n120 180 400 1\n");
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_zoom > 1.5, "photos double tap: zooms in", name);
+
+  trace = trace_new ();
+  trace_line (trace, 250, 400, 120, 330, 150, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_zoom > 1.5 && parts.viewer_index == index + 1, "photos pan: a zoomed photo pans, it does not page", name);
+
+  touch ("0 180 400 0\n120 180 400 1\n");
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_zoom < 1.05, "photos double tap: zooms out", name);
+
+  demo_photos_pinch (DEMO_PHOTOS (page), 2.0);
+  spin (1000);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (parts.viewer_zoom > 1.5, "photos pinch: zooms in", name);
+  demo_photos_pinch (DEMO_PHOTOS (page), 0.1);
+  spin (1000);
+
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  {
+    gboolean before = parts.chrome_visible;
+
+    touch ("0 180 400\n");
+    spin (900);
+    demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+    check (parts.chrome_visible != before, "photos tap: the header bar fades", name);
+  }
+
+  trace = trace_new ();
+  trace_line (trace, 180, 250, 180, 600, 150, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (1200);
+  demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
+  check (!parts.viewer_open, "photos swipe down: closes the viewer", name);
+}
+
 /* The shell: a tap on an app of the home page opens it, the back swipe returns home. */
 static void
 run_shell_cases (PrielDemoWindow *window,
@@ -773,6 +867,7 @@ run_self_test (PrielDemoWindow *window)
     run_clock_cases (window, name);
     run_settings_cases (window, name);
     run_messages_cases (window, name);
+    run_photos_cases (window, name);
     priel_demo_window_set_catalogue (window, TRUE);
     spin (300);
   }

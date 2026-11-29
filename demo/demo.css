@@ -17,3 +17,4 @@
 label.bubble { padding: 8px 12px; border-radius: 18px; }
 label.bubble.incoming { background-color: var(--card-bg-color); color: var(--card-fg-color); }
 label.bubble.outgoing { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
+.photo-counter { padding: 4px 12px; border-radius: 99px; }
