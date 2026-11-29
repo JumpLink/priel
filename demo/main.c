@@ -386,6 +386,21 @@ run_contacts_cases (PrielDemoWindow *window,
   spin (500);
   check (g_list_model_get_n_items (parts.all_model) == n, "swipe: undo brings it back", name);
 
+  /* Swipe the start action on the pushed page: Call opens and the page stays (decision 0001, rule 2). */
+  demo_contacts_get_parts (DEMO_CONTACTS (contacts), &parts);
+  n = parts.n_calls;
+  if (row_point (GTK_WIDGET (window), parts.all_list, &x, &y)) {
+    trace = trace_new ();
+    trace_line (trace, 80, y, 300, y, 400, 0);
+    play (trace);
+    g_string_free (trace, TRUE);
+    spin (1200);
+  }
+  demo_contacts_get_parts (DEMO_CONTACTS (contacts), &parts);
+  check (parts.n_calls == n + 1 && g_strcmp0 (adw_navigation_page_get_tag (adw_navigation_view_get_visible_page (nav)), "contacts") == 0,
+         "swipe: a row swiped to its start action calls, and the page stays", name);
+  n = g_list_model_get_n_items (parts.all_model);
+
   /* Long press: the row's menu (the bin's press wins, P50); its Select item starts selection. */
   if (row_point (GTK_WIDGET (window), parts.all_list, &x, &y)) {
     GtkWidget *bin;

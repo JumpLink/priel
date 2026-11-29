@@ -56,6 +56,7 @@ struct _DemoContacts
   GtkWidget *refresh_view;
   guint      refresh_timeout;
   guint      n_refreshes;
+  guint      n_calls;
 
   PrielSelectionGesture *gesture;
 
@@ -456,6 +457,7 @@ call_cb (GSimpleAction *action G_GNUC_UNUSED,
   if (contact) {
     g_autofree char *text = g_strdup_printf (_ ("Calling %s…"), demo_contact_get_name (contact));
 
+    row_page (row)->n_calls++;
     toast (row_page (row), text);
   }
 }
@@ -1139,4 +1141,5 @@ demo_contacts_get_parts (DemoContacts      *self,
   parts->stack = self->stack;
   parts->n_contacts = g_list_model_get_n_items (G_LIST_MODEL (self->store));
   parts->n_refreshes = self->n_refreshes;
+  parts->n_calls = self->n_calls;
 }

@@ -43,6 +43,7 @@ typedef struct
   AdwViewStack          *stack;
   guint                  n_contacts;
   guint                  n_refreshes;
+  guint                  n_calls;
 } DemoContactsParts;
 
 void  demo_contacts_get_parts (DemoContacts      *self,
