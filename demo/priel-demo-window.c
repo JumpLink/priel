@@ -258,13 +258,22 @@ priel_demo_engine_name (PrielDemoEngine engine)
 }
 
 static GtkAdjustment *
+vadjustment_of (GtkWidget *scroller)
+{
+  if (PRIEL_IS_SCROLL_VIEW (scroller))
+    return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
+  if (SPONGY_IS_SCROLL_VIEW (scroller))
+    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (scroller));
+  if (GTK_IS_SCROLLED_WINDOW (scroller))
+    return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scroller));
+
+  return NULL;
+}
+
+static GtkAdjustment *
 scroller_vadjustment (PrielDemoWindow *self)
 {
-  if (PRIEL_IS_SCROLL_VIEW (self->scroller))
-    return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (self->scroller));
-  if (SPONGY_IS_SCROLL_VIEW (self->scroller))
-    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (self->scroller));
-  return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->scroller));
+  return vadjustment_of (self->scroller);
 }
 
 static void
@@ -744,34 +753,104 @@ steal_double (GObject    *object,
   return value;
 }
 
+static gboolean
+is_engine_scroller (GtkWidget      *widget,
+                    PrielDemoEngine engine)
+{
+  switch (engine) {
+  case PRIEL_DEMO_ENGINE_PRIEL:
+    return PRIEL_IS_SCROLL_VIEW (widget);
+  case PRIEL_DEMO_ENGINE_SPONGY:
+    return SPONGY_IS_SCROLL_VIEW (widget);
+  case PRIEL_DEMO_ENGINE_GTK:
+  default:
+    return GTK_IS_SCROLLED_WINDOW (widget);
+  }
+}
+
+/* The outermost mapped scroller of a subtree: the engine's own, or any scroller at all. */
+static GtkWidget *
+find_scroller (GtkWidget      *widget,
+               PrielDemoEngine engine,
+               gboolean        engine_only)
+{
+  if (!gtk_widget_get_mapped (widget))
+    return NULL;
+  if (engine_only ? is_engine_scroller (widget, engine) : vadjustment_of (widget) != NULL)
+    return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    GtkWidget *found = find_scroller (child, engine, engine_only);
+
+    if (found)
+      return found;
+  }
+
+  return NULL;
+}
+
+/* What the probe measures sits under the page the navigation view shows, which is an app of the
+ * suite as often as the catalogue. */
+static GtkWidget *
+probe_page (PrielDemoWindow *self)
+{
+  AdwNavigationPage *page = self->nav ? adw_navigation_view_get_visible_page (self->nav) : NULL;
+
+  return page ? GTK_WIDGET (page) : NULL;
+}
+
+/* The scroller the probe measures: the one on screen. The catalogue's scroller is unmapped and
+ * resting at 0 while an app is up, so reading it recorded `value = 0` for every frame of every
+ * recording made in an app (P75). */
+static GtkWidget *
+probe_scroller (PrielDemoWindow *self)
+{
+  PrielDemoEngine engine = priel_demo_switches_get_engine (&self->switches);
+  GtkWidget      *page = probe_page (self);
+  GtkWidget      *scroller = NULL;
+
+  if (page) {
+    scroller = find_scroller (page, engine, TRUE);
+    if (!scroller)
+      scroller = find_scroller (page, engine, FALSE);
+  }
+
+  return scroller ? scroller : self->scroller;
+}
+
 /* Where the content of the row that moves furthest sits, against the finger as a scroll value does,
  * else the scroll offset. The pull moves the list down by the gap, a negative scroll offset. */
 static double
 probe_value_cb (gpointer data)
 {
   PrielDemoWindow *self = data;
+  GtkWidget       *page = probe_page (self);
+  GtkWidget       *scroller = probe_scroller (self);
+  GtkAdjustment   *adjustment = vadjustment_of (scroller);
+  GtkWidget       *refresh;
   double           value, x = 0;
 
   if (self->switches.swipe) {
-    swipe_content_x (self->list, &x);
+    swipe_content_x (page ? page : self->list, &x);
     if (x != 0)
       return -x;
   }
+  if (!adjustment)
+    return NAN;
 
-  value = gtk_adjustment_get_value (scroller_vadjustment (self));
-  if (self->refresh_view) {
+  value = gtk_adjustment_get_value (adjustment);
+  refresh = gtk_widget_get_ancestor (scroller, PRIEL_TYPE_REFRESH_VIEW);
+  if (refresh) {
     graphene_point_t origin;
 
-    if (gtk_widget_compute_point (self->scroller, self->refresh_view,
-                                  &GRAPHENE_POINT_INIT (0, 0), &origin))
+    if (gtk_widget_compute_point (scroller, refresh, &GRAPHENE_POINT_INIT (0, 0), &origin))
       value -= origin.y;
   }
-  if (PRIEL_IS_SCROLL_VIEW (self->scroller)) {
+  if (PRIEL_IS_SCROLL_VIEW (scroller)) {
     graphene_point_t origin;
 
     /* The pane's translation counts as movement, so a band or a bounce shows in the trace. */
-    if (gtk_widget_compute_point (priel_scroll_view_get_window (PRIEL_SCROLL_VIEW (self->scroller)),
-                                  self->scroller, &GRAPHENE_POINT_INIT (0, 0), &origin))
+    if (gtk_widget_compute_point (priel_scroll_view_get_window (PRIEL_SCROLL_VIEW (scroller)),
+                                  scroller, &GRAPHENE_POINT_INIT (0, 0), &origin))
       value -= origin.y;
   }
 
@@ -782,14 +861,17 @@ static double
 probe_release_cb (gpointer data)
 {
   PrielDemoWindow *self = data;
+  GtkWidget       *page = probe_page (self);
+  GtkWidget       *scroller = probe_scroller (self);
+  GtkWidget       *refresh = scroller ? gtk_widget_get_ancestor (scroller, PRIEL_TYPE_REFRESH_VIEW) : NULL;
   double           value = NAN;
 
-  if (self->refresh_view)
-    value = steal_double (G_OBJECT (self->refresh_view), "priel-release-velocity");
-  if (isnan (value) && PRIEL_IS_SCROLL_VIEW (self->scroller))
-    value = steal_double (G_OBJECT (self->scroller), "priel-release-velocity");
-  if (isnan (value) && self->switches.swipe) {
-    GtkWidget *bin = swipe_find_data (self->list, "priel-release-velocity");
+  if (refresh)
+    value = steal_double (G_OBJECT (refresh), "priel-release-velocity");
+  if (isnan (value) && PRIEL_IS_SCROLL_VIEW (scroller))
+    value = steal_double (G_OBJECT (scroller), "priel-release-velocity");
+  if (isnan (value)) {
+    GtkWidget *bin = swipe_find_data (page ? page : self->list, "priel-release-velocity");
 
     value = steal_double (G_OBJECT (bin), "priel-release-velocity");
   }
@@ -801,7 +883,8 @@ static double
 probe_claim_cb (gpointer data)
 {
   PrielDemoWindow *self = data;
-  GtkWidget       *bin = self->switches.swipe ? swipe_find_data (self->list, "priel-claim-jump") : NULL;
+  GtkWidget       *page = probe_page (self);
+  GtkWidget       *bin = swipe_find_data (page ? page : self->list, "priel-claim-jump");
 
   return steal_double (G_OBJECT (bin), "priel-claim-jump");
 }
