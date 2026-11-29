@@ -296,3 +296,8 @@ frames, 4 px steps.
 - Upstream-worthy, not filed: `gdk_surface_get_scale` reporting 1 under a headless compositor
   means no GTK scroll implementation can be measured on its real grid without a real monitor, and
   `GDK_SCALE` does not reach it on Wayland. Worth a GTK issue by hand.
+
+## P75
+
+P75's libspongy port was stopped on 2026-11-30, before a line of it was written, because all three
+demos then felt good on the device; no branch holds port work, only the probe fix in the demo.
