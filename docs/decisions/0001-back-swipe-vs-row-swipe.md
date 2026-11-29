@@ -93,7 +93,8 @@ A finger that rests on the edge for 250 ms without moving goes back to the app.
 
 ## Decision
 
-Provisional until P16: rule 1, automatic, decided per touch and per row.
+Rule 2: the row claims inside its bounds, and the back swipe keeps a 32 px strip along the
+leading edge of the navigation view (decided 2026-11-30, see below).
 
 ## API consequence
 
@@ -103,3 +104,13 @@ the arbitration. The bin applies rule 1 itself.
 This API holds whatever P16 decides. Under the explicit form the app leaves `start-action` unset
 on a pushed page and the bin loses its check. Rule 2 replaces the check by the 32 px strip, inside
 the bin. Rule 3 removes the check. None of them adds or removes a property.
+
+## Decision (2026-11-30)
+
+Pascal's device verdict (6T): the P73 shell pushes every demo app onto the home page, so under
+rule 1 a rightward swipe on a contact row dragged the whole page back instead of opening the
+row's start action. That is wrong on the device. Rule 2 replaces rule 1, as on Android and iOS:
+the row claims inside its bounds, and the back swipe keeps only a 32 px strip along the leading
+edge, mirrored in RTL. The strip is measured against the `AdwNavigationView`, where its swipe
+begins, and its width is `edge_strip_px` in the Adwaita preset. On a root page both sides stay
+available everywhere.
