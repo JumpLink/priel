@@ -52,9 +52,9 @@ source_name (GdkInputSource source)
 }
 
 static gboolean
-on_event (GtkEventControllerLegacy *controller,
-          GdkEvent                 *event,
-          gpointer                  user_data)
+on_event (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
+          GdkEvent                            *event,
+          gpointer user_data                   G_GNUC_UNUSED)
 {
   GdkEventType   type = gdk_event_get_event_type (event);
   GdkDevice     *device = gdk_event_get_device (event);
@@ -127,14 +127,14 @@ print_summary (void)
 }
 
 static gboolean
-on_terminate (gpointer user_data)
+on_terminate (gpointer user_data G_GNUC_UNUSED)
 {
   g_main_loop_quit (loop);
   return G_SOURCE_REMOVE;
 }
 
 static gboolean
-announce_ready (gpointer user_data)
+announce_ready (gpointer user_data G_GNUC_UNUSED)
 {
   g_print ("ready\n");
   fflush (stdout);
@@ -142,9 +142,9 @@ announce_ready (gpointer user_data)
 }
 
 static void
-on_active (GObject    *object,
-           GParamSpec *pspec,
-           gpointer    user_data)
+on_active (GObject           *object,
+           GParamSpec *pspec  G_GNUC_UNUSED,
+           gpointer user_data G_GNUC_UNUSED)
 {
   static gboolean announced = FALSE;
 
@@ -157,7 +157,7 @@ on_active (GObject    *object,
 }
 
 int
-main (int argc, char **argv)
+main (int argc G_GNUC_UNUSED, char **argv G_GNUC_UNUSED)
 {
   GtkWidget          *window;
   GtkEventController *legacy;
