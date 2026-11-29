@@ -351,24 +351,38 @@ side_ready (PrielSwipeBin *self,
   return action && priel_swipe_action_get_enabled (action) && priel_swipe_action_get_action_name (action);
 }
 
+/* Decision 0001, rule 2: the row claims inside its bounds and the navigation view keeps a strip
+ * along the leading edge of ITSELF, because that is where its own swipe begins. The strip is only
+ * a question for a touch on a page that can pop; X is in the bin's coordinates, negative for a
+ * scroll, which has no position and so never starts in the strip. */
 static gboolean
-back_swipe_claims (PrielSwipeBin *self)
+in_back_strip (PrielSwipeBin *self,
+               double         x,
+               double         y)
 {
-  GtkWidget *page = gtk_widget_get_ancestor (GTK_WIDGET (self), ADW_TYPE_NAVIGATION_PAGE);
-  GtkWidget *view;
+  GtkWidget       *page = gtk_widget_get_ancestor (GTK_WIDGET (self), ADW_TYPE_NAVIGATION_PAGE);
+  GtkWidget       *view;
+  graphene_point_t in_view;
 
-  if (!page || !adw_navigation_page_get_can_pop (ADW_NAVIGATION_PAGE (page)))
+  if (x < 0 || !page || !adw_navigation_page_get_can_pop (ADW_NAVIGATION_PAGE (page)))
     return FALSE;
 
   view = gtk_widget_get_ancestor (page, ADW_TYPE_NAVIGATION_VIEW);
-  return view && adw_navigation_view_get_previous_page (ADW_NAVIGATION_VIEW (view), ADW_NAVIGATION_PAGE (page));
+  if (!view || !adw_navigation_view_get_previous_page (ADW_NAVIGATION_VIEW (view), ADW_NAVIGATION_PAGE (page)))
+    return FALSE;
+  if (!gtk_widget_compute_point (GTK_WIDGET (self), view, &GRAPHENE_POINT_INIT (x, y), &in_view))
+    return FALSE;
+
+  if (gtk_widget_get_direction (view) == GTK_TEXT_DIR_RTL)
+    return in_view.x > gtk_widget_get_width (view) - self->preset.edge_strip_px;
+  return in_view.x < self->preset.edge_strip_px;
 }
 
 static gboolean
 side_openable (PrielSwipeBin *self,
                Side           side)
 {
-  return side_ready (self, side) && !(side == SIDE_START && back_swipe_claims (self));
+  return side_ready (self, side);
 }
 
 /* ---- strip ---- */
@@ -852,13 +866,15 @@ settle_query (double  *value,
 
 /* The answer has to be there before the tracker can claim: at touch-down and at scroll-begin. */
 static void
-prepare_directions (PrielSwipeBin *self)
+prepare_directions (PrielSwipeBin *self,
+                    double         x,
+                    double         y)
 {
   gboolean start = FALSE, end = FALSE, settling = FALSE;
 
   switch (self->phase) {
   case PRIEL_SWIPE_PHASE_REST:
-    start = side_openable (self, SIDE_START);
+    start = side_openable (self, SIDE_START) && !in_back_strip (self, x, y);
     end = side_openable (self, SIDE_END);
     break;
   case PRIEL_SWIPE_PHASE_CANCEL:
@@ -876,18 +892,18 @@ prepare_directions (PrielSwipeBin *self)
 
 static void
 probe_drag_begin_cb (GtkGestureDrag *gesture G_GNUC_UNUSED,
-                     double x                G_GNUC_UNUSED,
-                     double y                G_GNUC_UNUSED,
+                     double                  x,
+                     double                  y,
                      PrielSwipeBin          *self)
 {
-  prepare_directions (self);
+  prepare_directions (self, x, y);
 }
 
 static void
 probe_scroll_begin_cb (GtkEventControllerScroll *scroll G_GNUC_UNUSED,
                        PrielSwipeBin                   *self)
 {
-  prepare_directions (self);
+  prepare_directions (self, -1, 0);
 }
 
 /* ---- the swipe actions ---- */
@@ -1480,7 +1496,7 @@ priel_swipe_bin_prepare_touch (PrielSwipeBin *self)
 {
   g_return_if_fail (PRIEL_IS_SWIPE_BIN (self));
 
-  prepare_directions (self);
+  prepare_directions (self, -1, 0);
 }
 
 EbbSwipeTracker *

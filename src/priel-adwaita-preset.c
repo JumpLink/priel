@@ -46,6 +46,8 @@ priel_adwaita_preset (bool       vertical,
     .touchpad_orientation_factor = 1.2,
     /* adw-carousel.c SCROLL_TIMEOUT_DURATION: the pause that ends a wheel gesture. */
     .scroll_pause_ms = 150,
+    /* Decision 0001, rule 2: what Android and iOS keep for back, measured from the navigation view. */
+    .edge_strip_px = 32,
   };
 }
 

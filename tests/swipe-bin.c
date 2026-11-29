@@ -22,13 +22,15 @@
 
 typedef struct
 {
-  GtkWidget     *window;
-  GtkWidget     *list;
-  GtkWidget     *scrolled;
-  GtkAdjustment *vadj;
-  PrielSwipeBin *bins[ROWS];
-  guint          started;
-  guint          ended;
+  GtkWidget         *window;
+  GtkWidget         *list;
+  GtkWidget         *scrolled;
+  GtkAdjustment     *vadj;
+  AdwNavigationView *nav;
+  AdwNavigationPage *top;
+  PrielSwipeBin     *bins[ROWS];
+  guint              started;
+  guint              ended;
 } Fixture;
 
 static void
@@ -53,8 +55,9 @@ on_end (GSimpleAction *a G_GNUC_UNUSED, GVariant *p G_GNUC_UNUSED, gpointer data
 }
 
 static void
-fixture_init (Fixture *f,
-              gboolean has_start)
+fixture_init_full (Fixture *f,
+                   gboolean has_start,
+                   gboolean pushed)
 {
   GSimpleActionGroup *group = g_simple_action_group_new ();
   GSimpleAction      *sa = g_simple_action_new ("start", NULL);
@@ -100,12 +103,29 @@ fixture_init (Fixture *f,
   f->window = gtk_window_new ();
   gtk_widget_insert_action_group (f->window, "test", G_ACTION_GROUP (group));
   g_object_unref (group);
-  gtk_window_set_child (GTK_WINDOW (f->window), f->scrolled);
+  if (pushed) {
+    f->nav = ADW_NAVIGATION_VIEW (adw_navigation_view_new ());
+    f->top = adw_navigation_page_new (f->scrolled, "Top");
+    adw_navigation_view_add (f->nav, adw_navigation_page_new (gtk_label_new ("Root"), "Root"));
+    adw_navigation_view_push (f->nav, f->top);
+    gtk_widget_set_halign (GTK_WIDGET (f->nav), GTK_ALIGN_START);
+    gtk_widget_set_size_request (GTK_WIDGET (f->nav), 360, -1);
+    gtk_window_set_child (GTK_WINDOW (f->window), GTK_WIDGET (f->nav));
+  } else {
+    gtk_window_set_child (GTK_WINDOW (f->window), f->scrolled);
+  }
   gtk_window_fullscreen (GTK_WINDOW (f->window));
   gtk_window_present (GTK_WINDOW (f->window));
   for (int i = 0; i < 200 && !(gtk_widget_get_mapped (f->list) && gtk_widget_get_width (f->list) > 0); i++)
     spin (10);
   spin (300);
+}
+
+static void
+fixture_init (Fixture *f,
+              gboolean has_start)
+{
+  fixture_init_full (f, has_start, FALSE);
 }
 
 static void
@@ -132,22 +152,29 @@ inject (const char *name)
 }
 
 /* A drag to the right at 100 px/s that stops and rests: the release is slower than a flick, so
- * only the distance decides. */
+ * only the distance decides. It starts at X0. */
 static void
-inject_slow (int displacement)
+inject_slow_from (int x0,
+                  int displacement)
 {
   GString *s = g_string_new ("# surface 360x740\n# format t_ms x y [touch_id]\n");
   char    *path = g_build_filename (g_get_tmp_dir (), "priel-swipe-bin-slow.trace", NULL);
   int      t = 0;
 
   for (int d = 0; d <= displacement; d++, t += 10)
-    g_string_append_printf (s, "%d %d 400\n", t, 40 + d);
+    g_string_append_printf (s, "%d %d 400\n", t, x0 + d);
   for (int i = 0; i < 10; i++, t += 10)
-    g_string_append_printf (s, "%d %d 400\n", t, 40 + displacement);
+    g_string_append_printf (s, "%d %d 400\n", t, x0 + displacement);
   g_assert_true (g_file_set_contents (path, s->str, -1, NULL));
   inject_path (path);
   g_free (path);
   g_string_free (s, TRUE);
+}
+
+static void
+inject_slow (int displacement)
+{
+  inject_slow_from (40, displacement);
 }
 
 static void
@@ -266,6 +293,42 @@ test_side_without_action_moves_nothing (void)
   fixture_done (&f);
 }
 
+/* Decision 0001, rule 2, on a pushed page: the row claims inside its bounds. */
+static void
+test_pushed_row_swipe_opens_and_page_stays (void)
+{
+  Fixture f;
+
+  fixture_init_full (&f, TRUE, TRUE);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) == f.top);
+  inject_slow_from (80, CLAIM + ARM_360);
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) == f.top);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+/* ... and the strip along the navigation view's leading edge is the back swipe's. */
+static void
+test_pushed_edge_swipe_pops_and_row_stays (void)
+{
+  Fixture f;
+
+  fixture_init_full (&f, TRUE, TRUE);
+  /* The pop takes the page and its rows out of the tree: keep one to see that it never moved. */
+  PrielSwipeBin *row = g_object_ref (f.bins[0]);
+
+  inject_slow_from (10, CLAIM + ARM_360 + 60);
+  spin (600);
+  g_assert_cmpuint (f.started, ==, 0);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) != f.top);
+  g_assert_cmpint (priel_swipe_bin_get_phase (row), ==, PRIEL_SWIPE_PHASE_REST);
+  g_assert_cmpint (priel_swipe_bin_get_offset (row), ==, 0);
+  g_object_unref (row);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -280,5 +343,7 @@ main (int   argc,
   g_test_add_func ("/swipe-bin/reversal-ends-where-the-finger-ends", test_reversal_ends_where_the_finger_ends);
   g_test_add_func ("/swipe-bin/vertical-drag-scrolls", test_vertical_drag_scrolls);
   g_test_add_func ("/swipe-bin/side-without-action-moves-nothing", test_side_without_action_moves_nothing);
+  g_test_add_func ("/swipe-bin/pushed-row-swipe-opens-and-page-stays", test_pushed_row_swipe_opens_and_page_stays);
+  g_test_add_func ("/swipe-bin/pushed-edge-swipe-pops-and-row-stays", test_pushed_edge_swipe_pops_and_row_stays);
   return g_test_run ();
 }

@@ -53,6 +53,10 @@ typedef struct
   double touchpad_base_distance;
   double touchpad_orientation_factor;
 
+  /* The strip along the leading edge of a navigation view that a row inside it leaves to the
+   * navigation's back swipe, px (decision 0001, rule 2). Whoever owns the navigation measures it. */
+  double edge_strip_px;
+
   /* A scroll run with no end event is over after this much quiet, ms (EbbOverscroll). */
   double scroll_pause_ms;
 } EbbPreset;
