@@ -54,6 +54,7 @@ if [ "$WHAT" = list ]; then
   shot contacts "$OUT/5-clock.png" --app=clock --size=360x700 "$@"
   shot contacts "$OUT/6-settings.png" --app=settings --size=360x700 "$@"
   shot messages "$OUT/7-messages.png" --size=360x700 "$@"
+  shot contacts "$OUT/8-photos.png" --app=photos --size=360x700 "$@"
 elif [ "$WHAT" = all ]; then
   mkdir -p "$OUT"
   for s in home long-list swipe-actions pull-to-refresh back-swipe bottom-sheet context-menu; do

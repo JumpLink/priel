@@ -1474,6 +1474,10 @@ msgid_plural "%d photos deleted"
 msgstr[0] "%d Foto gelöscht"
 msgstr[1] "%d Fotos gelöscht"
 
+#: demo/eu.jumplink.PrielDemo.metainfo.xml.in
+msgid "Photos by month, a viewer you swipe between and zoom, and a selection mode"
+msgstr "Fotos nach Monat, ein Betrachter zum Wischen und Zoomen und ein Auswahlmodus"
+
 #~ msgid "Swipe a row to delete it or mark it as read"
 #~ msgstr "Eine Zeile wischen, um sie zu löschen oder als gelesen zu markieren"
 

@@ -45,6 +45,10 @@
       <caption>Messages: swipe a conversation to archive it, pull down for new ones</caption>
       <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/7-messages.png</image>
     </screenshot>
+    <screenshot>
+      <caption>Photos by month, a viewer you swipe between and zoom, and a selection mode</caption>
+      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/8-photos.png</image>
+    </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/JumpLink/priel</url>
   <url type="bugtracker">https://github.com/JumpLink/priel/issues</url>
