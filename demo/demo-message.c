@@ -122,7 +122,7 @@ demo_message_class_init (DemoMessageClass *klass)
 }
 
 static void
-demo_message_init (DemoMessage *self)
+demo_message_init (DemoMessage *self G_GNUC_UNUSED)
 {
 }
 
