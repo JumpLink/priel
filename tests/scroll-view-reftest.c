@@ -66,9 +66,9 @@ prepare (GtkBuilder *builder,
     g_signal_connect (priel_scroll_view_get_vadjustment (view), "changed", G_CALLBACK (changed_cb), &end);
 
   if (g_str_equal (state, "displaced-top"))
-    priel_scroll_view_hold_overdrag (view, GTK_ORIENTATION_VERTICAL, -100);
+    priel_scroll_view_hold_overdrag (view, GTK_ORIENTATION_VERTICAL, -400);
   else if (g_str_equal (state, "displaced-bottom"))
-    priel_scroll_view_hold_overdrag (view, GTK_ORIENTATION_VERTICAL, 100);
+    priel_scroll_view_hold_overdrag (view, GTK_ORIENTATION_VERTICAL, 400);
   else if (!g_str_equal (state, "rest") && !g_str_equal (state, "scrolled") &&
            !g_str_equal (state, "end") && !g_str_equal (state, "fits"))
     g_error ("no such state: %s", state);

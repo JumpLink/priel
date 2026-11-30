@@ -20,29 +20,7 @@ typedef struct
   gboolean context;
   gboolean long_list;
   gboolean mouse_drag;
-  /* The list's scroll engine: scroll_view is PrielScrollView; without it, spongy is libspongy's
-   * SpongyScrollView, and without both it is the stock GtkScrolledWindow. */
-  gboolean scroll_view;
-  gboolean spongy;
-  /* Two experiments on the Priel engine's feel, stored negated so that zero is today's behaviour:
-   * a flick no longer adds to a running fling, and the list ends are libspongy's. */
-  gboolean no_flywheel;
-  gboolean soft_edges;
 } PrielDemoSwitches;
-
-typedef enum {
-  PRIEL_DEMO_ENGINE_PRIEL,
-  PRIEL_DEMO_ENGINE_SPONGY,
-  PRIEL_DEMO_ENGINE_GTK,
-} PrielDemoEngine;
-
-PrielDemoEngine priel_demo_switches_get_engine (const PrielDemoSwitches *switches);
-void            priel_demo_switches_set_engine (PrielDemoSwitches *switches,
-                                                PrielDemoEngine    engine);
-/* "priel", "spongy" or "gtk"; FALSE for anything else. */
-gboolean    priel_demo_engine_from_name (const char      *name,
-                                         PrielDemoEngine *engine);
-const char *priel_demo_engine_name (PrielDemoEngine engine);
 
 /* The preset of `--scene` (0 to 6) as switches. FALSE when N is no preset. */
 gboolean priel_demo_preset (int                n,
@@ -86,7 +64,7 @@ guint priel_demo_window_get_n_messages (PrielDemoWindow *self);
 void  priel_demo_window_set_switches (PrielDemoWindow         *self,
                                       const PrielDemoSwitches *switches);
 
-/* The list's scroll container, whichever engine, and the adjustment it scrolls the list by. */
+/* The list's scroll container, and the adjustment it scrolls the list by. */
 GtkWidget     *priel_demo_window_get_scroller (PrielDemoWindow *self);
 GtkAdjustment *priel_demo_window_get_vadjustment (PrielDemoWindow *self);
 

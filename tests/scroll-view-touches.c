@@ -213,7 +213,7 @@ test_fling_coasts_on_a_list_view (void)
 }
 
 static void
-test_wind_up_adds (void)
+test_wind_up_does_not_add (void)
 {
   Fixture f;
   double  single, twice;
@@ -228,8 +228,8 @@ test_wind_up_adds (void)
   inject ("fling-wind-up");
   settle (&f);
   twice = gtk_adjustment_get_value (f.vadj);
-  /* The second flick lands on the coast of the first and leaves faster. */
-  g_assert_cmpfloat (twice, >, single * 1.8);
+  /* The second flick lands on the coast of the first and stands alone: no flywheel. */
+  g_assert_cmpfloat (twice, <, single * 1.8);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
@@ -316,7 +316,7 @@ main (int   argc,
   g_test_add_func ("/scroll-view/drag-scrolls", test_drag_scrolls);
   g_test_add_func ("/scroll-view/fling-coasts-after-the-lift", test_fling_coasts_after_the_lift);
   g_test_add_func ("/scroll-view/fling-coasts-on-a-list-view", test_fling_coasts_on_a_list_view);
-  g_test_add_func ("/scroll-view/wind-up-adds", test_wind_up_adds);
+  g_test_add_func ("/scroll-view/wind-up-stands-alone", test_wind_up_does_not_add);
   g_test_add_func ("/scroll-view/sideways-is-not-the-views", test_sideways_is_not_the_views);
   g_test_add_func ("/scroll-view/pull-at-top-arms-the-refresh", test_pull_at_top_arms_the_refresh);
   g_test_add_func ("/scroll-view/fling-bounce-at-top-never-arms", test_fling_bounce_at_top_never_arms);

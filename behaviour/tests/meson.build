@@ -9,7 +9,7 @@ foreach name : [ 'spring', 'velocity', 'rubber-band', 'edge-damp', 'decision', '
   test('ebb ' + name, exe, suite: [ 'core', 'behaviour' ])
 endforeach
 
-foreach name : [ 'fling', 'fling-accumulate' ]
+foreach name : [ 'fling' ]
   test('ebb ' + name.replace('-', ' '),
     executable('test-ebb-' + name, name + '.c', dependencies: [ ebb_dep, gtk_dep ]),
     suite: [ 'core', 'behaviour' ],

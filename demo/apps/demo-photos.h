@@ -19,10 +19,9 @@ G_DECLARE_FINAL_TYPE (DemoPhotos, demo_photos, DEMO, PHOTOS, AdwNavigationPage)
 
 DemoPhotos *demo_photos_new (void);
 
-/* What scrolls the grid, and whether the mouse drags it. Rebuilds the scroller when it changed. */
-void demo_photos_set_engine (DemoPhotos     *self,
-                             PrielDemoEngine engine,
-                             gboolean        mouse_drag);
+/* Whether the mouse drags the lists. Rebuilds the pages when it changed. */
+void demo_photos_set_mouse_drag (DemoPhotos *self,
+                                 gboolean    mouse_drag);
 
 /* For the self-test: the pieces a touch is aimed at, and what the viewer shows. */
 typedef struct

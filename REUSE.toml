@@ -23,9 +23,3 @@ path = ["demo/data/**", "demo/*.xml.in", "demo/*.desktop.in", "demo/*.json"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Pascal Garber"
 SPDX-License-Identifier = "CC0-1.0"
-
-[[annotations]]
-path = ["demo/third-party/spongy/spongy.c", "demo/third-party/spongy/spongy.h", "demo/third-party/spongy/spongy-gtk.c", "demo/third-party/spongy/spongy-gtk.h"]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 pulpoff"
-SPDX-License-Identifier = "MIT"

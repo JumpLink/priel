@@ -19,10 +19,9 @@ G_DECLARE_FINAL_TYPE (DemoContacts, demo_contacts, DEMO, CONTACTS, AdwNavigation
 
 DemoContacts *demo_contacts_new (void);
 
-/* What scrolls the three lists, and whether the mouse drags them. Rebuilds the pages when it changed. */
-void demo_contacts_set_engine (DemoContacts   *self,
-                               PrielDemoEngine engine,
-                               gboolean        mouse_drag);
+/* Whether the mouse drags the three lists. Rebuilds the pages when it changed. */
+void demo_contacts_set_mouse_drag (DemoContacts *self,
+                                   gboolean      mouse_drag);
 
 /* The states of `--state` on the contacts screen. */
 gboolean demo_contacts_state_known (const char *state);

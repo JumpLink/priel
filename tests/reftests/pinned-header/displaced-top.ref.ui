@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- displaced-top: past the start, displaced 46 px: the pane lies lower, the header with it -->
+<!-- displaced-top: past the start, displaced 11 px: the pane lies lower, the header with it -->
 <interface>
   <object class="GtkBox" id="root">
     <property name="orientation">vertical</property>
@@ -10,7 +10,7 @@
       <object class="GtkScrolledWindow">
         <property name="hscrollbar-policy">never</property>
         <property name="vscrollbar-policy">external</property>
-        <property name="vexpand">true</property><property name="margin-top">46</property>
+        <property name="vexpand">true</property><property name="margin-top">11</property>
         <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">294</property><property name="value">0</property></object></property>
         <property name="child">
 <object class="GtkBox"><property name="css-name">listview</property><property name="orientation">vertical</property><style><class name="view"/><class name="rich-list"/></style>

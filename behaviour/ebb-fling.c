@@ -11,8 +11,7 @@
 /*
  * Written from the public source of android.widget.OverScroller (SplineOverScroller), tag
  * android-14.0.0_r1: constants at :584-591, the table at :592-629, the physical coefficient at
- * :639, deceleration, distance and duration at :778-789, the position at :916-931, and the
- * flywheel at :425-431. Apache-2.0, see NOTICE.
+ * :639, deceleration, distance and duration at :778-789, the position at :916-931. Apache-2.0, see NOTICE.
  */
 
 #define N_SAMPLES 100
@@ -138,18 +137,4 @@ ebb_fling_velocity_at (const EbbFling *fling,
   i = (int) floor (N_SAMPLES * q);
   coef = (spline_position[i + 1] - spline_position[i]) * N_SAMPLES;
   return coef * fling->distance / fling->duration * 1000.0;
-}
-
-double
-ebb_fling_accumulate (double velocity,
-                      double last,
-                      double max_velocity)
-{
-  if (last != 0 && ((velocity > 0) == (last > 0)) && velocity != 0)
-    velocity += last;
-  if (velocity > max_velocity)
-    return max_velocity;
-  if (velocity < -max_velocity)
-    return -max_velocity;
-  return velocity;
 }

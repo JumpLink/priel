@@ -1,6 +1,6 @@
 Priel contains code derived from the Android Open Source Project.
 
-behaviour/ebb-fling.c and behaviour/ebb-fling.h reimplement the fling curve and the flywheel of
+behaviour/ebb-fling.c and behaviour/ebb-fling.h reimplement the fling curve of
 android.widget.OverScroller (SplineOverScroller), written from the public source at tag
 android-14.0.0_r1. Copyright (C) 2006 The Android Open Source Project, licensed under the
 Apache License, Version 2.0 (LICENSES/Apache-2.0.txt). The constants and formulas are the AOSP's;

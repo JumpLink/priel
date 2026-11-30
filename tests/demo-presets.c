@@ -84,7 +84,7 @@ test_preset (gconstpointer data)
     check (window, what);
     if (s == 0) {
       priel_demo_window_get_switches (window, &base);
-      for (guint i = 0; i < 6; i++) {
+      for (guint i = 0; i < 5; i++) {
         sw = base;
         switch (i) {
         case 0:
@@ -98,9 +98,6 @@ test_preset (gconstpointer data)
           break;
         case 3:
           sw.long_list = !sw.long_list;
-          break;
-        case 4:
-          sw.scroll_view = !sw.scroll_view;
           break;
         default:
           sw.mouse_drag = !sw.mouse_drag;

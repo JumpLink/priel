@@ -43,24 +43,10 @@ PrielScrollMotion priel_scroll_view_get_motion (PrielScrollView *self,
 /* The running fling's velocity, px/s, finger direction; 0 when none. */
 double priel_scroll_view_get_fling_velocity (PrielScrollView *self,
                                              GtkOrientation   orientation);
-/* A fling that a touch caught and has not yet been added to. */
-gboolean priel_scroll_view_get_caught (PrielScrollView *self,
-                                       GtkOrientation   orientation);
 /* Whether the press feedback of the touched row is held back. */
 gboolean priel_scroll_view_get_press_held (PrielScrollView *self);
 
 GtkWidget *priel_scroll_view_get_window (PrielScrollView *self);
-
-/* The demo's two experiments on the feel (P77). Off, a flick on a running fling does not add to
- * it; on (the default), it does. */
-void priel_scroll_view_set_fling_accumulates (PrielScrollView *self,
-                                              gboolean         accumulates);
-/* libspongy's end of a list (its resistance curve and return spring) instead of the rubber band. */
-void priel_scroll_view_set_soft_edges (PrielScrollView *self,
-                                       gboolean         soft);
-/* Both at once, for every PrielScrollView now alive and every one made later. */
-void priel_scroll_view_set_feel_defaults (gboolean accumulates,
-                                          gboolean soft);
 
 /*
  * Of the pane's translation, the part that stands for value the child rounded away, px, down and

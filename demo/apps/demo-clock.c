@@ -51,8 +51,7 @@ struct _DemoClock
 {
   AdwNavigationPage parent_instance;
 
-  PrielDemoEngine engine;
-  gboolean        mouse_drag;
+  gboolean mouse_drag;
 
   AdwToastOverlay *overlay;
   AdwBottomSheet  *sheet;
@@ -912,7 +911,7 @@ build_pages (DemoClock *self)
     adw_bin_set_child (ADW_BIN (self->bins[i]), NULL);
   }
   for (guint i = 0; i < N_PAGES; i++) {
-    self->scrollers[i] = demo_app_scroller_new (self->engine, self->mouse_drag);
+    self->scrollers[i] = demo_app_scroller_new (self->mouse_drag);
     demo_app_scroller_set_child (self->scrollers[i], self->contents[i]);
     adw_bin_set_child (ADW_BIN (self->bins[i]), self->scrollers[i]);
   }
@@ -921,13 +920,11 @@ build_pages (DemoClock *self)
 }
 
 void
-demo_clock_set_engine (DemoClock      *self,
-                       PrielDemoEngine engine,
-                       gboolean        mouse_drag)
+demo_clock_set_mouse_drag (DemoClock *self,
+                           gboolean   mouse_drag)
 {
-  if (self->scrollers[0] && self->engine == engine && self->mouse_drag == mouse_drag)
+  if (self->scrollers[0] && self->mouse_drag == mouse_drag)
     return;
-  self->engine = engine;
   self->mouse_drag = mouse_drag;
   priel_view_pager_set_allow_mouse_drag (PRIEL_VIEW_PAGER (self->pager), mouse_drag);
   build_pages (self);
@@ -1016,7 +1013,7 @@ demo_clock_init (DemoClock *self)
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), sheet);
   adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), toolbar);
 
-  demo_clock_set_engine (self, PRIEL_DEMO_ENGINE_PRIEL, FALSE);
+  demo_clock_set_mouse_drag (self, FALSE);
 }
 
 static void

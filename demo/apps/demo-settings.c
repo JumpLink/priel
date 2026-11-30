@@ -22,8 +22,7 @@ struct _DemoSettings
 {
   AdwNavigationPage parent_instance;
 
-  PrielDemoEngine engine;
-  gboolean        mouse_drag;
+  gboolean mouse_drag;
 
   GtkWidget *bin;
   GtkWidget *root_scroller;
@@ -143,7 +142,7 @@ scale_row (GtkWidget  *group,
 }
 
 /* A subpage: its own header bar (the back button comes with the navigation view) and a scroller of
- * the demo's engine. */
+ * the demo. */
 static AdwNavigationPage *
 subpage_new (DemoSettings *self,
              const char   *tag,
@@ -158,7 +157,7 @@ subpage_new (DemoSettings *self,
 
   adw_navigation_page_set_tag (page, tag);
   adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
-  scroller = demo_app_scroller_new (self->engine, self->mouse_drag);
+  scroller = demo_app_scroller_new (self->mouse_drag);
   demo_app_scroller_set_child (scroller, clamped (content));
   inner = scroller;
   if (refreshable) {
@@ -669,19 +668,17 @@ build_root (DemoSettings *self)
     adw_bin_set_child (ADW_BIN (self->bin), NULL);
     g_clear_object (&self->root_scroller);
   }
-  self->root_scroller = demo_app_scroller_new (self->engine, self->mouse_drag);
+  self->root_scroller = demo_app_scroller_new (self->mouse_drag);
   demo_app_scroller_set_child (self->root_scroller, self->root_content);
   adw_bin_set_child (ADW_BIN (self->bin), self->root_scroller);
 }
 
 void
-demo_settings_set_engine (DemoSettings   *self,
-                          PrielDemoEngine engine,
-                          gboolean        mouse_drag)
+demo_settings_set_mouse_drag (DemoSettings *self,
+                              gboolean      mouse_drag)
 {
-  if (self->root_scroller && self->engine == engine && self->mouse_drag == mouse_drag)
+  if (self->root_scroller && self->mouse_drag == mouse_drag)
     return;
-  self->engine = engine;
   self->mouse_drag = mouse_drag;
   build_root (self);
 }
@@ -712,7 +709,7 @@ demo_settings_init (DemoSettings *self)
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), self->bin);
   adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), toolbar);
 
-  demo_settings_set_engine (self, PRIEL_DEMO_ENGINE_PRIEL, FALSE);
+  demo_settings_set_mouse_drag (self, FALSE);
 }
 
 static void

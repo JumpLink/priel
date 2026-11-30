@@ -19,10 +19,9 @@ G_DECLARE_FINAL_TYPE (DemoSettings, demo_settings, DEMO, SETTINGS, AdwNavigation
 
 DemoSettings *demo_settings_new (void);
 
-/* What scrolls the lists, and whether the mouse drags them. Rebuilds the pages when it changed. */
-void demo_settings_set_engine (DemoSettings   *self,
-                               PrielDemoEngine engine,
-                               gboolean        mouse_drag);
+/* Whether the mouse drags the lists. Rebuilds the pages when it changed. */
+void demo_settings_set_mouse_drag (DemoSettings *self,
+                                   gboolean      mouse_drag);
 
 /* For the self-test: the pieces a touch is aimed at. */
 typedef struct

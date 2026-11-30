@@ -13,22 +13,22 @@
 #include "demo-settings.h"
 #include "apps/demo-photos.h"
 
-/* The constructors and engine setters return and take their own type; the casts hide that from
+/* The constructors and mouse-drag setters return and take their own type; the casts hide that from
  * the table, so a row stays one line of plain names. */
 #define NEW(fn) ((AdwNavigationPage * (*) (void) ) (GCallback) (fn))
-#define ENGINE(fn) ((void (*) (AdwNavigationPage *, PrielDemoEngine, gboolean)) (GCallback) (fn))
+#define MOUSE_DRAG(fn) ((void (*) (AdwNavigationPage *, gboolean)) (GCallback) (fn))
 
 static const DemoApp apps[] = {
   { "contacts", N_ ("Contacts"), N_ ("People, favourites and recent calls"), "x-office-address-book-symbolic",
-    NEW (demo_contacts_new), ENGINE (demo_contacts_set_engine) },
+    NEW (demo_contacts_new), MOUSE_DRAG (demo_contacts_set_mouse_drag) },
   { "clock", N_ ("Clock"), N_ ("Alarms, world clocks, timer and stopwatch"), "org.gnome.clocks-symbolic",
-    NEW (demo_clock_new), ENGINE (demo_clock_set_engine) },
+    NEW (demo_clock_new), MOUSE_DRAG (demo_clock_set_mouse_drag) },
   { "settings", N_ ("Settings"), N_ ("Wi-Fi, display, sound and more"), "emblem-system-symbolic",
-    NEW (demo_settings_new), ENGINE (demo_settings_set_engine) },
+    NEW (demo_settings_new), MOUSE_DRAG (demo_settings_set_mouse_drag) },
   { "messages", N_ ("Messages"), N_ ("Conversations, bubbles and archive"), "chat-message-new-symbolic",
-    NEW (demo_messages_new), ENGINE (demo_messages_set_engine) },
+    NEW (demo_messages_new), MOUSE_DRAG (demo_messages_set_mouse_drag) },
   { "photos", N_ ("Photos"), N_ ("Photos by month, with a viewer you swipe and zoom"), "image-x-generic-symbolic",
-    NEW (demo_photos_new), ENGINE (demo_photos_set_engine) },
+    NEW (demo_photos_new), MOUSE_DRAG (demo_photos_set_mouse_drag) },
 };
 
 guint

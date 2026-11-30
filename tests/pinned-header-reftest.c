@@ -139,12 +139,12 @@ shown (GtkBuilder *builder,
     gtk_adjustment_set_value (adjustment, 150);
   else if (g_str_equal (state, "displaced-top"))
     priel_scroll_view_hold_overdrag (PRIEL_SCROLL_VIEW (gtk_builder_get_object (builder, "scrolled")),
-                                     GTK_ORIENTATION_VERTICAL, -100);
+                                     GTK_ORIENTATION_VERTICAL, -400);
   else if (g_str_equal (state, "displaced-end")) {
     gtk_adjustment_set_value (adjustment, 1e9);
     spin ();
     priel_scroll_view_hold_overdrag (PRIEL_SCROLL_VIEW (gtk_builder_get_object (builder, "scrolled")),
-                                     GTK_ORIENTATION_VERTICAL, 100);
+                                     GTK_ORIENTATION_VERTICAL, 400);
   } else if (!g_str_equal (state, "rest") && !g_str_equal (state, "refresh-gap"))
     g_error ("no such state: %s", state);
   spin ();

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- displaced-top: the child from its start, 46 px lower (overdrag 100 px at a height of 294); the gap above is the background behind the view -->
+<!-- displaced-top: the child from its start, 11 px lower (overdrag 400 px at a height of 294); the gap above is the background behind the view -->
 <interface>
   <object class="GtkBox" id="root">
     <property name="orientation">vertical</property>

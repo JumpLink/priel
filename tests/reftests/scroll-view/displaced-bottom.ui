@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- displaced-bottom: the last rows, 46 px higher (overdrag 100 px at a height of 294); the gap below is the background behind the view. The list takes no focus, or GTK scrolls the focused row into view -->
+<!-- displaced-bottom: the last rows, 11 px higher (overdrag 400 px at a height of 294); the gap below is the background behind the view. The list takes no focus, or GTK scrolls the focused row into view -->
 <interface>
   <object class="GtkBox" id="root">
     <property name="orientation">vertical</property>

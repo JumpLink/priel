@@ -20,9 +20,8 @@ G_DECLARE_FINAL_TYPE (DemoMessages, demo_messages, DEMO, MESSAGES, AdwNavigation
 
 DemoMessages *demo_messages_new (void);
 
-void demo_messages_set_engine (DemoMessages   *self,
-                               PrielDemoEngine engine,
-                               gboolean        mouse_drag);
+void demo_messages_set_mouse_drag (DemoMessages *self,
+                                   gboolean      mouse_drag);
 
 gboolean demo_messages_state_known (const char *state);
 /* `--state=chat` opens the first conversation. */

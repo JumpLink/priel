@@ -32,7 +32,7 @@ GROUPS = (
 )
 VIEW_H = 294
 GAP = 48        # refresh-view.md, "Holding gap"
-DISPLACED = 46  # scroll-view.md, the displacement of a 100 px overdrag
+DISPLACED = 11  # scroll-view.md, the displacement of a 400 px overdrag
 
 # name: (comment, form, list value, strip in px or None when nothing is pinned, pinned section, extra)
 STATES = {
@@ -47,10 +47,10 @@ STATES = {
                 None),
     'refresh-gap': ('the 48 px holding gap of the refresh view: the list lies lower, the header with it',
                     'rich-list', 0, None, 0, 'gap'),
-    'displaced-top': ('past the start, displaced 46 px: the pane lies lower, the header with it',
+    'displaced-top': ('past the start, displaced 11 px: the pane lies lower, the header with it',
                       'rich-list', 0, None, 0, 'top'),
-    'displaced-end': ('past the end, displaced 46 px: the held header has left with the pane',
-                      'rich-list', 99999, None, 4, 'end'),
+    'displaced-end': ('past the end, displaced 11 px: the held header has left 11 px with the pane',
+                      'rich-list', 99999, 42 - DISPLACED, 3, 'end'),
     'boxed-first': ('look only. Boxed page, 40 px in: the first card\'s upper edge is cut straight',
                     'boxed', 40, 30, 0, None),
     'boxed-middle': ('look only. Boxed page, 120 px in: rows of the first card pass under its title',

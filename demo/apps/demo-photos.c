@@ -10,7 +10,6 @@
 
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
-#include "spongy-gtk.h"
 
 #define N_PHOTOS 120
 #define PER_ROW 3
@@ -1137,8 +1136,7 @@ struct _DemoPhotos
 {
   AdwNavigationPage parent_instance;
 
-  PrielDemoEngine engine;
-  gboolean        mouse_drag;
+  gboolean mouse_drag;
 
   GtkWidget       *holder, *scroller, *pinned, *list;
   AdwToastOverlay *toasts;
@@ -1158,30 +1156,17 @@ struct _DemoPhotos
 
 G_DEFINE_FINAL_TYPE (DemoPhotos, demo_photos, ADW_TYPE_NAVIGATION_PAGE)
 
-/* ---- the scroll engine ---- */
+/* ---- the scroller ---- */
 
 static GtkWidget *
-scroller_new (PrielDemoEngine engine,
-              gboolean        mouse_drag)
+scroller_new (gboolean mouse_drag)
 {
   GtkWidget *scroller;
 
-  switch (engine) {
-  case PRIEL_DEMO_ENGINE_PRIEL:
-    scroller = priel_scroll_view_new ();
-    priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
-    priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
-    priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
-    break;
-  case PRIEL_DEMO_ENGINE_SPONGY:
-    scroller = spongy_scroll_view_new ();
-    break;
-  case PRIEL_DEMO_ENGINE_GTK:
-  default:
-    scroller = gtk_scrolled_window_new ();
-    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    break;
-  }
+  scroller = priel_scroll_view_new ();
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
+  priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
+  priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
   gtk_widget_set_vexpand (scroller, TRUE);
 
   return scroller;
@@ -1191,22 +1176,13 @@ static void
 scroller_set_child (GtkWidget *scroller,
                     GtkWidget *child)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
-  else if (SPONGY_IS_SCROLL_VIEW (scroller))
-    spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), child);
-  else
-    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), child);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
 }
 
 static GtkAdjustment *
 scroller_vadjustment (GtkWidget *scroller)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
-  if (SPONGY_IS_SCROLL_VIEW (scroller))
-    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (scroller));
-  return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scroller));
+  return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
 }
 
 static void
@@ -1216,19 +1192,17 @@ rebuild_scroller (DemoPhotos *self)
     scroller_set_child (self->scroller, NULL);
     gtk_box_remove (GTK_BOX (self->holder), self->scroller);
   }
-  self->scroller = scroller_new (self->engine, self->mouse_drag);
+  self->scroller = scroller_new (self->mouse_drag);
   scroller_set_child (self->scroller, self->pinned);
   gtk_box_append (GTK_BOX (self->holder), self->scroller);
 }
 
 void
-demo_photos_set_engine (DemoPhotos     *self,
-                        PrielDemoEngine engine,
-                        gboolean        mouse_drag)
+demo_photos_set_mouse_drag (DemoPhotos *self,
+                            gboolean    mouse_drag)
 {
-  if (self->scroller && self->engine == engine && self->mouse_drag == mouse_drag)
+  if (self->scroller && self->mouse_drag == mouse_drag)
     return;
-  self->engine = engine;
   self->mouse_drag = mouse_drag;
   rebuild_scroller (self);
 }
@@ -1763,7 +1737,7 @@ demo_photos_init (DemoPhotos *self)
   adw_navigation_page_set_tag (ADW_NAVIGATION_PAGE (self), "photos");
   adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), outer);
   update_selection_ui (self);
-  demo_photos_set_engine (self, PRIEL_DEMO_ENGINE_PRIEL, FALSE);
+  demo_photos_set_mouse_drag (self, FALSE);
 }
 
 DemoPhotos *

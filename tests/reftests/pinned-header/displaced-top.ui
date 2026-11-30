@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- displaced-top: past the start, displaced 46 px -->
+<!-- displaced-top: past the start, displaced 11 px -->
 <!-- Written by gen-ui.py. Edit that, not this. The model and factories are set by tests/pinned-header-reftest.c. -->
 <interface>
   <object class="GtkBox" id="root">

@@ -33,11 +33,3 @@ double ebb_fling_value_at (const EbbFling *fling,
                            double          time_ms);
 double ebb_fling_velocity_at (const EbbFling *fling,
                               double          time_ms);
-
-/*
- * The flywheel: a flick in the direction of the fling it caught adds the fling's velocity, any
- * other flick stands alone. The sum is clamped to +-max_velocity.
- */
-double ebb_fling_accumulate (double velocity,
-                             double last,
-                             double max_velocity);

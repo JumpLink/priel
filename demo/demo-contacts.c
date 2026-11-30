@@ -11,7 +11,6 @@
 #include "demo-contact.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
-#include "spongy-gtk.h"
 
 typedef enum {
   KIND_ALL,
@@ -30,8 +29,7 @@ struct _DemoContacts
 {
   AdwNavigationPage parent_instance;
 
-  PrielDemoEngine engine;
-  gboolean        mouse_drag;
+  gboolean mouse_drag;
 
   GListStore         *store;
   GListStore         *recent;
@@ -66,30 +64,17 @@ struct _DemoContacts
 
 G_DEFINE_FINAL_TYPE (DemoContacts, demo_contacts, ADW_TYPE_NAVIGATION_PAGE)
 
-/* ---- the scroll engine ---- */
+/* ---- the scroller ---- */
 
 static GtkWidget *
-scroller_new (PrielDemoEngine engine,
-              gboolean        mouse_drag)
+scroller_new (gboolean mouse_drag)
 {
   GtkWidget *scroller;
 
-  switch (engine) {
-  case PRIEL_DEMO_ENGINE_PRIEL:
-    scroller = g_object_ref_sink (priel_scroll_view_new ());
-    priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
-    priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
-    priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
-    break;
-  case PRIEL_DEMO_ENGINE_SPONGY:
-    scroller = g_object_ref_sink (spongy_scroll_view_new ());
-    break;
-  case PRIEL_DEMO_ENGINE_GTK:
-  default:
-    scroller = g_object_ref_sink (gtk_scrolled_window_new ());
-    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    break;
-  }
+  scroller = g_object_ref_sink (priel_scroll_view_new ());
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
+  priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
+  priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
   gtk_widget_set_vexpand (scroller, TRUE);
 
   return scroller;
@@ -99,22 +84,13 @@ static void
 scroller_set_child (GtkWidget *scroller,
                     GtkWidget *child)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
-  else if (SPONGY_IS_SCROLL_VIEW (scroller))
-    spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), child);
-  else
-    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), child);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
 }
 
 static GtkAdjustment *
 scroller_vadjustment (GtkWidget *scroller)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
-  if (SPONGY_IS_SCROLL_VIEW (scroller))
-    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (scroller));
-  return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scroller));
+  return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
 }
 
 /* ---- toasts, delete and undo ---- */
@@ -797,7 +773,7 @@ build_pages (DemoContacts *self)
     adw_bin_set_child (ADW_BIN (self->bins[i]), NULL);
 
   for (guint i = 0; i < 3; i++)
-    self->scrollers[i] = scroller_new (self->engine, self->mouse_drag);
+    self->scrollers[i] = scroller_new (self->mouse_drag);
   scroller_set_child (self->scrollers[KIND_ALL], self->pinned);
   scroller_set_child (self->scrollers[KIND_FAVOURITES], self->lists[KIND_FAVOURITES]);
   scroller_set_child (self->scrollers[KIND_RECENT], self->lists[KIND_RECENT]);
@@ -809,13 +785,11 @@ build_pages (DemoContacts *self)
 }
 
 void
-demo_contacts_set_engine (DemoContacts   *self,
-                          PrielDemoEngine engine,
-                          gboolean        mouse_drag)
+demo_contacts_set_mouse_drag (DemoContacts *self,
+                              gboolean      mouse_drag)
 {
-  if (self->scrollers[0] && self->engine == engine && self->mouse_drag == mouse_drag)
+  if (self->scrollers[0] && self->mouse_drag == mouse_drag)
     return;
-  self->engine = engine;
   self->mouse_drag = mouse_drag;
   priel_refresh_view_set_allow_mouse_drag (PRIEL_REFRESH_VIEW (self->refresh_view), mouse_drag);
   priel_view_pager_set_allow_mouse_drag (PRIEL_VIEW_PAGER (self->pager), mouse_drag);
@@ -1003,7 +977,7 @@ demo_contacts_init (DemoContacts *self)
   title = window_title;
   (void) title;
   update_selection (self);
-  demo_contacts_set_engine (self, PRIEL_DEMO_ENGINE_PRIEL, FALSE);
+  demo_contacts_set_mouse_drag (self, FALSE);
 }
 
 static void

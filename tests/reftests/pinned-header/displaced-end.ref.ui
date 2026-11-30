@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- displaced-end: past the end, displaced 46 px: the held header has left with the pane -->
+<!-- displaced-end: past the end, displaced 11 px: the held header has left 11 px with the pane -->
 <interface>
   <object class="GtkBox" id="root">
     <property name="orientation">vertical</property>
@@ -10,8 +10,21 @@
       <object class="GtkScrolledWindow">
         <property name="hscrollbar-policy">never</property>
         <property name="vscrollbar-policy">external</property>
-        <property name="vexpand">true</property><property name="margin-bottom">46</property>
-        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">294</property><property name="value">99999</property></object></property>
+        <property name="height-request">31</property>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">31</property><property name="value">11</property></object></property>
+        <property name="child">
+<object class="GtkBox"><property name="css-name">listview</property><property name="orientation">vertical</property><style><class name="view"/><class name="rich-list"/><class name="pinned"/></style>
+<child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">D</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>
+</object>
+        </property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="vexpand">true</property><property name="margin-bottom">11</property><style><class name="undershoot-top"/></style>
+        <property name="vadjustment"><object class="GtkAdjustment"><property name="upper">99999</property><property name="page-size">294</property><property name="value">100030</property></object></property>
         <property name="child">
 <object class="GtkBox"><property name="css-name">listview</property><property name="orientation">vertical</property><style><class name="view"/><class name="rich-list"/></style>
 <child><object class="GtkBox"><property name="css-name">header</property><child><object class="GtkLabel"><property name="label">A</property><property name="xalign">0</property><property name="hexpand">true</property><property name="ellipsize">end</property></object></child></object></child>

@@ -10,7 +10,6 @@
 
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
-#include "spongy-gtk.h"
 
 /* ---- the data: conversations and bubbles, generated, German and Frisian names ---- */
 
@@ -250,8 +249,7 @@ struct _DemoMessages
 {
   AdwNavigationPage parent_instance;
 
-  PrielDemoEngine engine;
-  gboolean        mouse_drag;
+  gboolean mouse_drag;
 
   GListStore        *store;
   GtkMultiSelection *selection;
@@ -281,30 +279,17 @@ struct _DemoMessages
 
 G_DEFINE_FINAL_TYPE (DemoMessages, demo_messages, ADW_TYPE_NAVIGATION_PAGE)
 
-/* ---- the scroll engine ---- */
+/* ---- the scroller ---- */
 
 static GtkWidget *
-scroller_new (PrielDemoEngine engine,
-              gboolean        mouse_drag)
+scroller_new (gboolean mouse_drag)
 {
   GtkWidget *scroller;
 
-  switch (engine) {
-  case PRIEL_DEMO_ENGINE_PRIEL:
-    scroller = g_object_ref_sink (priel_scroll_view_new ());
-    priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
-    priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
-    priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
-    break;
-  case PRIEL_DEMO_ENGINE_SPONGY:
-    scroller = g_object_ref_sink (spongy_scroll_view_new ());
-    break;
-  case PRIEL_DEMO_ENGINE_GTK:
-  default:
-    scroller = g_object_ref_sink (gtk_scrolled_window_new ());
-    gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    break;
-  }
+  scroller = g_object_ref_sink (priel_scroll_view_new ());
+  priel_scroll_view_set_hscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_NEVER);
+  priel_scroll_view_set_vscrollbar_policy (PRIEL_SCROLL_VIEW (scroller), GTK_POLICY_AUTOMATIC);
+  priel_scroll_view_set_allow_mouse_drag (PRIEL_SCROLL_VIEW (scroller), mouse_drag);
   gtk_widget_set_vexpand (scroller, TRUE);
 
   return scroller;
@@ -314,22 +299,13 @@ static void
 scroller_set_child (GtkWidget *scroller,
                     GtkWidget *child)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
-  else if (SPONGY_IS_SCROLL_VIEW (scroller))
-    spongy_scroll_view_set_child (SPONGY_SCROLL_VIEW (scroller), child);
-  else
-    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), child);
+  priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
 }
 
 static GtkAdjustment *
 scroller_vadjustment (GtkWidget *scroller)
 {
-  if (PRIEL_IS_SCROLL_VIEW (scroller))
-    return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
-  if (SPONGY_IS_SCROLL_VIEW (scroller))
-    return spongy_scroll_view_get_vadjustment (SPONGY_SCROLL_VIEW (scroller));
-  return gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scroller));
+  return priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (scroller));
 }
 
 /* ---- a call later, safe against a page that is gone ---- */
@@ -639,7 +615,7 @@ chat_page_new (DemoMessages *self,
   gtk_widget_add_css_class (list, "chat-list");
   g_object_set_data_full (G_OBJECT (list), "chat", chat, chat_free);
 
-  scroller = scroller_new (self->engine, self->mouse_drag);
+  scroller = scroller_new (self->mouse_drag);
   scroller_set_child (scroller, list);
   chat->adjustment = scroller_vadjustment (scroller);
   g_signal_connect_object (chat->adjustment, "notify::value", G_CALLBACK (value_changed_cb), list, 0);
@@ -1129,19 +1105,17 @@ build_pages (DemoMessages *self)
     priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), NULL);
     g_clear_object (&self->scroller);
   }
-  self->scroller = scroller_new (self->engine, self->mouse_drag);
+  self->scroller = scroller_new (self->mouse_drag);
   scroller_set_child (self->scroller, self->pinned);
   priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), self->scroller);
 }
 
 void
-demo_messages_set_engine (DemoMessages   *self,
-                          PrielDemoEngine engine,
-                          gboolean        mouse_drag)
+demo_messages_set_mouse_drag (DemoMessages *self,
+                              gboolean      mouse_drag)
 {
-  if (self->scroller && self->engine == engine && self->mouse_drag == mouse_drag)
+  if (self->scroller && self->mouse_drag == mouse_drag)
     return;
-  self->engine = engine;
   self->mouse_drag = mouse_drag;
   priel_refresh_view_set_allow_mouse_drag (PRIEL_REFRESH_VIEW (self->refresh_view), mouse_drag);
   build_pages (self);
@@ -1232,7 +1206,7 @@ demo_messages_init (DemoMessages *self)
   adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), toolbar);
 
   update_selection (self);
-  demo_messages_set_engine (self, PRIEL_DEMO_ENGINE_PRIEL, FALSE);
+  demo_messages_set_mouse_drag (self, FALSE);
 }
 
 static void

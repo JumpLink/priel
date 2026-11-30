@@ -19,10 +19,9 @@ G_DECLARE_FINAL_TYPE (DemoClock, demo_clock, DEMO, CLOCK, AdwNavigationPage)
 
 DemoClock *demo_clock_new (void);
 
-/* What scrolls the lists, and whether the mouse drags them. Rebuilds the pages when it changed. */
-void demo_clock_set_engine (DemoClock      *self,
-                            PrielDemoEngine engine,
-                            gboolean        mouse_drag);
+/* Whether the mouse drags the lists. Rebuilds the pages when it changed. */
+void demo_clock_set_mouse_drag (DemoClock *self,
+                                gboolean   mouse_drag);
 
 /* For the self-test: the pieces a touch is aimed at. */
 typedef struct

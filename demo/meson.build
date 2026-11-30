@@ -6,23 +6,13 @@ i18n = import('i18n')
 m_dep = meson.get_compiler('c').find_library('m', required: false)
 
 demo_c_args = [ '-DGETTEXT_PACKAGE="priel"' ]
-demo_inc = include_directories('.', 'data', 'apps', 'third-party/spongy')
+demo_inc = include_directories('.', 'data', 'apps')
 
 # The data set and the message row, the demo's one list.
 # The states of docs/design/demo.md hold a widget at a distance, which only the private seam does.
 # So the demo links the internal static library instead of the shared one, never both, and the
 # installed library gains no symbol.
 demo_priel_dep = libpriel_internal_dep
-
-# libspongy, vendored unchanged for the engine comparison (third-party/spongy/README.md). It is
-# linked into the demo alone: no library of this repo includes it.
-spongy_lib = static_library('spongy-vendored',
-  'third-party/spongy/spongy.c',
-  'third-party/spongy/spongy-gtk.c',
-  dependencies: [ gtk_dep, m_dep ],
-  include_directories: include_directories('third-party/spongy'),
-  override_options: [ 'warning_level=0', 'werror=false' ],
-)
 
 demo_common = static_library('demo-common',
   'demo-message.c',
@@ -34,7 +24,7 @@ demo_common = static_library('demo-common',
 )
 
 demo_common_dep = declare_dependency(
-  link_with: [ demo_common, spongy_lib ],
+  link_with: demo_common,
   dependencies: [ gtk_dep, adw_dep, demo_priel_dep ],
   include_directories: [ demo_inc, priel_inc, ebb_inc ],
 )

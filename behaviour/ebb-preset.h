@@ -26,11 +26,9 @@ typedef struct
   /* The arm distance is MAX (arm_px, arm_fraction × extent). */
   double arm_px;
   double arm_fraction;
-  /* Resistance beyond a range: the rubber band's d is this × the range (libadwaita: 0.1). */
-  double overshoot_multiplier;
 
-  /* One end of content (docs/design/end-of-content.md): the band's coefficient, read by every widget
-   * that gives way at an end, and the finger travel that arms a pull through that band, px. */
+  /* The gap a refresh view opens (docs/design/end-of-content.md): the coefficient of its band, and
+   * the finger travel that arms the pull through that band, px. */
   double rubber_band_c;
   double band_arm_px;
 
@@ -61,34 +59,23 @@ typedef struct
   double scroll_pause_ms;
 } EbbPreset;
 
-/* The curve of the resistance beyond the end of a list. */
-typedef enum {
-  EBB_EDGE_RUBBER_BAND,
-  EBB_EDGE_SPONGY,
-} EbbEdgeCurve;
-
-/* The thresholds of a scroll view: a fling, its flywheel, the velocity estimate and the press
- * delay. No values here either; the Adwaita preset lives in src/. */
+/* The thresholds of a scroll view: a fling, the velocity estimate, the spring at the end of a list
+ * and the press delay. No values here either; the Adwaita preset lives in src/. */
 typedef struct
 {
-  double fling_friction;
-  double fling_ppi;
-  double fling_min_velocity;
-  double fling_max_velocity;
-  /* A flick on a running fling adds its velocity to it (the flywheel); off, every flick stands
-   * alone and the touch only catches the fling. */
-  bool                 fling_accumulates;
-  double               flywheel_check_ms;
+  double               fling_friction;
+  double               fling_ppi;
+  double               fling_min_velocity;
+  double               fling_max_velocity;
   EbbVelocityEstimator velocity_estimator;
   double               velocity_window_ms;
   double               velocity_idle_gap_ms;
   bool                 velocity_from_release;
-  /* The end of a list: the curve of the resistance, and the spring that returns the content. */
-  EbbEdgeCurve edge_curve;
-  double       edge_spring_ratio;
-  double       edge_spring_stiffness;
-  double       press_delay_ms;
-  double       press_flash_ms;
+  /* The spring that returns the content from the end of a list. */
+  double edge_spring_ratio;
+  double edge_spring_stiffness;
+  double press_delay_ms;
+  double press_flash_ms;
 
   /* How far off the written value a scrollable child's own layout may land and still count as its
    * rounding rather than a position of its own, px. Up to this much is carried by whatever moves

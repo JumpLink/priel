@@ -349,7 +349,7 @@ test_band_table (void)
   struct
   {
     double over, disp;
-  } v[] = { { 8, 4.34 }, { 50, 25.15 }, { 100, 46.33 }, { 200, 80.05 }, { 400, 125.84 }, { 740, 170.70 } };
+  } v[] = { { 8, 1.07 }, { 50, 4.35 }, { 100, 6.02 }, { 200, 7.89 }, { 400, 11.10 }, { 740, 16.54 } };
 
   fixture_init (&f, make_list_box ());
   g_assert_cmpint (gtk_widget_get_height (GTK_WIDGET (f.view)), ==, 294);
@@ -360,7 +360,7 @@ test_band_table (void)
     g_assert_cmpfloat_with_epsilon (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), -v[i].disp, 0.01);
   }
   priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 100000);
-  g_assert_cmpfloat (fabs (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL)), <, 294);
+  g_assert_cmpfloat (fabs (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL)), >, 170);
   priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, 0);
   g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
   fixture_done (&f);
@@ -621,9 +621,9 @@ test_m5_bounce_peak (void)
     spin (4);
   }
   g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), ==, end_value (&f));
-  /* v / 86 at the tick that reaches the end: below 2000 / 86 = 23.3 because the fling has slowed. */
+  /* Measured with the soft edge curve and the 0.98 / 608 spring: about 30 px, from a 2000 px/s fling that has slowed. */
   g_assert_cmpfloat (peak, >, 5);
-  g_assert_cmpfloat (peak, <, 24);
+  g_assert_cmpfloat (peak, <, 40);
   g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
   fixture_done (&f);
 }

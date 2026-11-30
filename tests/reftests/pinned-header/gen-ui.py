@@ -23,8 +23,8 @@ STATES = {
                 'sidebar-pane', 'scrolled'),
     'refresh-gap': ('the refresh view\'s holding gap open: the list lies lower, the header with it',
                     'rich-list', 'view', 'refresh'),
-    'displaced-top': ('past the start, displaced 46 px', 'rich-list', 'view', 'scroll-view'),
-    'displaced-end': ('past the end, displaced 46 px: the held header has left with the pane',
+    'displaced-top': ('past the start, displaced 11 px', 'rich-list', 'view', 'scroll-view'),
+    'displaced-end': ('past the end, displaced 11 px: the held header has left 11 px with the pane',
                       'rich-list', 'view', 'scroll-view'),
 }
 
