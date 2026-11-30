@@ -24,6 +24,14 @@ armed. A pager at its last page, a row past its last action and a sidebar at its
 things with nothing beyond them, so they do not stretch at all. One curve, one arm distance, one
 spring back, and a bounce for every fling that arrives.
 
+> **Amended by P78 (Pascal, 2026-11-30).** The scroll view's ends no longer use the 0.55 band: they
+> use libspongy's soft curve, `D · ebb_edge_damp (x / D)` (`scroll-view.md`, "Geometry"), with the
+> spring 0.98 / 608. The refresh view keeps the band below, because the soft curve opens only about
+> 12 px at the 144 px arm distance, short of the 48 px holding gap. So "one curve" now reads: one
+> curve per widget family, the scroll view's ends and the refresh view's gap. The two ends of one
+> list are still the same table. Pager, swipe row and pinned header are unchanged. Where the text
+> below says "scroll view" with 0.55, 46 px or the 1 / 1000 spring, the amended values apply.
+
 ## One curve at every end
 
 | Decision | Value | Reason |

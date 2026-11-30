@@ -45,7 +45,7 @@ travel = ebb_rubber_band (0.55 × pull, 1 / D) = 0.55 × pull × D / (D + 0.55 �
 
 `D` is the view's height, read each frame. This is the band of `scroll-view.md`, the only curve at
 any end (amended by `end-of-content.md`): 0.55 is the preset's `rubber_band_c`, not a literal in the
-widget. The overshoot multiplier of libadwaita (0.1) stays in the preset and nothing reads it.
+widget. The scroll view no longer shares it (P78, `end-of-content.md`): the gap keeps the band because the soft edge curve is too small to uncover the 48 px hold.
 
 Why no wall at the arm distance: the answer to "how far is left" is the icon, which reaches full
 strength and ticks where the pull arms. The stiffening the old formula added there was never

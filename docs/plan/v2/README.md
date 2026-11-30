@@ -190,3 +190,5 @@ P2 (concept §8.3) — the date and time pickers (A10, a libadwaita candidate fi
 back-gesture protocol with VibeOS, and the four items Reminder and Curlew asked for alone. The
 widgets concept §5 keeps on the app side stay there: the calendar, board, task and source widgets,
 `libspongy`'s scroll view and `libtonal`'s roles.
+
+P78: libspongy behaviour adopted, comparison engines removed (Pascal, 2026-11-30)
