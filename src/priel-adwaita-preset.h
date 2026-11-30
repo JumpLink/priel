@@ -26,3 +26,6 @@ void priel_adwaita_preset (bool       vertical,
  * band constant, and the press times. Borrowed, not Adwaita (docs/design/adwaita-vocabulary.md,
  * "Scrolling"). */
 void priel_adwaita_scroll_preset (EbbScrollPreset *preset);
+
+/* Turns the end of a list into libspongy's: its resistance curve and its return spring. */
+void priel_adwaita_scroll_soft_edges (EbbScrollPreset *preset);

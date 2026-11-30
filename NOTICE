@@ -5,3 +5,8 @@ android.widget.OverScroller (SplineOverScroller), written from the public source
 android-14.0.0_r1. Copyright (C) 2006 The Android Open Source Project, licensed under the
 Apache License, Version 2.0 (LICENSES/Apache-2.0.txt). The constants and formulas are the AOSP's;
 the code is written again in C.
+
+behaviour/ebb-edge-damp.c and behaviour/ebb-edge-damp.h port the end-of-list resistance curve of
+libspongy (spongy_edge_damp, Copyright (C) 2026 pulpoff, MIT, copied with its author's leave). Its
+constants come from the Android Open Source Project's EdgeEffect, Copyright (C) 2006 The Android
+Open Source Project, licensed under the Apache License, Version 2.0 (LICENSES/Apache-2.0.txt).

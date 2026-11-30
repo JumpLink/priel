@@ -61,21 +61,34 @@ typedef struct
   double scroll_pause_ms;
 } EbbPreset;
 
+/* The curve of the resistance beyond the end of a list. */
+typedef enum {
+  EBB_EDGE_RUBBER_BAND,
+  EBB_EDGE_SPONGY,
+} EbbEdgeCurve;
+
 /* The thresholds of a scroll view: a fling, its flywheel, the velocity estimate and the press
  * delay. No values here either; the Adwaita preset lives in src/. */
 typedef struct
 {
-  double               fling_friction;
-  double               fling_ppi;
-  double               fling_min_velocity;
-  double               fling_max_velocity;
+  double fling_friction;
+  double fling_ppi;
+  double fling_min_velocity;
+  double fling_max_velocity;
+  /* A flick on a running fling adds its velocity to it (the flywheel); off, every flick stands
+   * alone and the touch only catches the fling. */
+  bool                 fling_accumulates;
   double               flywheel_check_ms;
   EbbVelocityEstimator velocity_estimator;
   double               velocity_window_ms;
   double               velocity_idle_gap_ms;
   bool                 velocity_from_release;
-  double               press_delay_ms;
-  double               press_flash_ms;
+  /* The end of a list: the curve of the resistance, and the spring that returns the content. */
+  EbbEdgeCurve edge_curve;
+  double       edge_spring_ratio;
+  double       edge_spring_stiffness;
+  double       press_delay_ms;
+  double       press_flash_ms;
 
   /* How far off the written value a scrollable child's own layout may land and still count as its
    * rounding rather than a position of its own, px. Up to this much is carried by whatever moves

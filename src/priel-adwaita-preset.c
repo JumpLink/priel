@@ -59,6 +59,10 @@ priel_adwaita_scroll_preset (EbbScrollPreset *preset)
     .fling_ppi = 160,
     .fling_min_velocity = 50,
     .fling_max_velocity = 8000,
+    .fling_accumulates = true,
+    .edge_curve = EBB_EDGE_RUBBER_BAND,
+    .edge_spring_ratio = 1,
+    .edge_spring_stiffness = 1000,
     .flywheel_check_ms = 40,
     .velocity_estimator = EBB_VELOCITY_LEAST_SQUARES,
     .velocity_window_ms = 100,
@@ -68,4 +72,14 @@ priel_adwaita_scroll_preset (EbbScrollPreset *preset)
     .press_flash_ms = 64,
     .child_quantise_px = 2,
   };
+}
+
+/* libspongy's end of a list: its resistance curve and its Android spring (natural frequency 24.657,
+ * damping ratio 0.98; in AdwSpringAnimation's terms a stiffness of 24.657 squared, with mass 1). */
+void
+priel_adwaita_scroll_soft_edges (EbbScrollPreset *preset)
+{
+  preset->edge_curve = EBB_EDGE_SPONGY;
+  preset->edge_spring_ratio = 0.98;
+  preset->edge_spring_stiffness = 608;
 }
