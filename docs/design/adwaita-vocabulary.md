@@ -771,6 +771,20 @@ stock widgets under `dev/headless-run` at 360 px wide with libadwaita 1.10.0 and
 - An accessible with the state `hidden` is not presented (`gtkaccessible.c:1413-1443`,
   `a11y/gtkatspicontext.c:683`, `:732`, `:2129`).
 
+## Additions (Priel's own values)
+
+Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value
+there, in exactly two places: a look value (radius, opacity, colour, CSS transition duration) as a
+`--priel-*` variable in `src/stylesheet/tokens.css`, a motion value as a field of the Adwaita
+preset in `src/priel-adwaita-preset.c`. Each gets a row here and a V row in werkstatt's
+upstream-candidates log. Never a palette colour, a new font or a new radius family.
+
+| Value | Where | Why | Source |
+|---|---|---|---|
+| Fling curve, friction 0.015, velocity estimate, press delay 100 ms and flash 64 ms | scroll preset | Adwaita scrolls with GTK's kinetic scrolling, which does not stick under the finger | Android, see "Scrolling (read for P32)" |
+| End-of-list spring: damping ratio 0.98, stiffness 608, mass 1 | `edge_spring_ratio`, `edge_spring_stiffness` | the navigation spring (1, 1, 1000) snaps back too hard for a list end | libspongy, Android's natural frequency 24.657 (P78) |
+| Back-swipe strip 32 px | `edge_strip_px` | a row swipe and the back swipe need a boundary | Android and iOS, decision 0001 rule 2 |
+
 ## Variants and how to produce them
 
 | Variant | Mechanism |
