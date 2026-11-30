@@ -248,6 +248,24 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# A row does not light up when the touch turns into a scroll (plan P79).
+if inject.found() and find_program('python3').found()
+  test('scroll view press feedback',
+    executable('test-scroll-view-press-feedback',
+      'scroll-view-press-feedback.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
+
 # PrielScrollView's motion table M2 to M5 through the test seam, the rubber band at its table, and
 # the content kinds.
 test('scroll view',

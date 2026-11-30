@@ -618,6 +618,33 @@ anything_moving (PrielScrollView *self)
   return FALSE;
 }
 
+/* ---- hover of a touch ---- */
+
+/* GDK's Wayland backend emulates a pointer for the first touch: it sends an enter at the touch
+ * point just before the touch begins and, after the lift, no leave. GTK takes it for a mouse that
+ * arrived, so the row under the finger gets :hover and keeps it through the scroll and after it,
+ * until the next pointer motion. The enter comes before the touch does, so nothing in this widget
+ * can stop it; the flag is taken off the content as the touch begins and again as it ends. A mouse
+ * keeps its hover: only a touchscreen sequence clears. */
+static void
+unhover (GtkWidget *widget)
+{
+  gtk_widget_unset_state_flags (widget, GTK_STATE_FLAG_PRELIGHT);
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    unhover (c);
+}
+
+static void
+touch_hover_clear (PrielScrollView *self,
+                   GtkGesture      *gesture)
+{
+  GdkDevice *device = gtk_gesture_get_device (gesture);
+
+  if (!self->child || !device || gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN)
+    return;
+  unhover (self->child);
+}
+
 /* ---- press feedback ---- */
 
 static void
@@ -806,6 +833,7 @@ drag_begin_cb (GtkGestureDrag  *gesture,
   self->threshold = threshold;
   note_event (self, time);
 
+  touch_hover_clear (self, GTK_GESTURE (gesture));
   catching = anything_moving (self);
 
   for (int a = 0; a < 2; a++) {
@@ -915,6 +943,7 @@ drag_end_cb (GtkGestureDrag  *gesture,
   DragState state = self->drag_state;
   guint32   time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (gesture));
 
+  touch_hover_clear (self, GTK_GESTURE (gesture));
   self->drag_state = DRAG_IDLE;
   if (state == DRAG_PENDING) {
     press_release (self);
@@ -931,6 +960,7 @@ drag_cancel_cb (GtkGesture *gesture        G_GNUC_UNUSED,
 {
   DragState state = self->drag_state;
 
+  touch_hover_clear (self, gesture);
   self->drag_state = DRAG_IDLE;
   if (state == DRAG_PENDING) {
     press_cancel (self);
