@@ -51,6 +51,17 @@ gboolean priel_scroll_view_get_press_held (PrielScrollView *self);
 
 GtkWidget *priel_scroll_view_get_window (PrielScrollView *self);
 
+/* The demo's two experiments on the feel (P77). Off, a flick on a running fling does not add to
+ * it; on (the default), it does. */
+void priel_scroll_view_set_fling_accumulates (PrielScrollView *self,
+                                              gboolean         accumulates);
+/* libspongy's end of a list (its resistance curve and return spring) instead of the rubber band. */
+void priel_scroll_view_set_soft_edges (PrielScrollView *self,
+                                       gboolean         soft);
+/* Both at once, for every PrielScrollView now alive and every one made later. */
+void priel_scroll_view_set_feel_defaults (gboolean accumulates,
+                                          gboolean soft);
+
 /*
  * Of the pane's translation, the part that stands for value the child rounded away, px, down and
  * right positive (docs/design/scroll-view.md, "What the child rounds away"). It moves the content

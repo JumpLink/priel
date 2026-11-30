@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include "ebb-fling.h"
+#include "ebb-edge-damp.h"
 #include "ebb-preset.h"
 #include "ebb-rubber-band.h"
 #include "ebb-velocity.h"
@@ -161,6 +162,11 @@ static GtkBuildableIface *parent_buildable_iface;
 
 static void priel_scroll_view_buildable_init (GtkBuildableIface *iface);
 
+/* The demo's two experiments (priel_scroll_view_set_feel_defaults) reach views made later too. */
+static GList   *instances;
+static gboolean default_accumulates = TRUE;
+static gboolean default_soft = FALSE;
+
 G_DEFINE_FINAL_TYPE_WITH_CODE (PrielScrollView, priel_scroll_view, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_BUILDABLE, priel_scroll_view_buildable_init))
 
 #define H GTK_ORIENTATION_HORIZONTAL
@@ -234,6 +240,8 @@ band (PrielScrollView *self,
 
   if (d <= 0 || x <= 0)
     return 0;
+  if (self->preset.edge_curve == EBB_EDGE_SPONGY)
+    return d * ebb_edge_damp (x / d);
   return ebb_rubber_band (self->band.rubber_band_c * x, 1 / d);
 }
 
@@ -246,7 +254,11 @@ band_inverse (PrielScrollView *self,
   double extent_px = extent (self, a);
   double c = self->band.rubber_band_c;
 
-  if (extent_px <= 0 || d <= 0 || d >= extent_px)
+  if (extent_px <= 0 || d <= 0)
+    return 0;
+  if (self->preset.edge_curve == EBB_EDGE_SPONGY)
+    return extent_px * ebb_edge_damp_inverse (d / extent_px);
+  if (d >= extent_px)
     return 0;
   return d * extent_px / (c * (extent_px - d));
 }
@@ -261,6 +273,8 @@ band_slope (PrielScrollView *self,
 
   if (d <= 0)
     return 0;
+  if (self->preset.edge_curve == EBB_EDGE_SPONGY)
+    return ebb_edge_damp_slope (x / d);
   return c * d * d / ((d + c * x) * (d + c * x));
 }
 
@@ -499,7 +513,7 @@ start_spring (PrielScrollView  *self,
   data[1] = GINT_TO_POINTER (a);
   target = adw_callback_animation_target_new (spring_value_cb, data, g_free);
   spring = ADW_SPRING_ANIMATION (adw_spring_animation_new (GTK_WIDGET (self), ax->disp, 0,
-                                                           adw_spring_params_new (1, 1, 1000), target));
+                                                           adw_spring_params_new (self->preset.edge_spring_ratio, 1, self->preset.edge_spring_stiffness), target));
   adw_spring_animation_set_clamp (spring, !bounce);
   adw_spring_animation_set_epsilon (spring, bounce ? 0.0001 : 0.001);
   adw_spring_animation_set_initial_velocity (spring, velocity);
@@ -870,7 +884,7 @@ drag_begin_cb (GtkGestureDrag  *gesture,
     drop_caught (self, a);
     ax->held = 0;
 
-    if (catching && ax->flinging) {
+    if (catching && ax->flinging && self->preset.fling_accumulates) {
       ax->caught = TRUE;
       ax->caught_fling = ax->fling;
       ax->caught_elapsed = ax->elapsed;
@@ -960,7 +974,8 @@ release_drag (PrielScrollView *self,
       continue;
 
     v = CLAMP (v, -self->preset.fling_max_velocity, self->preset.fling_max_velocity);
-    v = ebb_fling_accumulate (v, last, self->preset.fling_max_velocity);
+    if (self->preset.fling_accumulates)
+      v = ebb_fling_accumulate (v, last, self->preset.fling_max_velocity);
     if (fabs (v) > fabs (handed))
       handed = v;
     start_fling (self, a, v);
@@ -1242,6 +1257,11 @@ priel_scroll_view_init (PrielScrollView *self)
 {
   priel_adwaita_scroll_preset (&self->preset);
   priel_adwaita_preset (TRUE, &self->band);
+  instances = g_list_prepend (instances, self);
+  if (!default_accumulates)
+    self->preset.fling_accumulates = FALSE;
+  if (default_soft)
+    priel_adwaita_scroll_soft_edges (&self->preset);
   g_weak_ref_init (&self->press_widget, NULL);
 
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
@@ -1294,6 +1314,7 @@ dispose (GObject *object)
 {
   PrielScrollView *self = PRIEL_SCROLL_VIEW (object);
 
+  instances = g_list_remove (instances, self);
   g_clear_handle_id (&self->flywheel_id, g_source_remove);
   g_clear_handle_id (&self->press_delay_id, g_source_remove);
   g_clear_handle_id (&self->press_flash_id, g_source_remove);
@@ -1898,6 +1919,40 @@ priel_scroll_view_start_fling (PrielScrollView *self,
 {
   if (axis_may_scroll (self, orientation))
     start_fling (self, orientation, velocity);
+}
+
+void
+priel_scroll_view_set_fling_accumulates (PrielScrollView *self,
+                                         gboolean         accumulates)
+{
+  self->preset.fling_accumulates = accumulates;
+}
+
+void
+priel_scroll_view_set_soft_edges (PrielScrollView *self,
+                                  gboolean         soft)
+{
+  EbbScrollPreset base;
+
+  priel_adwaita_scroll_preset (&base);
+  if (soft)
+    priel_adwaita_scroll_soft_edges (&base);
+  self->preset.edge_curve = base.edge_curve;
+  self->preset.edge_spring_ratio = base.edge_spring_ratio;
+  self->preset.edge_spring_stiffness = base.edge_spring_stiffness;
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+void
+priel_scroll_view_set_feel_defaults (gboolean accumulates,
+                                     gboolean soft)
+{
+  default_accumulates = accumulates;
+  default_soft = soft;
+  for (GList *l = instances; l; l = l->next) {
+    priel_scroll_view_set_fling_accumulates (l->data, accumulates);
+    priel_scroll_view_set_soft_edges (l->data, soft);
+  }
 }
 
 double
