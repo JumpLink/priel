@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* Priel's additions to Adwaita's look vocabulary, and the only place one may be defined.
+ *
+ * Each is a --priel-* variable with one sentence why above it, a row under "Additions" in
+ * docs/design/adwaita-vocabulary.md and a V row in werkstatt's upstream-candidates log. Only
+ * motion and feedback values belong here: no palette colour, no font, no new radius family.
+ * Motion values for C code are preset fields in priel-adwaita-preset.c, not variables here. */
+
+:root {
+}

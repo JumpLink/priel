@@ -56,6 +56,9 @@ priel_stylesheet_add (GdkDisplay *display,
   }
   if (g_hash_table_contains (sheets, name))
     return;
+  /* Every sheet may read the named additions to Adwaita's vocabulary. */
+  if (!g_str_equal (name, "tokens"))
+    priel_stylesheet_add (display, "tokens");
 
   path = g_strdup_printf ("/eu/jumplink/priel/stylesheet/%s.css", name);
   bytes = g_resources_lookup_data (path, G_RESOURCE_LOOKUP_FLAGS_NONE, &error);
