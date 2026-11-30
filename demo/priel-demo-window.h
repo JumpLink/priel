@@ -24,6 +24,10 @@ typedef struct
    * SpongyScrollView, and without both it is the stock GtkScrolledWindow. */
   gboolean scroll_view;
   gboolean spongy;
+  /* Two experiments on the Priel engine's feel, stored negated so that zero is today's behaviour:
+   * a flick no longer adds to a running fling, and the list ends are libspongy's. */
+  gboolean no_flywheel;
+  gboolean soft_edges;
 } PrielDemoSwitches;
 
 typedef enum {

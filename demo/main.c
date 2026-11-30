@@ -10,6 +10,7 @@
 #include <adwaita.h>
 #include <glib/gi18n.h>
 #include <libintl.h>
+#include <math.h>
 #include <stdio.h>
 #include <priel.h>
 
@@ -36,9 +37,11 @@ typedef struct
   char    *engine;
   gboolean self_test;
   char    *app;
+  gboolean no_flywheel;
+  gboolean soft_edges;
 } Options;
 
-static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE, NULL };
+static Options options = { -1, NULL, NULL, NULL, NULL, 0, 1.0, FALSE, FALSE, FALSE, NULL, FALSE, NULL, FALSE, FALSE };
 
 static const GOptionEntry entries[] = {
   { "scene", 0, 0, G_OPTION_ARG_INT, &options.scene, N_ ("Start with catalogue preset <n> (0 to 6) instead of the home page"), "n" },
@@ -51,6 +54,8 @@ static const GOptionEntry entries[] = {
   { "scroll-view", 0, 0, G_OPTION_ARG_NONE, &options.scroll_view, N_ ("Same as --engine=priel"), NULL },
   { "engine", 0, 0, G_OPTION_ARG_STRING, &options.engine, N_ ("Scroll the list with <name>: priel, spongy or gtk, whatever the preset"), "name" },
   { "self-test", 0, 0, G_OPTION_ARG_NONE, &options.self_test, N_ ("Check the engine, a touch scroll and the switch between engines, then quit"), NULL },
+  { "no-flywheel", 0, 0, G_OPTION_ARG_NONE, &options.no_flywheel, N_ ("A flick does not add to a running fling (Priel engine)"), NULL },
+  { "soft-edges", 0, 0, G_OPTION_ARG_NONE, &options.soft_edges, N_ ("End lists with libspongy's resistance and spring (Priel engine)"), NULL },
   { "size", 0, 0, G_OPTION_ARG_STRING, &options.size, N_ ("Default window size <w>x<h>"), "w>x<h" },
   { "probe", 0, 0, G_OPTION_ARG_FILENAME, &options.probe, N_ ("Record per-frame measurements to <file>"), "file" },
   { "replay", 0, 0, G_OPTION_ARG_FILENAME, &options.replay, N_ ("Replay touch <trace>, then quit"), "trace" },
@@ -825,6 +830,86 @@ run_messages_cases (PrielDemoWindow *window,
   pop_home (page);
 }
 
+/* The two experiments on the Priel engine's feel (P77). spongy and gtk ignore the switches, so
+ * only the Priel engine is asked. */
+static double
+flick_release_velocity (GtkWidget *scroller)
+{
+  GString *trace = trace_new ();
+  double  *stolen;
+  double   v = 0;
+
+  trace_line (trace, 180, 600, 180, 400, 120, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  stolen = g_object_steal_data (G_OBJECT (scroller), "priel-release-velocity");
+  if (stolen)
+    v = fabs (*stolen);
+  g_free (stolen);
+
+  return v;
+}
+
+static void
+run_feel_cases (PrielDemoWindow *window,
+                const char      *name)
+{
+  PrielDemoSwitches sw;
+  GtkAdjustment    *adjustment = priel_demo_window_get_vadjustment (window);
+  GtkWidget        *scroller = priel_demo_window_get_scroller (window);
+  double            alone = 0, v_on = 0, v_off = 0, rest[2], pulled[2], mid[2][2];
+
+  priel_demo_window_get_switches (window, &sw);
+
+  /* A flick alone, then a flick on a fling that is running (seeded through the test seam, so that
+   * the replay's latency cannot let it die first). On, the flick adds to the fling; off, it stands
+   * alone and equals the one measured at rest. */
+  sw.no_flywheel = FALSE;
+  priel_demo_window_set_switches (window, &sw);
+  gtk_adjustment_set_value (adjustment, 0);
+  spin (2500);
+  alone = flick_release_velocity (scroller);
+  for (int off = 0; off < 2; off++) {
+    sw.no_flywheel = off;
+    priel_demo_window_set_switches (window, &sw);
+    gtk_adjustment_set_value (adjustment, 0);
+    spin (2500);
+    priel_scroll_view_start_fling (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL, -4000);
+    spin (30);
+    if (off)
+      v_off = flick_release_velocity (scroller);
+    else
+      v_on = flick_release_velocity (scroller);
+  }
+  check (alone > 0 && v_on > 1.3 * alone, "flywheel on: a flick on a running fling adds to it", name);
+  check (alone > 0 && v_off < 1.3 * alone && v_off > 0.7 * alone, "flywheel off: a flick on a running fling is its own velocity", name);
+  sw.no_flywheel = FALSE;
+  priel_demo_window_set_switches (window, &sw);
+
+  /* Soft edges: an over-pull returns to 0, along another curve. */
+  for (int soft = 0; soft < 2; soft++) {
+    sw.soft_edges = soft;
+    priel_demo_window_set_switches (window, &sw);
+    gtk_adjustment_set_value (adjustment, 0);
+    spin (2500);
+    priel_scroll_view_hold_overdrag (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL, -120);
+    pulled[soft] = priel_scroll_view_get_displacement (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL);
+    priel_scroll_view_release_overdrag (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL, 0);
+    for (int k = 0; k < 2; k++) {
+      spin (60);
+      mid[soft][k] = priel_scroll_view_get_displacement (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL);
+    }
+    spin (2500);
+    rest[soft] = priel_scroll_view_get_displacement (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL);
+  }
+  check (pulled[0] != 0 && pulled[1] != 0, "soft edges: an over-pull moves the content", name);
+  check (rest[0] == 0 && rest[1] == 0, "soft edges: the over-pull returns to 0", name);
+  check (fabs (pulled[0] - pulled[1]) > 0.5 || fabs (mid[0][0] - mid[1][0]) > 0.5 || fabs (mid[0][1] - mid[1][1]) > 0.5,
+         "soft edges: the displacement curve differs from the default", name);
+  sw.soft_edges = FALSE;
+  priel_demo_window_set_switches (window, &sw);
+}
+
 /* Every engine builds, holds the list and scrolls it under an injected finger. The engine the
  * options asked for goes first, then the others by the switch the preferences use. */
 static void
@@ -877,6 +962,8 @@ run_self_test (PrielDemoWindow *window)
     check (done, "the injected finger finished", name);
     check (gtk_adjustment_get_value (adjustment) > 100, "a finger drag scrolled the list", name);
 
+    if (engine == PRIEL_DEMO_ENGINE_PRIEL)
+      run_feel_cases (window, name);
     run_contacts_cases (window, engine, name);
     run_shell_cases (window, name);
     run_clock_cases (window, name);
@@ -933,6 +1020,14 @@ activate_cb (GApplication *app)
       priel_demo_engine_from_name (options.engine, &engine);
     priel_demo_window_get_switches (PRIEL_DEMO_WINDOW (window), &sw);
     priel_demo_switches_set_engine (&sw, engine);
+    priel_demo_window_set_switches (PRIEL_DEMO_WINDOW (window), &sw);
+  }
+  if (options.no_flywheel || options.soft_edges) {
+    PrielDemoSwitches sw;
+
+    priel_demo_window_get_switches (PRIEL_DEMO_WINDOW (window), &sw);
+    sw.no_flywheel = options.no_flywheel;
+    sw.soft_edges = options.soft_edges;
     priel_demo_window_set_switches (PRIEL_DEMO_WINDOW (window), &sw);
   }
   if (options.size && sscanf (options.size, "%dx%d", &width, &height) == 2 && width > 0 && height > 0)

@@ -126,7 +126,7 @@ priel_demo_preset (int                n,
     return FALSE;
 
   *switches = (PrielDemoSwitches){ presets[n].swipe, presets[n].pull, presets[n].context,
-                                   presets[n].long_list, FALSE, presets[n].scroll, FALSE };
+                                   presets[n].long_list, FALSE, presets[n].scroll, FALSE, FALSE, FALSE };
 
   return TRUE;
 }
@@ -1040,6 +1040,7 @@ typedef struct
   PrielDemoWindow *window;
   AdwSwitchRow    *swipe, *pull, *context, *long_list, *mouse_drag, *catalogue;
   AdwComboRow     *engine;
+  AdwSwitchRow    *flywheel, *soft_edges;
   gboolean         loading;
 } Preferences;
 
@@ -1056,6 +1057,8 @@ preferences_changed_cb (GObject *row      G_GNUC_UNUSED,
   sw.pull = adw_switch_row_get_active (prefs->pull);
   sw.context = adw_switch_row_get_active (prefs->context);
   priel_demo_switches_set_engine (&sw, adw_combo_row_get_selected (prefs->engine));
+  sw.no_flywheel = !adw_switch_row_get_active (prefs->flywheel);
+  sw.soft_edges = adw_switch_row_get_active (prefs->soft_edges);
   sw.long_list = adw_switch_row_get_active (prefs->long_list);
   sw.mouse_drag = adw_switch_row_get_active (prefs->mouse_drag);
   priel_demo_window_set_switches (prefs->window, &sw);
@@ -1131,6 +1134,12 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
                                _ ("Priel"), _ ("Spongy (VibeOS)"), _ ("GTK"), NULL })));
   adw_combo_row_set_selected (prefs->engine, priel_demo_switches_get_engine (&self->switches));
   adw_preferences_group_add (priel, GTK_WIDGET (prefs->engine));
+  prefs->flywheel = add_switch (priel, _ ("Add flings together"),
+                                _ ("A flick on a list that is still coasting adds its speed to it (Priel engine)"),
+                                !self->switches.no_flywheel);
+  prefs->soft_edges = add_switch (priel, _ ("Softer list ends (libspongy)"),
+                                  _ ("The resistance and the spring back at the end of a list as libspongy has them (Priel engine)"),
+                                  self->switches.soft_edges);
   prefs->catalogue = add_switch (catalogue, _ ("Show the Block Catalogue"),
                                  _ ("The first demo: one list of messages with every block switchable"),
                                  self->catalogue);
@@ -1147,6 +1156,8 @@ priel_demo_window_show_preferences (PrielDemoWindow *self)
   g_signal_connect (prefs->pull, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->context, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->engine, "notify::selected", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->flywheel, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
+  g_signal_connect (prefs->soft_edges, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->long_list, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->mouse_drag, "notify::active", G_CALLBACK (preferences_changed_cb), prefs);
   g_signal_connect (prefs->catalogue, "notify::active", G_CALLBACK (catalogue_changed_cb), prefs);
@@ -1191,12 +1202,18 @@ void
 priel_demo_window_set_switches (PrielDemoWindow         *self,
                                 const PrielDemoSwitches *switches)
 {
-  gboolean reload = self->switches.long_list != switches->long_list;
+  gboolean          reload = self->switches.long_list != switches->long_list;
+  PrielDemoSwitches rest = self->switches;
 
   if (!memcmp (&self->switches, switches, sizeof *switches))
     return;
 
+  rest.no_flywheel = switches->no_flywheel;
+  rest.soft_edges = switches->soft_edges;
   self->switches = *switches;
+  priel_scroll_view_set_feel_defaults (!switches->no_flywheel, switches->soft_edges);
+  if (!memcmp (&rest, switches, sizeof *switches))
+    return;
 
   if (reload) {
     g_signal_handlers_disconnect_by_func (self->store, store_changed_cb, self);
@@ -1369,7 +1386,7 @@ priel_demo_window_init (PrielDemoWindow *self)
 
   gtk_widget_init_template (GTK_WIDGET (self));
 
-  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE };
+  self->switches = (PrielDemoSwitches){ TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE };
   self->apps = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, g_object_unref);
   self->deleted = g_array_new (FALSE, TRUE, sizeof (Deleted));
   g_array_set_clear_func (self->deleted, deleted_clear);

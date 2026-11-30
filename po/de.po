@@ -1493,3 +1493,27 @@ msgstr "Fotos nach Monat, ein Betrachter zum Wischen und Zoomen und ein Auswahlm
 
 #~ msgid "Start with preset <n> (0 to 6)"
 #~ msgstr "Mit Voreinstellung <n> starten (0 bis 6)"
+
+#: demo/main.c
+msgid "A flick does not add to a running fling (Priel engine)"
+msgstr "Ein Wisch addiert sich nicht zu einem laufenden Fling (Priel-Engine)"
+
+#: demo/main.c
+msgid "End lists with libspongy's resistance and spring (Priel engine)"
+msgstr "Listenenden mit dem Widerstand und der Feder von libspongy (Priel-Engine)"
+
+#: demo/priel-demo-window.c
+msgid "Add flings together"
+msgstr "Flings zusammenzählen"
+
+#: demo/priel-demo-window.c
+msgid "A flick on a list that is still coasting adds its speed to it (Priel engine)"
+msgstr "Ein Wisch auf eine noch auslaufende Liste addiert seine Geschwindigkeit dazu (Priel-Engine)"
+
+#: demo/priel-demo-window.c
+msgid "Softer list ends (libspongy)"
+msgstr "Weichere Listenenden (libspongy)"
+
+#: demo/priel-demo-window.c
+msgid "The resistance and the spring back at the end of a list as libspongy has them (Priel engine)"
+msgstr "Widerstand und Rückfederung am Listenende wie bei libspongy (Priel-Engine)"
