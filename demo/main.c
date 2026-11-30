@@ -56,6 +56,11 @@ static const GOptionEntry entries[] = {
 static gboolean
 quit_cb (gpointer data)
 {
+  GtkWindow *window;
+
+  /* Destroy the windows first: a running probe writes its file when its window goes. */
+  while ((window = gtk_application_get_active_window (GTK_APPLICATION (data))))
+    gtk_window_destroy (window);
   g_application_quit (G_APPLICATION (data));
 
   return G_SOURCE_REMOVE;
