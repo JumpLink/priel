@@ -41,9 +41,9 @@ ebb_haptics_new (const char        *app_id,
 }
 
 static void
-fired (GObject      *source,
-       GAsyncResult *result,
-       gpointer      user_data)
+fired (GObject           *source,
+       GAsyncResult      *result,
+       gpointer user_data G_GNUC_UNUSED)
 {
   GError   *error = NULL;
   GVariant *reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, &error);

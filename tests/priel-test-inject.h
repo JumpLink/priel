@@ -35,7 +35,7 @@ priel_test_inject_flag (GObject      *source,
 
 /* Replays the trace at PATH, lets the client drain for SETTLE_MS while the touchscreen still
  * exists, then releases the device and waits for the injector to exit. */
-static void
+static inline void
 priel_test_inject_trace (const char *path,
                          guint       settle_ms)
 {
