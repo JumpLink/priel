@@ -18,6 +18,7 @@ typedef enum {
   FLICK,
   PULL,
   LONG_PRESS,
+  DRAG,
 } Gesture;
 
 static void
@@ -42,6 +43,28 @@ find_type (GtkWidget *widget,
       return found;
   }
   return NULL;
+}
+
+static guint
+lit_rows (GtkWidget *widget)
+{
+  guint n = (gtk_widget_get_state_flags (widget) & (GTK_STATE_FLAG_PRELIGHT | GTK_STATE_FLAG_SELECTED)) != 0 &&
+            GTK_IS_LIST_VIEW (gtk_widget_get_parent (widget));
+
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    n += lit_rows (c);
+  return n;
+}
+
+static gboolean
+sample_lit (GtkWidget *widget G_GNUC_UNUSED, GdkFrameClock *clock G_GNUC_UNUSED, gpointer data)
+{
+  GtkWidget *list = find_type (GTK_WIDGET (data), GTK_TYPE_LIST_VIEW);
+  guint     *worst = g_object_get_data (G_OBJECT (data), "worst");
+
+  if (list)
+    *worst = MAX (*worst, lit_rows (list));
+  return G_SOURCE_CONTINUE;
 }
 
 static void
@@ -80,6 +103,7 @@ test_gesture (gconstpointer data)
   graphene_rect_t  bounds;
   GString         *trace = g_string_new ("# surface 360x740\n");
   double           x, y;
+  guint            worst = 0;
 
   gtk_window_fullscreen (GTK_WINDOW (window));
   gtk_window_present (GTK_WINDOW (window));
@@ -108,14 +132,29 @@ test_gesture (gconstpointer data)
     for (int i = 0; i <= 40; i++)
       g_string_append_printf (trace, "%d %d %d\n", i * 16, (int) x, (int) (y + i * 5));
     break;
+  case DRAG:
+    for (int i = 0; i <= 40; i++)
+      g_string_append_printf (trace, "%d %d %d\n", i * 8, (int) x, (int) (y + 300 - i * 8));
+    break;
   case LONG_PRESS:
     for (int i = 0; i <= 20; i++)
       g_string_append_printf (trace, "%d %d %d\n", i * 50, (int) x, (int) y);
     break;
   }
+  if (gesture == DRAG) {
+    g_object_set_data (G_OBJECT (window), "worst", &worst);
+    gtk_widget_add_tick_callback (GTK_WIDGET (window), sample_lit, window, NULL);
+  }
   inject_trace (trace->str);
   g_string_free (trace, TRUE);
 
+  if (gesture == DRAG) {
+    GtkWidget *list = find_type (GTK_WIDGET (window), GTK_TYPE_LIST_VIEW);
+
+    /* A scrolling touch leaves no row hovered or selected, however the list takes the pointer GDK emulates. */
+    g_assert_nonnull (list);
+    g_assert_cmpuint (MAX (worst, lit_rows (list)), ==, 0);
+  }
   if (gesture == TAP)
     g_assert_true (adw_navigation_view_get_visible_page (ADW_NAVIGATION_VIEW (nav)) !=
                    adw_navigation_view_find_page (ADW_NAVIGATION_VIEW (nav), "root"));
@@ -136,6 +175,7 @@ main (int   argc,
   g_test_add_data_func ("/demo/touches/tap-pushes", GINT_TO_POINTER (TAP), test_gesture);
   g_test_add_data_func ("/demo/touches/flick-pushes-nothing", GINT_TO_POINTER (FLICK), test_gesture);
   g_test_add_data_func ("/demo/touches/pull-pushes-nothing", GINT_TO_POINTER (PULL), test_gesture);
+  g_test_add_data_func ("/demo/touches/drag-lights-no-row", GINT_TO_POINTER (DRAG), test_gesture);
   g_test_add_data_func ("/demo/touches/long-press-pushes-nothing", GINT_TO_POINTER (LONG_PRESS), test_gesture);
   return g_test_run ();
 }

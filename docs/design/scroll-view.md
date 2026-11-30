@@ -198,6 +198,7 @@ finger. Android waits `TAP_TIMEOUT` = 100 ms before it shows a press inside a sc
 | The view denies | Sets the flag again at once and forgets the widget | The view is out, the rest is stock |
 | Another gesture claims | Forgets the widget, flags stay removed | The touch is no longer a tap |
 | Release before the 100 ms | Sets the flag, removes it 64 ms later | A quick tap still shows. `PRESSED_STATE_DURATION`, `ViewConfiguration.java:72` |
+| A touchscreen sequence begins or ends | Removes `GTK_STATE_FLAG_PRELIGHT` from the whole content | GDK emulates a pointer for the first touch: an enter before the touch, no leave after. GTK would keep the row hovered through the scroll. A mouse keeps its hover |
 | Touch-down that catches a moving list | Removes the flag and never sets it | The catch is not a tap |
 
 The flags are changed with the public `gtk_widget_set_state_flags` and
