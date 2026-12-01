@@ -266,6 +266,23 @@ there without a sign. Stock GTK shows its glow in that case. The view cannot dra
 and a new cue would be a new look. The band under the finger stays, so an end reached by dragging
 is still felt. Under reduced motion the bounce stays and the end is shown.
 
+## Resize
+
+A window that gets shorter and taller again is what the on-screen keyboard does in a shell that
+fits the window above it (VibeOS `X-Vibeos-Keyboard=fit`, Phosh for every window). The view's
+page size changes, nothing else does. Both rules run in the allocation that changes it, after the
+child has laid itself out for the new size, and write the value once more in that frame; there is
+no animation, the window has moved already.
+
+| Rule | Value | Reason |
+|---|---|---|
+| End stays end | A view at its end before the allocation (value ≥ upper − page − `child_quantise_px`, and scrollable) is at its end after it | The latest message of a chat stays in sight when the keyboard opens. The tolerance is what a child rounds away, a `GtkListView` lands a pixel off the end it was sent to. A view that was not at its end, or whose content fitted, is not moved |
+| Focus stays visible | After a shrink, a focused widget inside the content that was in the viewport before and is not fully in it now is scrolled in by the least scroll, no margin; taller than the viewport, its top edge wins | `GtkViewport` does it on a focus change and never on a size change (`gtkviewport.c`, `focus_change_handler` → `gtk_viewport_scroll_to`, which runs `gtk_scroll_info_compute_for_orientation` with the default scroll info: zero margin). A `GtkListView` child does not do it either. A `GtkText` stands for its entry, as there. The focused child itself, or a widget the user had scrolled away from, is not chased |
+| Not while moving | Nothing is written while a drag, a fling or an edge spring runs | They own the position |
+| Order | End first, focus second | A field the user is typing in is the thing that may not be covered |
+
+The tests are `scroll view resize` (display suite).
+
 ## Motion
 
 The animated values are the adjustment value (M1, M3) and the displacement in pixels (M2, M4, M5),
