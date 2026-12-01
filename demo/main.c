@@ -780,6 +780,38 @@ run_messages_cases (PrielDemoWindow *window)
     check (g_list_model_get_n_items (chat.model) == m + 1 && gtk_adjustment_get_value (adj) + gtk_adjustment_get_page_size (adj) >= gtk_adjustment_get_upper (adj) - 4,
            "messages send: the bubble appears and the list scrolls to it");
 
+    /* The keyboard opens in a `fit` shell: the window is 40 % shorter, and the newest bubble and
+     * the entry are still in sight. Then it closes, and the view is where it was (P80). */
+    {
+      int             width = gtk_widget_get_width (GTK_WIDGET (window));
+      int             height = gtk_widget_get_height (GTK_WIDGET (window));
+      double          page = gtk_adjustment_get_page_size (adj);
+      graphene_rect_t entry_bounds;
+      gboolean        entry_in;
+
+      gboolean was_maximized = gtk_window_is_maximized (GTK_WINDOW (window));
+
+      /* Unmaximized first: a compositor that maximizes every window of a phone-sized monitor ignores
+       * a smaller size. */
+      gtk_window_unmaximize (GTK_WINDOW (window));
+      spin (500);
+      gtk_window_set_default_size (GTK_WINDOW (window), width, height * 6 / 10);
+      spin (800);
+      entry_in = gtk_widget_compute_bounds (chat.entry, GTK_WIDGET (window), &entry_bounds) &&
+                 entry_bounds.origin.y >= 0 &&
+                 entry_bounds.origin.y + entry_bounds.size.height <= gtk_widget_get_height (GTK_WIDGET (window));
+      check (gtk_adjustment_get_page_size (adj) < page * 0.8, "messages keyboard: the chat is shorter with the window");
+      check (gtk_adjustment_get_value (adj) + gtk_adjustment_get_page_size (adj) >= gtk_adjustment_get_upper (adj) - 4,
+             "messages keyboard: the newest bubble stays in sight");
+      check (entry_in, "messages keyboard: the entry stays in sight");
+      gtk_window_set_default_size (GTK_WINDOW (window), width, height);
+      if (was_maximized)
+        gtk_window_maximize (GTK_WINDOW (window));
+      spin (800);
+      check (gtk_adjustment_get_value (adj) + gtk_adjustment_get_page_size (adj) >= gtk_adjustment_get_upper (adj) - 4,
+             "messages keyboard: closing it leaves the chat at the newest");
+    }
+
     /* Older messages load when the top is reached. */
     m = g_list_model_get_n_items (chat.model);
     gtk_adjustment_set_value (adj, 0);

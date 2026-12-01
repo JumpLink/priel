@@ -8,3 +8,7 @@ Type=Application
 Categories=GTK;Development;
 Keywords=Priel;Adwaita;gesture;swipe;touch;
 StartupNotify=true
+# The VibeOS shell shrinks this window to end above the on-screen keyboard and grows it back (the
+# default would slide the window up under the shell and push the header bar off the top). A chat
+# needs its header and its message bar in sight, as Android's adjustResize and Phosh give it.
+X-Vibeos-Keyboard=fit
