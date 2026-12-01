@@ -85,6 +85,11 @@ struct _PrielViewPager
   GtkGesture         *probe_drag;
   GtkEventController *probe_scroll;
 
+  /* The input watch on the root, and when it last saw a pointer or touch event (monotonic µs; 0
+   * when the last input was a key or there was none). */
+  GtkEventController *input_watch;
+  gint64              pointer_at;
+
   PrielViewPhase phase;
   SettleKind     kind;
   gboolean       claimed;
@@ -788,11 +793,89 @@ items_changed_cb (GListModel *model G_GNUC_UNUSED,
   pages_changed (self);
 }
 
+/* Touch and pointer input never opens the on-screen keyboard by itself (Android, iOS): the stack
+ * hands the focus to the new page with a Tab-forward move, which lands on a text input and raises
+ * the keyboard nobody asked for. Clearing the focus rather than picking a widget: the first
+ * non-text widget of the page is arbitrary, and a focus ring shown there would be new. A keyboard
+ * user keeps GTK's behaviour: this runs only if the last input was not a key. */
+static gboolean
+input_event_cb (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
+                GdkEvent                            *event,
+                PrielViewPager                      *self)
+{
+  GdkDevice *device = gdk_event_get_device (event);
+
+  switch (gdk_event_get_event_type (event)) {
+  case GDK_KEY_PRESS:
+  case GDK_KEY_RELEASE:
+    self->pointer_at = 0;
+    break;
+  case GDK_BUTTON_PRESS:
+  case GDK_BUTTON_RELEASE:
+  case GDK_TOUCH_BEGIN:
+  case GDK_TOUCH_END:
+    /* The device source decides: a key event from a keyboard source is keyboard input. */
+    self->pointer_at = (device && gdk_device_get_source (device) == GDK_SOURCE_KEYBOARD) ? 0 : g_get_monotonic_time ();
+    break;
+  default:
+    break;
+  }
+  return GDK_EVENT_PROPAGATE;
+}
+
+static gboolean
+pointer_driven (PrielViewPager *self)
+{
+  if (self->landing)
+    return TRUE;
+  return self->pointer_at != 0 &&
+         g_get_monotonic_time () - self->pointer_at < (gint64) (self->preset.pointer_focus_window_ms * 1000);
+}
+
+static void
+drop_text_focus (PrielViewPager *self)
+{
+  GtkWidget *child = adw_view_stack_get_visible_child (self->stack);
+  GtkRoot   *root = gtk_widget_get_root (GTK_WIDGET (self));
+  GtkWidget *focus = root ? gtk_root_get_focus (root) : NULL;
+
+  if (child && focus && (GTK_IS_EDITABLE (focus) || GTK_IS_TEXT_VIEW (focus)) &&
+      gtk_widget_is_ancestor (focus, child))
+    gtk_root_set_focus (root, NULL);
+}
+
+static void
+root (GtkWidget *widget)
+{
+  PrielViewPager *self = PRIEL_VIEW_PAGER (widget);
+
+  GTK_WIDGET_CLASS (priel_view_pager_parent_class)->root (widget);
+  self->input_watch = gtk_event_controller_legacy_new ();
+  gtk_event_controller_set_propagation_phase (self->input_watch, GTK_PHASE_CAPTURE);
+  g_signal_connect (self->input_watch, "event", G_CALLBACK (input_event_cb), self);
+  gtk_widget_add_controller (GTK_WIDGET (gtk_widget_get_root (widget)), self->input_watch);
+}
+
+static void
+unroot (GtkWidget *widget)
+{
+  PrielViewPager *self = PRIEL_VIEW_PAGER (widget);
+
+  if (self->input_watch) {
+    gtk_widget_remove_controller (GTK_WIDGET (gtk_widget_get_root (widget)), self->input_watch);
+    self->input_watch = NULL;
+  }
+  self->pointer_at = 0;
+  GTK_WIDGET_CLASS (priel_view_pager_parent_class)->unroot (widget);
+}
+
 static void
 visible_child_cb (AdwViewStack *stack G_GNUC_UNUSED,
                   GParamSpec *pspec   G_GNUC_UNUSED,
                   PrielViewPager     *self)
 {
+  if (pointer_driven (self))
+    drop_text_focus (self);
   /* M12: anyone but the pager turned the stack. */
   if (!self->landing && self->phase != PRIEL_VIEW_PHASE_REST &&
       adw_view_stack_get_visible_child (self->stack) != self->start)
@@ -1047,6 +1130,8 @@ priel_view_pager_class_init (PrielViewPagerClass *klass)
   widget_class->map = map;
   widget_class->unmap = unmap;
   widget_class->direction_changed = direction_changed;
+  widget_class->root = root;
+  widget_class->unroot = unroot;
 
   /**
    * PrielViewPager:stack:

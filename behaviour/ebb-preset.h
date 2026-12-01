@@ -57,6 +57,10 @@ typedef struct
 
   /* A scroll run with no end event is over after this much quiet, ms (EbbOverscroll). */
   double scroll_pause_ms;
+
+  /* A change of page this soon after a pointer or touch event counts as that event's doing, ms
+   * (PrielViewPager: the focus it moves on its own then never lands on a text input). */
+  double pointer_focus_window_ms;
 } EbbPreset;
 
 /* The thresholds of a scroll view: a fling, the velocity estimate, the spring at the end of a list
