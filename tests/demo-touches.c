@@ -10,6 +10,8 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "apps/demo-clock.h"
+#include "apps/demo-messages.h"
 #include "priel-demo-window.h"
 #include "priel-test-log.h"
 
@@ -164,6 +166,139 @@ test_gesture (gconstpointer data)
   gtk_window_destroy (GTK_WINDOW (window));
 }
 
+/* ---- the keyboard stays shut unless a text field is tapped (P81) ---- */
+
+static gboolean
+find_icon_button (GtkWidget  *widget,
+                  const char *icon,
+                  GtkWidget **found)
+{
+  if (GTK_IS_BUTTON (widget) && g_strcmp0 (gtk_button_get_icon_name (GTK_BUTTON (widget)), icon) == 0) {
+    *found = widget;
+    return TRUE;
+  }
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    if (find_icon_button (c, icon, found))
+      return TRUE;
+  return FALSE;
+}
+
+static gboolean
+text_focused (PrielDemoWindow *window)
+{
+  GtkWidget *focus = gtk_window_get_focus (GTK_WINDOW (window));
+
+  return focus && (GTK_IS_EDITABLE (focus) || GTK_IS_TEXT_VIEW (focus));
+}
+
+static PrielDemoWindow *
+open_app (const char *id,
+          const char *state)
+{
+  PrielDemoWindow *window = priel_demo_window_new_app (NULL, id, state);
+
+  gtk_window_fullscreen (GTK_WINDOW (window));
+  gtk_window_present (GTK_WINDOW (window));
+  spin (1500);
+  return window;
+}
+
+static void
+tap_widget (GtkWidget *window,
+            GtkWidget *widget,
+            double     fx)
+{
+  graphene_rect_t bounds;
+  GString        *trace = g_string_new ("# surface 360x740\n");
+  int             x, y;
+
+  g_assert_true (gtk_widget_compute_bounds (widget, window, &bounds));
+  x = (int) (bounds.origin.x + bounds.size.width * fx);
+  y = (int) (bounds.origin.y + bounds.size.height / 2);
+  g_string_append_printf (trace, "0 %d %d\n50 %d %d\n", x, y, x, y);
+  inject_trace (trace->str);
+  g_string_free (trace, TRUE);
+}
+
+/* Clock opens on the Alarms page; the Timer page's first widget is a spin button. */
+static void
+test_clock_timer_by_tab (void)
+{
+  PrielDemoWindow *window = open_app ("clock", NULL);
+  GtkWidget       *bar = find_type (GTK_WIDGET (window), ADW_TYPE_VIEW_SWITCHER_BAR);
+  GtkWidget       *clock = priel_demo_window_get_app (window, "clock");
+  DemoClockParts   parts;
+
+  g_assert_nonnull (bar);
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  /* Four tabs: the third. */
+  tap_widget (GTK_WIDGET (window), bar, 0.625);
+  g_assert_cmpstr (adw_view_stack_get_visible_child_name (parts.stack), ==, "timer");
+  g_assert_false (text_focused (window));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+test_clock_timer_by_swipe (void)
+{
+  PrielDemoWindow *window = open_app ("clock", NULL);
+  GtkWidget       *clock = priel_demo_window_get_app (window, "clock");
+  GString         *trace = g_string_new ("# surface 360x740\n");
+  DemoClockParts   parts;
+
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  for (int i = 0; i <= 14; i++)
+    g_string_append_printf (trace, "%d %d %d 0\n", i * 8, 300 - i * 14, 400);
+  for (int i = 0; i <= 14; i++)
+    g_string_append_printf (trace, "%d %d %d 1\n", 1000 + i * 8, 300 - i * 14, 400);
+  inject_trace (trace->str);
+  g_string_free (trace, TRUE);
+  g_assert_cmpstr (adw_view_stack_get_visible_child_name (parts.stack), ==, "timer");
+  g_assert_false (text_focused (window));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+test_clock_sheet_by_tap (void)
+{
+  PrielDemoWindow *window = open_app ("clock", NULL);
+  GtkWidget       *clock = priel_demo_window_get_app (window, "clock");
+  GtkWidget       *add = NULL;
+  DemoClockParts   parts;
+
+  demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
+  g_assert_true (find_icon_button (GTK_WIDGET (window), "list-add-symbolic", &add));
+  tap_widget (GTK_WIDGET (window), add, 0.5);
+  spin (1000);
+  g_assert_true (adw_bottom_sheet_get_open (parts.sheet));
+  g_assert_false (text_focused (window));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
+static void
+test_messages_send_keeps_focus (void)
+{
+  PrielDemoWindow *window = open_app ("messages", "chat");
+  GtkWidget       *messages = priel_demo_window_get_app (window, "messages");
+  GtkWidget       *send = NULL;
+  DemoMessagesChat chat;
+  guint            before;
+
+  g_assert_true (demo_messages_get_chat (DEMO_MESSAGES (messages), &chat));
+  g_assert_false (text_focused (window));
+  before = g_list_model_get_n_items (chat.model);
+  gtk_widget_grab_focus (chat.entry);
+  gtk_editable_set_text (GTK_EDITABLE (chat.entry), "On my way");
+  g_assert_true (find_icon_button (GTK_WIDGET (window), "mail-send-symbolic", &send));
+  tap_widget (GTK_WIDGET (window), send, 0.5);
+  g_assert_cmpuint (g_list_model_get_n_items (chat.model), >, before);
+  g_assert_cmpstr (gtk_editable_get_text (GTK_EDITABLE (chat.entry)), ==, "");
+  g_assert_nonnull (gtk_window_get_focus (GTK_WINDOW (window)));
+  g_assert_true (gtk_window_get_focus (GTK_WINDOW (window)) == chat.entry ||
+                 gtk_widget_is_ancestor (gtk_window_get_focus (GTK_WINDOW (window)), chat.entry));
+  gtk_window_destroy (GTK_WINDOW (window));
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -177,5 +312,9 @@ main (int   argc,
   g_test_add_data_func ("/demo/touches/pull-pushes-nothing", GINT_TO_POINTER (PULL), test_gesture);
   g_test_add_data_func ("/demo/touches/drag-lights-no-row", GINT_TO_POINTER (DRAG), test_gesture);
   g_test_add_data_func ("/demo/touches/long-press-pushes-nothing", GINT_TO_POINTER (LONG_PRESS), test_gesture);
+  g_test_add_func ("/demo/touches/clock-timer-by-tab-opens-no-keyboard", test_clock_timer_by_tab);
+  g_test_add_func ("/demo/touches/clock-timer-by-swipe-opens-no-keyboard", test_clock_timer_by_swipe);
+  g_test_add_func ("/demo/touches/clock-sheet-by-tap-opens-no-keyboard", test_clock_sheet_by_tap);
+  g_test_add_func ("/demo/touches/messages-send-keeps-the-keyboard", test_messages_send_keeps_focus);
   return g_test_run ();
 }

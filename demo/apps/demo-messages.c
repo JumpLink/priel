@@ -630,6 +630,9 @@ chat_page_new (DemoMessages *self,
   gtk_widget_add_css_class (send, "circular");
   gtk_widget_set_tooltip_text (send, _ ("Send"));
   gtk_widget_set_sensitive (send, FALSE);
+  /* Android and iOS keep the keyboard up after Send so the user can go on typing: a tap on the
+   * button must not take the focus, or the keyboard closes with the entry. */
+  gtk_widget_set_focus_on_click (send, FALSE);
   g_signal_connect (entry, "changed", G_CALLBACK (entry_changed_cb), send);
   g_signal_connect_swapped (entry, "activate", G_CALLBACK (send_cb), list);
   g_signal_connect_swapped (send, "clicked", G_CALLBACK (send_cb), list);
