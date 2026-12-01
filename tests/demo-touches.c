@@ -183,6 +183,22 @@ find_icon_button (GtkWidget  *widget,
   return FALSE;
 }
 
+/* The N-th tab of a view switcher bar, in order. */
+static GtkWidget *
+find_tab (GtkWidget *widget,
+          guint     *n)
+{
+  if (g_str_equal (G_OBJECT_TYPE_NAME (widget), "AdwViewSwitcherButton") && (*n)-- == 0)
+    return widget;
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c)) {
+    GtkWidget *found = find_tab (c, n);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
 static gboolean
 text_focused (PrielDemoWindow *window)
 {
@@ -231,8 +247,13 @@ test_clock_timer_by_tab (void)
 
   g_assert_nonnull (bar);
   demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
-  /* Four tabs: the third. */
-  tap_widget (GTK_WIDGET (window), bar, 0.625);
+  {
+    guint      n = 2;
+    GtkWidget *tab = find_tab (bar, &n);
+
+    g_assert_nonnull (tab);
+    tap_widget (GTK_WIDGET (window), tab, 0.5);
+  }
   g_assert_cmpstr (adw_view_stack_get_visible_child_name (parts.stack), ==, "timer");
   g_assert_false (text_focused (window));
   gtk_window_destroy (GTK_WINDOW (window));
@@ -245,12 +266,18 @@ test_clock_timer_by_swipe (void)
   GtkWidget       *clock = priel_demo_window_get_app (window, "clock");
   GString         *trace = g_string_new ("# surface 360x740\n");
   DemoClockParts   parts;
+  graphene_rect_t  bounds;
+  double           x0, step;
+  int              y;
 
   demo_clock_get_parts (DEMO_CLOCK (clock), &parts);
-  for (int i = 0; i <= 14; i++)
-    g_string_append_printf (trace, "%d %d %d 0\n", i * 8, 300 - i * 14, 400);
-  for (int i = 0; i <= 14; i++)
-    g_string_append_printf (trace, "%d %d %d 1\n", 1000 + i * 8, 300 - i * 14, 400);
+  g_assert_true (gtk_widget_compute_bounds (parts.pager, GTK_WIDGET (window), &bounds));
+  x0 = bounds.origin.x + bounds.size.width * 0.9;
+  step = bounds.size.width * 0.7 / 14;
+  y = (int) (bounds.origin.y + bounds.size.height * 0.5);
+  for (int k = 0; k < 2; k++)
+    for (int i = 0; i <= 14; i++)
+      g_string_append_printf (trace, "%d %d %d %d\n", k * 1000 + i * 8, (int) (x0 - i * step), y, k);
   inject_trace (trace->str);
   g_string_free (trace, TRUE);
   g_assert_cmpstr (adw_view_stack_get_visible_child_name (parts.stack), ==, "timer");
