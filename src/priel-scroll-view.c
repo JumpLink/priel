@@ -1101,6 +1101,118 @@ place_window (PrielScrollView *self,
   gtk_widget_allocate (self->window, width, height, baseline, transform);
 }
 
+/* Where the focused widget sits on the content's own axis, for a widget inside the child. */
+static gboolean
+focus_span (PrielScrollView *self,
+            double          *top,
+            double          *bottom)
+{
+  GtkRoot        *root = gtk_widget_get_root (GTK_WIDGET (self));
+  GtkWidget      *focus = root ? gtk_root_get_focus (root) : NULL;
+  GtkWidget      *frame;
+  graphene_rect_t bounds;
+
+  if (focus == NULL || self->child == NULL)
+    return FALSE;
+  /* As the viewport does (gtkviewport.c, focus_change_handler): a GtkText stands for its entry. */
+  if (GTK_IS_TEXT (focus))
+    focus = gtk_widget_get_parent (focus);
+  /* The child itself being focused says nothing about where in it the user is. */
+  if (focus == NULL || !gtk_widget_is_ancestor (focus, self->child))
+    return FALSE;
+
+  /* The frame the child's content moves in: the viewport the scrolled window wraps a child that is
+   * not scrollable in, else the scrollable child itself. */
+  frame = gtk_widget_get_parent (self->child);
+  if (frame == NULL || !GTK_IS_VIEWPORT (frame))
+    frame = self->child;
+  if (!gtk_widget_compute_bounds (focus, frame, &bounds))
+    return FALSE;
+
+  *top = bounds.origin.y + gtk_adjustment_get_value (self->axes[V].adj);
+  *bottom = *top + bounds.size.height;
+  return TRUE;
+}
+
+/* What a window of a new height does to the position, once the child has laid itself out for it
+ * (docs/design/scroll-view.md, "Resize"). The window gets shorter and taller again for the
+ * on-screen keyboard (a `fit` shell): a view that was at its end stays at its end, and a shrink never leaves
+ * the focused widget outside the viewport.
+ *
+ * "At the end" tolerates what the child rounds away (child_quantise_px): a GtkListView lands a
+ * pixel off the end it was sent to. Nothing is done while a drag, a fling or an edge spring owns
+ * the position. No animation: the keyboard has moved the window already, and the position follows
+ * the same frame. */
+typedef struct
+{
+  gboolean at_end;
+  gboolean focus_seen;
+  double   page;
+} ResizeBefore;
+
+static void
+resize_before (PrielScrollView *self,
+               ResizeBefore    *before)
+{
+  GtkAdjustment *adj = self->axes[V].adj;
+  double         page = gtk_adjustment_get_page_size (adj);
+  double         upper = gtk_adjustment_get_upper (adj);
+  double         top, bottom;
+
+  before->page = page;
+  before->at_end = self->child != NULL && page > 0 && upper > page &&
+                   motion_of (self, V) == PRIEL_SCROLL_MOTION_NONE &&
+                   gtk_adjustment_get_value (adj) >= upper - page - self->preset.child_quantise_px;
+
+  /* Only a focused widget the user could see is kept in sight: a view scrolled away from the
+   * focus, a list whose first row holds it, is not pulled back to it. */
+  before->focus_seen = FALSE;
+  if (page > 0 && focus_span (self, &top, &bottom)) {
+    double value = gtk_adjustment_get_value (adj);
+
+    before->focus_seen = bottom > value && top < value + page;
+  }
+}
+
+/* Returns whether the value moved. */
+static gboolean
+resize_keep (PrielScrollView    *self,
+             const ResizeBefore *before)
+{
+  Axis  *ax = &self->axes[V];
+  double page = gtk_adjustment_get_page_size (ax->adj);
+  double lower = gtk_adjustment_get_lower (ax->adj);
+  double high = value_high (ax);
+  double value = gtk_adjustment_get_value (ax->adj);
+  double target = value, top, bottom;
+
+  if (page == before->page || page <= 0 || motion_of (self, V) != PRIEL_SCROLL_MOTION_NONE)
+    return FALSE;
+
+  if (before->at_end)
+    target = high;
+
+  /* The focus goes into view by the least scroll and no margin: gtk_scroll_info_compute_for_
+   * orientation (gtkscrollinfo.c) with the default scroll info is what GtkViewport's scroll_to
+   * runs on a focus change; it takes the top edge when the widget is taller than the viewport. */
+  if (page < before->page && before->focus_seen && focus_span (self, &top, &bottom)) {
+    if (top < target)
+      target = top;
+    else if (bottom > target + page)
+      target = bottom - page;
+  }
+
+  target = CLAMP (target, lower, high);
+  if (fabs (target - value) < 1e-6)
+    return FALSE;
+
+  self->writing = TRUE;
+  gtk_adjustment_set_value (ax->adj, target);
+  ax->want = gtk_adjustment_get_value (ax->adj);
+  self->writing = FALSE;
+  return TRUE;
+}
+
 static void
 size_allocate (GtkWidget *widget,
                int        width,
@@ -1110,6 +1222,9 @@ size_allocate (GtkWidget *widget,
   PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
   double           scale = device_scale (self);
   double           dx, dy, cx, cy;
+  ResizeBefore     before;
+
+  resize_before (self, &before);
 
   /* A held overdrag is stored as the overdrag, so it follows a size the test seam did not know yet. */
   for (int a = 0; a < 2; a++) {
@@ -1122,6 +1237,10 @@ size_allocate (GtkWidget *widget,
   dx = on_device_grid (self->axes[H].disp, scale);
   dy = on_device_grid (self->axes[V].disp, scale);
   place_window (self, width, height, baseline, dx, dy);
+
+  /* A moved value is laid out once more, in this frame: the child places its content by it. */
+  if (resize_keep (self, &before))
+    place_window (self, width, height, baseline, dx, dy);
 
   /* Only now has the child been laid out, and only now is it known what its own arithmetic made of
    * the value the view wrote. What it dropped goes into the translation, so the content sits where
