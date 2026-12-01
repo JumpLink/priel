@@ -248,6 +248,18 @@ if inject.found() and find_program('python3').found()
   )
 endif
 
+# A window that gets shorter and taller again, for the on-screen keyboard (plan P80).
+test('scroll view resize',
+  executable('test-scroll-view-resize',
+    'scroll-view-resize.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # A row does not light up when the touch turns into a scroll (plan P79).
 if inject.found() and find_program('python3').found()
   test('scroll view press feedback',
