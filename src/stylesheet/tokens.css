@@ -11,4 +11,11 @@
  * Motion values for C code are preset fields in priel-adwaita-preset.c, not variables here. */
 
 :root {
+  /* A pressed tile shrinks a little: Adwaita has no press for a picture, and a flat dim alone does
+   * not tell a thumb that the tile took the touch. */
+  --priel-press-scale: 0.96;
+  /* The dim a pressed tile takes, as a card takes its 8 % overlay: a tile has no background to tint. */
+  --priel-press-dim: 0.85;
+  /* Short, so the tile is back before the viewer it opens has moved. */
+  --priel-press-duration: 100ms;
 }

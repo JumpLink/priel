@@ -4,3 +4,20 @@
  */
 
 /* The scroll view has no rule of its own: it draws nothing, and the stock nodes inside carry the look. */
+
+/* Press feedback for a tile, a picture or a card that has no :active look of its own. The view sets
+ * :active on the pressed chain after the press delay and takes it off when the touch scrolls. Scale
+ * and opacity move the node, never its allocation. */
+.priel-tile {
+  transition: transform var(--priel-press-duration) cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              opacity var(--priel-press-duration) cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.priel-tile:active {
+  transform: scale(var(--priel-press-scale));
+  opacity: var(--priel-press-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .priel-tile:active { transform: none; }
+}
