@@ -1,8 +1,8 @@
 # P41 — `PrielMessageEntry` and `PrielComposerBar`: look and motion, specified
 
-Status: open — waits for P29, and for Priel on Windows and macOS (decision 0006, question 3: wait)
+Status: open — ready (decision 0006, amendment 2026-12-02: the composer goes first)
 Executor: `paid-opus` + Fable (`anthropic/claude-fable-5-2`; check `kontingent`, line `7d-fable`)
-Needs: P29 · Unblocks: P42
+Needs: — · Unblocks: P42
 
 **Goal.** `docs/design/composer.md`: one spec covering a growing multi-line message field and the
 rounded bar around it, with a state table and a motion table per v0's shared rule 2.

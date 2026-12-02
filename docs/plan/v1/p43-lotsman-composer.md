@@ -7,7 +7,7 @@ Executor: `paid-sonnet` · Needs: P42 · Unblocks: nothing in v1
 composer that duplicated the widget is gone. The code lands in `projects/lotsman` under its own
 `AGENTS.md` and gates — never from here, never one commit across a submodule boundary.
 
-Lotsman is the second consumer on purpose, and this phase is the test that matters: its
+Lotsman is the first consumer on purpose (decision 0006, amendment 2026-12-02), and this phase is the test that matters: its
 `composer.ts` was written independently of `@gjsify/adwaita-extended` and arrived at the same
 shape for the same measured reasons (a `Gtk.TextView` capped by a scroller, a drawn placeholder,
 one icon-only button whose content swaps, Enter-sends in a pure function). A C widget that fits
@@ -29,7 +29,10 @@ both is general; one that fits only the package it came from is not.
 4. Delete the duplicated code rather than leaving it beside the new widget. Keep the file
    comment's *measurements* — they are why the widget looks as it does — and drop the parts that
    describe code that no longer exists.
-5. Lotsman is `LGPL-3.0-or-later` in its widget package and loads an LGPL-2.1-or-later library:
+5. **Where Priel does not build** (Windows and macOS today), Lotsman keeps
+   `@gjsify/adwaita-extended`'s `ComposerBar` behind one seam of its own: one place picks the
+   implementation, and the rest of the app does not know which one it got.
+6. Lotsman is `LGPL-3.0-or-later` in its widget package and loads an LGPL-2.1-or-later library:
    compatible, nothing to relicense. Record it in one line rather than leaving it to be asked.
 
 ## Gate

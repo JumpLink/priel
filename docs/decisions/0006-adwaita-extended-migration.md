@@ -1,6 +1,7 @@
 # 0006 — `@gjsify/adwaita-extended` moves into Priel, widget by widget
 
-Status: decided 2026-11-25 — Pascal accepted all five points as proposed
+Status: decided 2026-11-25 — Pascal accepted all five points as proposed; amended 2026-12-02
+(points 3 to 5, for the composer only: [amendment](#amendment-2026-12-02-the-composer-goes-first))
 Date: 2026-11-24 · Written by `paid-opus` · Affects P26, P27, P29 and the v1 plan
 
 **Number.** Pascal asked for 0005; `docs/plan/v0/p30-messaging-showcase.md` already reserves
@@ -163,3 +164,23 @@ stronger test than Curlew alone.
   one-content-three-containers pane (`AdaptivePane`). Agents file nothing; Pascal raises them.
 - The TS package's README gains a line per ported widget. That edit happens in the gjsify repo,
   in the phase that ports the widget, never from here.
+
+## Amendment 2026-12-02: the composer goes first
+
+Pascal asked for Lotsman as Priel's *first* consumer. v0 stays Curlew's for the reason measured
+above: Lotsman has none of the three v0 blocks. Lotsman comes first for the **composer** instead,
+and the composer phases (p41–p43) are pulled ahead of v0's verdict. Pascal chose this on
+2026-12-02 over moving v0 to Lotsman. It changes three points, for p41–p43 only:
+
+- **Point 5 (no v1 before P29) no longer holds for p41–p43.** P41 is a spec and needs nothing
+  from P29. P42 builds on what v0 already delivered (P09 introspection, P12 probe, P22 gallery).
+  P40 (Reminder's swipe row) still waits for P29.
+- **Point 3 (wait for Windows and macOS) no longer holds for p41–p43.** Lotsman uses the Priel
+  composer where Priel builds, which is Linux today. Where it does not, Lotsman keeps
+  `@gjsify/adwaita-extended`'s `ComposerBar`, which it already uses. That is a fallback inside
+  Lotsman, behind its own seam, and not a second implementation inside the TS package: the TS
+  package's composer stays exactly as it is until Priel builds on Windows and macOS, and only
+  then is it ported for Curlew, as point 3 decided.
+- **Point 4: Lotsman is the first consumer of the composer**, not the second. Curlew follows once
+  the TS package is ported.
+
