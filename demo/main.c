@@ -531,6 +531,11 @@ run_photos_cases (PrielDemoWindow *window)
   spin (1200);
   demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
   check (!parts.viewer_open, "photos swipe down: closes the viewer");
+  tile = demo_photos_get_tile (DEMO_PHOTOS (page), parts.viewer_index);
+  if (tile && gtk_widget_compute_bounds (tile, parts.viewer, &bounds))
+    check (fabsf (parts.clip.origin.x - bounds.origin.x) < 1 && fabsf (parts.clip.origin.y - bounds.origin.y) < 1 &&
+               fabsf (parts.clip.size.width - bounds.size.width) < 1,
+           "photos close: the picture lands on its tile");
 }
 
 /* The shell: a tap on an app of the home page opens it, the back swipe returns home. */

@@ -498,6 +498,8 @@ current_rects (DemoCanvas      *self,
                       lerp (tile.size.height, H, h));
 }
 
+static gboolean canvas_fades (DemoCanvas *self);
+
 static void
 demo_canvas_snapshot (GtkWidget   *widget,
                       GtkSnapshot *snapshot)
@@ -506,6 +508,7 @@ demo_canvas_snapshot (GtkWidget   *widget,
   double          W = gtk_widget_get_width (widget), H = gtk_widget_get_height (widget);
   GdkRGBA         bg;
   graphene_rect_t pic, clip, all;
+  gboolean        fade;
 
   if (!self->open || !self->n)
     return;
@@ -528,9 +531,31 @@ demo_canvas_snapshot (GtkWidget   *widget,
   }
 
   current_rects (self, &pic, &clip);
+  fade = canvas_fades (self) && self->axis != AXIS_DISMISS;
+  if (fade)
+    gtk_snapshot_push_opacity (snapshot, CLAMP (self->v.t, 0, 1));
   gtk_snapshot_push_clip (snapshot, &clip);
   gtk_snapshot_append_scaled_texture (snapshot, texture_big (photo_at (self, self->index)), GSK_SCALING_FILTER_LINEAR, &pic);
   gtk_snapshot_pop (snapshot);
+  if (fade)
+    gtk_snapshot_pop (snapshot);
+}
+
+/* Reduced motion: the picture stays at its place and the viewer fades, as AdwNavigationView crossfades. */
+static gboolean
+canvas_reduced_motion (DemoCanvas *self)
+{
+  int value = 0;
+
+  g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-interface-reduced-motion", &value, NULL);
+  return value == GTK_REDUCED_MOTION_REDUCE;
+}
+
+/* A picture with no tile to go to, or told not to travel, fades instead. */
+static gboolean
+canvas_fades (DemoCanvas *self)
+{
+  return !self->have_hero || canvas_reduced_motion (self);
 }
 
 static void
@@ -698,7 +723,8 @@ canvas_close (DemoCanvas *self)
   set_chrome (self, FALSE);
   self->have_hero = self->tile_rect && self->tile_rect (self->data, self->index, &self->hero);
   to.page = to.dx = to.dy = 0;
-  to.t = to.h = 0;
+  to.t = 0;
+  to.h = canvas_reduced_motion (self) ? 1 : 0;
   to.zoom = 1;
   to.px = to.py = 0;
   settle (self, to, close_after);
@@ -720,7 +746,7 @@ canvas_open (DemoCanvas *self,
     return;
   self->index = MIN (index, self->n - 1);
   self->have_hero = self->tile_rect && self->tile_rect (self->data, self->index, &self->hero);
-  self->v = (View){ 0, 0, 0, 0, 0, 1, 0, 0 };
+  self->v = (View){ 0, 0, 0, 0, canvas_reduced_motion (self) ? 1 : 0, 1, 0, 0 };
   self->open = TRUE;
   self->closing = FALSE;
   self->chrome = TRUE;
@@ -1566,6 +1592,7 @@ tile_new (DemoPhotos *self)
   gtk_widget_add_controller (overlay, GTK_EVENT_CONTROLLER (click));
   gtk_widget_add_controller (overlay, GTK_EVENT_CONTROLLER (press));
   gtk_widget_set_hexpand (overlay, TRUE);
+  gtk_widget_add_css_class (overlay, "priel-tile");
 
   return overlay;
 }
@@ -1747,6 +1774,20 @@ demo_photos_new (void)
 }
 
 void
+demo_photos_open_viewer (DemoPhotos *self,
+                         guint       position)
+{
+  if (position < self->visible->len)
+    open_viewer (self, position);
+}
+
+void
+demo_photos_close_viewer (DemoPhotos *self)
+{
+  canvas_close (self->canvas);
+}
+
+void
 demo_photos_get_parts (DemoPhotos      *self,
                        DemoPhotosParts *parts)
 {
@@ -1760,4 +1801,9 @@ demo_photos_get_parts (DemoPhotos      *self,
   parts->chrome_visible = self->canvas->chrome;
   parts->viewer_index = self->canvas->index;
   parts->viewer_zoom = self->canvas->v.zoom;
+  parts->viewer_settled = !self->canvas->anim || adw_animation_get_state (self->canvas->anim) != ADW_ANIMATION_PLAYING;
+  if (self->canvas->n)
+    current_rects (self->canvas, &parts->picture, &parts->clip);
+  else
+    graphene_rect_init (&parts->picture, 0, 0, 0, 0), graphene_rect_init (&parts->clip, 0, 0, 0, 0);
 }

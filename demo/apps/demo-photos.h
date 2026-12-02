@@ -36,12 +36,19 @@ typedef struct
   gboolean       chrome_visible;
   guint          viewer_index;
   double         viewer_zoom;
+  gboolean       viewer_settled;
+  /* The picture and the window it shows through, in the viewer's coordinates. */
+  graphene_rect_t picture, clip;
 } DemoPhotosParts;
 
 void       demo_photos_get_parts (DemoPhotos      *self,
                                   DemoPhotosParts *parts);
 GtkWidget *demo_photos_get_tile (DemoPhotos *self,
                                  guint       photo);
+/* Open the viewer on the photo at POSITION, and close it, as a tap and a back button do. */
+void demo_photos_open_viewer (DemoPhotos *self,
+                              guint       position);
+void demo_photos_close_viewer (DemoPhotos *self);
 /* A pinch by SCALE about the middle of the viewer, as two fingers would make it. */
 void demo_photos_pinch (DemoPhotos *self,
                         double      scale);
