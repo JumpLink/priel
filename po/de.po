@@ -1301,7 +1301,7 @@ msgstr "In _Dateien anzeigen"
 
 #: demo/priel-demo-window.c:1034
 msgid "Switched off, a widget is taken out of the list."
-msgstr ""
+msgstr "Ausgeschaltet wird ein Widget aus der Liste genommen."
 
 #: demo/priel-demo-window.c:1035
 msgid "Conditions"
