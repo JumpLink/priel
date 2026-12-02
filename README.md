@@ -32,9 +32,12 @@ Priel ships GObject Introspection data, so it works from C, GJS, Python, Rust an
 
 ## Try the demo
 
-The demo is a message list that turns every feature on: swipe actions on rows, pull to refresh,
-a long-press menu and a list of 1,000 messages. It needs GTK 4.24, libadwaita 1.10 and Meson 1.0
-or later.
+The demo is a small suite of phone apps on one home page, and it turns every feature on:
+Contacts, Clock, Settings, Messages and Photos. They show swipe actions on rows, pull to
+refresh, long-press menus and selection, tabs you swipe between, a photo viewer that grows out
+of its thumbnail and that you swipe, zoom and drag away, and a scroll feel tuned for a finger.
+The back swipe returns from an app to the home page. It needs GTK 4.24, libadwaita 1.10 and
+Meson 1.0 or later.
 
 ```bash
 meson setup build -Dexamples=true
@@ -52,7 +55,7 @@ flatpak run eu.jumplink.PrielDemo
 Priel is made for touch, so a touchscreen shows it best. On a desktop, open Preferences and
 turn on *Drag with Mouse*: the mouse then swipes rows, pulls to refresh and drags the list. The
 coasting after a mouse drag is a simplified stand-in; the real scroll feel needs a finger.
-The *Things to Try* bar at the bottom of the window lists what to look for, and
+*Things to Try* (<kbd>F1</kbd>) lists what to look for, and
 [docs/design/demo.md](docs/design/demo.md) describes every part.
 
 Haptic feedback goes through [feedbackd](https://gitlab.freedesktop.org/agx/feedbackd) when it
@@ -74,10 +77,15 @@ issue or a discussion and tell us where we are wrong.
 
 ## Status
 
-Early development. The v0 plan lives in [docs/plan/v0/](docs/plan/v0/README.md). The API is not
-stable yet. Research notes with evidence live in [docs/research/](docs/research/README.md), and
-the decisions behind the design in [docs/decisions/](docs/decisions/). Priel targets Linux for
-now; Windows and macOS follow only if the experiment's verdict is positive.
+Early development, tested day to day on a OnePlus 6T running
+[VibeOS](https://github.com/pulpoff/vibeos) on a mainline kernel. The API is not stable yet.
+The plans live in [docs/plan/](docs/plan/): [v0](docs/plan/v0/README.md) built the core
+widgets, [v2](docs/plan/v2/README.md) what phone apps need next, shown in the demo. The
+experiment log, [docs/results/ai-log.md](docs/results/ai-log.md), has one row per phase with the
+defects a person found that the gates missed. Research notes
+with evidence live in [docs/research/](docs/research/README.md), and the decisions behind the
+design in [docs/decisions/](docs/decisions/). Priel targets Linux for now; Windows and macOS
+follow only if the experiment's verdict is positive.
 
 ## Licences
 
