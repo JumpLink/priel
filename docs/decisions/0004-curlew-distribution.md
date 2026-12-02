@@ -49,7 +49,7 @@ way.
 ## Before the visibility changes
 
 - [x] Name collision check (above)
-- [ ] `README.md` ready for strangers: what Priel is, how to build and try the demo, licences
+- [x] `README.md` ready for strangers: what Priel is, how to build and try the demo, licences
 - [x] Logo: the demo icon itself, shown at the top of `README.md`. One drawing, not a second
       file that could drift. GitHub's social preview needs a PNG upload by hand (optional)
 - [x] History sweep, 2026-11-26, all 151 commits on every branch: no credentials, keys or
@@ -59,13 +59,13 @@ way.
 - [x] Commit email (Pascal, 2026-11-26): `pascal@jumplink.eu`. Art+Code Studio is the label
       for shared client work, never for the apps. New commits use it from now on (repository
       config).
-- [ ] Rewrite the history to `pascal@jumplink.eu` with `git filter-repo --mailmap`, as the last
+- [x] Rewrite the history to `pascal@jumplink.eu` with `git filter-repo --mailmap`, as the last
       step before the flip: all `wip/*` branches merged or deleted, no agent working, then one
       force push of `main`. No file in the tree cites a commit hash (checked 2026-11-26), and
       filter-repo rewrites the hashes in commit messages. werkstatt's older submodule pointers
       then name commits that no longer exist on GitHub; a local `git bundle` of the old history
       keeps them reachable, and werkstatt's pointer moves to the new `main` in the same step
-- [ ] Pascal confirms the moment
+- [x] Pascal confirms the moment (2026-12-02); the repository went public the same day
 
 ## Consequences
 

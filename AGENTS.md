@@ -60,3 +60,8 @@ Benchmarks (`meson test -C build --suite bench`) do not gate a commit. A skipped
 
 Conventional, imperative, subject ≤ 50 chars, atomic, each leaves the tree building. Scopes:
 `src`, `behaviour`, `demo`, `bench`, `build`, `po`, `docs`, `ci`.
+
+Author and committer are both `Pascal Garber <pascal@jumplink.eu>`. An environment that sets
+`GIT_COMMITTER_NAME` or `GIT_COMMITTER_EMAIL` overrides the repository config, so commit with
+`GIT_COMMITTER_NAME='Pascal Garber' GIT_COMMITTER_EMAIL=pascal@jumplink.eu git -c
+user.email=pascal@jumplink.eu commit`.
