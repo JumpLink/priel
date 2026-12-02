@@ -85,6 +85,7 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | [70](p70-spongy-comparison.md) | The demo's list on Priel, libspongy or stock, switchable | S | 67 | a felt and measured comparison |
 | [71](p71-contacts-screen.md) | One real screen: contacts, every block in it | S | 54, 56, 69, 70 | the demo opens on an app, not a catalogue |
 | [72](p72-scroll-stutter.md) | Why the engine had no momentum, measured on the 6T | O | 70 | the coast survives a scrollable child |
+| 82 | Photos opens from its tile; tiles and cards take a press | S | 71, P79 | the viewer grows from the tile and shrinks back, `.priel-tile` press feedback, tests |
 
 The "Needs" column is authoritative. The tracks:
 
