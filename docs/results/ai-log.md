@@ -47,7 +47,7 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P74 | `paid-opus` (follow-up of P72, in its plan file) | 0 | none yet |
 | P75 | not run: the libspongy port was stopped on 2026-11-30 before any code, because all three demos felt good on the device | 0 | none |
 | P76 | writer not recorded in the repo; decision 0001 changed to rule 2 by Pascal on 2026-11-30 after his 6T verdict | 0, one verdict from Pascal (the P73 shell pushes every app, so rule 1 dragged the page back on a row swipe) | rule 1 dragged the whole page back instead of opening a contact row's start action; only the device showed it |
-| P77 | no phase file or commit names it | 0 | none |
+| P77 | writer not recorded in the repo; the soft-edge and flywheel comparison of 2026-11-30 (`42d4b31`, `2cfc43f`, `d976ac5`), removed again by P78 (`2e21a8e`), which kept only `ebb_edge_damp` | 0 | none yet |
 | P78 | writer not recorded in the repo; libspongy's behaviour adopted by Pascal on 2026-11-30 | 0 | none yet |
 | P79 | writer not recorded in the repo (plan row only in the commit log and tests/meson.build) | 0 | none yet |
 | P80 | writer not recorded in the repo (the keyboard resize, see tests/meson.build) | 0 | none yet |
