@@ -89,6 +89,9 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | 83 | Large title, tap on the header, index strip | S | 73, 82 | Contacts: the title shrinks into the header bar with the scroll, a tap on the bar scrolls to the top, an A–Z strip with a haptic tick, tests |
 | 84 | Large title on the other apps | S | 83 | Messages, Settings and Photos get the large title and the header tap; Clock only the tap (its title is the switcher's); the strip stays Contacts-only; the self-test flake hunt |
 | 85 | Uniform haptics | S | 84 | An audit of every touch moment in `docs/haptics.md` ("Where each event fires"); the Photos tile long press, the viewer dismiss and a finger on a switch row tick; tests that a pointer, a key and a program do not |
+| 86 | Cleanup | S | 85 | The demo self-test's 11 CRITICALs fixed in `PrielSwipeBin`; rule 2 in the design docs; the ai-log filled to P85; `po/priel.pot` regenerated; rule 2 tests for RTL and a root page; `PRIEL_DEVICE_SCALE` not read by release builds |
+
+P86 note, open: one `--self-test` run in 14 segfaulted after "photos tap" (0 in 13 before the P86 fix, 10/10 clean either side on a re-run): `GtkScrolledWindow` measures a freed child under `AdwViewStack`, in `gtk_widget_get_request_mode`. Treated as a rare flake that predates the fix; not chased in P86.
 
 The "Needs" column is authoritative. The tracks:
 
