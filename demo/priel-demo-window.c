@@ -9,6 +9,7 @@
 #include "apps/demo-messages.h"
 #include "demo-apps.h"
 #include "demo-contacts.h"
+#include "demo-haptics.h"
 #include "demo-home.h"
 #include "demo-message-list.h"
 #include "priel-probe.h"
@@ -1012,6 +1013,7 @@ add_switch (AdwPreferencesGroup *group,
     adw_action_row_set_subtitle (ADW_ACTION_ROW (row), subtitle);
   adw_switch_row_set_active (ADW_SWITCH_ROW (row), active);
   adw_preferences_group_add (group, row);
+  demo_haptics_watch_switch (ADW_SWITCH_ROW (row));
 
   return ADW_SWITCH_ROW (row);
 }

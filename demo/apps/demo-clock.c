@@ -10,6 +10,7 @@
 #include <priel.h>
 
 #include "demo-app-scroller.h"
+#include "demo-haptics.h"
 #include "demo-large-title.h"
 
 enum {
@@ -257,6 +258,7 @@ alarm_card_new (DemoClock *self,
   adw_switch_row_set_active (ADW_SWITCH_ROW (row), alarm->enabled);
   g_object_set_data (G_OBJECT (row), "alarm", alarm);
   g_signal_connect (row, "notify::active", G_CALLBACK (alarm_toggled_cb), self);
+  demo_haptics_watch_switch (ADW_SWITCH_ROW (row));
 
   list = gtk_list_box_new ();
   gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);

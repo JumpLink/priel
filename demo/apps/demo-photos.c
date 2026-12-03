@@ -8,6 +8,7 @@
 #include <glib/gi18n.h>
 #include <math.h>
 
+#include "demo-haptics.h"
 #include "demo-large-title.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
@@ -912,9 +913,11 @@ drag_end_cb (GtkGestureDrag *gesture,
   }
 
   if (axis == AXIS_DISMISS) {
-    if (fabs (self->v.dy) > MAX (72, H * 0.2) || fabs (self->vel_y) > 0.6)
+    if (fabs (self->v.dy) > MAX (72, H * 0.2) || fabs (self->vel_y) > 0.6) {
+      if (demo_haptics_is_touch (GTK_GESTURE (gesture)))
+        demo_haptics_fire (EBB_HAPTIC_COMMIT);
       canvas_close (self);
-    else
+    } else
       settle (self, rest_view (self), NULL);
     return;
   }
@@ -1566,6 +1569,8 @@ tile_long_pressed_cb (GtkGestureLongPress *gesture,
 
   if (self->selecting || !p || p > self->visible->len)
     return;
+  if (demo_haptics_is_touch (GTK_GESTURE (gesture)))
+    demo_haptics_fire (EBB_HAPTIC_LONG_PRESS);
   self->long_pressed = TRUE;
   self->selecting = TRUE;
   toggle_selected (self, g_array_index (self->visible, int, p - 1));

@@ -9,6 +9,7 @@
 #include <priel.h>
 
 #include "demo-app-scroller.h"
+#include "demo-haptics.h"
 #include "demo-large-title.h"
 
 typedef struct
@@ -121,6 +122,7 @@ switch_row (GtkWidget  *group,
     adw_action_row_set_subtitle (ADW_ACTION_ROW (row), subtitle);
   adw_switch_row_set_active (ADW_SWITCH_ROW (row), active);
   adw_preferences_group_add (ADW_PREFERENCES_GROUP (group), row);
+  demo_haptics_watch_switch (ADW_SWITCH_ROW (row));
 
   return row;
 }
