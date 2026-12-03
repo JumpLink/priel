@@ -36,13 +36,13 @@ spring back, and a bounce for every fling that arrives.
 
 | Decision | Value | Reason |
 |---|---|---|
-| The curve | `travel = ebb_rubber_band (0.55 × x, 1 / D)`, which is `0.55·x·D / (D + 0.55·x)`, for `x` px of finger travel past the end | `scroll-view.md:67`, unchanged and now the only one. One function, one coefficient, so the two ends of one list cannot drift apart |
-| `D` | the view's height for a vertical end, its width for a horizontal one, read each frame | `scroll-view.md:69`. The band is a share of what is on screen, so a tall list is not stiffer than a short one |
+| The curve, at the top of a refresh view | `travel = ebb_rubber_band (0.55 × x, 1 / D)`, which is `0.55·x·D / (D + 0.55·x)`, for `x` px of finger travel past the end | The preset's `rubber_band_c`. Since P78 the scroll view's ends use `D · ebb_edge_damp (x / D)` instead (`scroll-view.md`, "Geometry"), so this band is the refresh view's alone |
+| `D` | the view's height for a vertical end, its width for a horizontal one, read each frame | `scroll-view.md`. The band is a share of what is on screen, so a tall list is not stiffer than a short one |
 | Where it is computed, at the top of a refresh view | in `priel_refresh_view_travel`, on the gap | The gap is the refresh view's own translation of its child (`refresh-view.md:29`). Putting the band there makes the pull identical over a `PrielScrollView` and over a stock `GtkScrolledWindow`, which cannot displace anything (finding 3) |
-| Where it is computed, at every other end | in the scroll view, on the displacement | `scroll-view.md:61`. Nothing changes there |
-| Both at once | unchanged: while `refreshing`, the gap is outside the scroll view and the displacement inside, they add, and each closes on its own spring | `scroll-view.md:473`, signed. During a *pull* only one of the two has the touch, so they never add then: the refresh view claims before the scroll view (`touch-arbitration.md` § Precedence, places 3 and 4) |
-| Rounding, clip, colour | each as its widget already has it: whole logical pixels, the gap clipped to the indicator, no background of either view's own | `refresh-view.md:31`, `:35`; `scroll-view.md:64`, `:66`. No new look |
-| Direction | physical in both directions of text | `scroll-view.md:70` |
+| Where it is computed, at every other end | in the scroll view, on the displacement, `D · ebb_edge_damp (x / D)` (`src/priel-scroll-view.c:229`) | P78. The edge curve, not the band; `ebb_edge_damp_slope` and `ebb_edge_damp_inverse` serve the handoff |
+| Both at once | unchanged: while `refreshing`, the gap is outside the scroll view and the displacement inside, they add, and each closes on its own spring | `scroll-view.md`, signed. During a *pull* only one of the two has the touch, so they never add then: the refresh view claims before the scroll view (`touch-arbitration.md` § Precedence, places 3 and 4) |
+| Rounding, clip, colour | each as its widget already has it: whole logical pixels, the gap clipped to the indicator, no background of either view's own | `refresh-view.md:31`, `:35`; `scroll-view.md`. No new look |
+| Direction | physical in both directions of text | `scroll-view.md` |
 
 The band at the top, *computed* (finger travel in px, gap before rounding):
 
@@ -52,8 +52,8 @@ The band at the top, *computed* (finger travel in px, gap before rounding):
 | 360 | 12.73 | 24.60 | 35.68 | 64.92 | 84.26 | 136.55 |
 | 740 (the 6T, full height) | 12.97 | 25.49 | 37.59 | 71.54 | 95.76 | 169.58 |
 
-The 200 and 400 columns are `scroll-view.md:74-78`'s own rows, so the top and the bottom of one
-list are the same table read twice. The inverse, `x = d·D / (0.55 (D − d))`, is what a touch that
+Since P78 the 200 and 400 columns are no longer the scroll view's own rows: its ends follow the edge
+curve, 11.10 px at 400 px of overdrag at `D` 294 (`scroll-view.md:104`). The inverse, `x = d·D / (0.55 (D − d))`, is what a touch that
 catches a spring back at gap `d` continues from, so nothing jumps.
 
 A pull that goes back above its start pins at 0 and moves its reference along, as today
@@ -78,9 +78,9 @@ A pull that goes back above its start pins at 0 and moves its reference along, a
 
 | End | Under the finger | At release | A fling that arrives | Haptic |
 |---|---|---|---|---|
-| Top of a list in an eligible `PrielRefreshView` | the band, in the gap, `D` the view's height | armed: the gap to the 48 px holding gap, `refresh-requested`. Not armed: to 0 | the bounce, and it never arms (`scroll-view.md:479`, signed) | `armed` at 144, `commit` at an armed release |
-| Top of a list with no refresh view, or one that is `refreshing` or disabled | the band, in the displacement | the spring to 0 | the bounce | none |
-| Bottom of a list, and either end of a sideways scroller | the band, in the displacement, `D` the view's size on that axis | the spring to 0 | the bounce | none |
+| Top of a list in an eligible `PrielRefreshView` | the 0.55 band, in the gap, `D` the view's height | armed: the gap to the 48 px holding gap, `refresh-requested`. Not armed: to 0 | the bounce, and it never arms (`scroll-view.md`, signed) | `armed` at 144, `commit` at an armed release |
+| Top of a list with no refresh view, or one that is `refreshing` or disabled | the edge curve, in the displacement | the spring to 0 | the bounce | none |
+| Bottom of a list, and either end of a sideways scroller | the edge curve, in the displacement, `D` the view's size on that axis | the spring to 0 | the bounce | none |
 | `PrielViewPager`, before the first page and past the last | nothing. The offset holds at 0 and the touch goes to whoever is above | nothing to settle | nothing to bounce | none |
 | `PrielSwipeBin`, past its last action | nothing. The offset is clamped to the bin's width | the spring to the open side or back | not applicable, a row has no fling | `armed`, `commit`, as the row already has |
 | `PrielSidebarGesture`, the sidebar fully open or fully closed | nothing of Priel's. The gesture claims only from the strip and has no range beyond its two ends | stock `AdwOverlaySplitView` | not applicable | none |
@@ -96,14 +96,14 @@ what the band says.
 
 The animated values are the gap in pixels at the top of a refresh view and the displacement in
 pixels at every other end. Every settle is an `AdwSpringAnimation` with the navigation spring
-(damping 1, mass 1, stiffness 1000). "Reduced" is `GtkSettings:gtk-interface-reduced-motion`, "off"
+(damping 1, mass 1, stiffness 1000) for the gap at the top of a refresh view, and since P78 the edge spring (0.98, mass 1, stiffness 608) for the displacement at every other end. "Reduced" is `GtkSettings:gtk-interface-reduced-motion`, "off"
 is `gtk-enable-animations` FALSE. These rows replace nothing: they are the rows of
 `refresh-view.md` § Motion and `scroll-view.md` § Motion that this file changes, in one table.
 
 | # | Trigger | Changes | From, to | Driver | Reduced | Off |
 |---|---|---|---|---|---|---|
 | E1 | the finger pulls at the top of an eligible refresh view | gap | the band of the pull | the finger, every event | unchanged | unchanged |
-| E2 | the finger drags past any other end | displacement | the band of the overdrag | the finger, every event | unchanged | unchanged |
+| E2 | the finger drags past any other end | displacement | the edge curve of the overdrag | the finger, every event | unchanged | unchanged |
 | E3 | the pull reaches 144 px | `.armed` added, the icon from `--dim-opacity` to 1, the `armed` haptic once | | CSS, 200 ms `$ease-out-quad` | unchanged | jumps |
 | E4 | the pull falls below 144 px | `.armed` removed, the icon back | | CSS, 200 ms | unchanged | jumps |
 | E5 | release at the top, pull below 144 | gap | current to 0 | spring, clamp TRUE, initial velocity as below | unchanged | jumps |
@@ -111,16 +111,16 @@ is `gtk-enable-animations` FALSE. These rows replace nothing: they are the rows 
 | E7 | release or cancel while displaced at any other end | displacement | current to 0 | spring, clamp TRUE, epsilon 0.001, initial velocity as below | unchanged | jumps |
 | E8 | a fling reaches any end, including the top of a refreshable list | displacement | 0 out and back to 0 | spring, clamp FALSE, epsilon 0.0001, initial velocity the fling's at that tick | unchanged | not started |
 
-The initial velocity of E5, E6 and E7 is the finger's velocity at the release times the band's slope
-there, `0.55·D² / (D + 0.55·x)²`. That is `scroll-view.md:283` applied to the gap as well, so one
-formula serves both. *Computed* at `D` 360: the slope is 0.55 at the first pixel, 0.44 at 48 px of
+The initial velocity of E5 and E6 is the finger's velocity at the release times the band's slope
+there, `0.55·D² / (D + 0.55·x)²`; E7's is the same times `ebb_edge_damp_slope (x / D)`. The rule is `scroll-view.md:253`'s (the curve's speed, not the finger's), applied with each
+widget's own curve. *Computed* at `D` 360: the slope is 0.55 at the first pixel, 0.44 at 48 px of
 finger and 0.37 at 144 px. The handoff is continuous at every distance, which is why the gap's own
 slope rule (`refresh-view.md:275-276`) goes away.
 
-E8's bounce is `scroll-view.md:284-286` unchanged: peak `v / 86` px at 31.6 ms, over after 291 ms.
+E8's bounce is `scroll-view.md:254`: the same spring (0.98, 1, 608) from 0 to 0, clamp FALSE, so the displacement is `v·t·e^(−31.6t)`.
 A bounce at the top of a refreshable list arms nothing, because the refresh view arms from a touch
 it owns and a bounce is none. With animations off a fling that reaches an end still stops without a
-sign (`scroll-view.md:294-297`), and that finding stands at both ends now instead of one.
+sign (`scroll-view.md`), and that finding stands at both ends now instead of one.
 
 Every other row of the two specs' motion tables is unchanged, the floating indicator included
 (`refresh-view.md` M7 to M20): an app-set refresh never involves a band.
@@ -132,7 +132,7 @@ value and no rule.
 
 | Input | At the top of an eligible refresh view | At every other end |
 |---|---|---|
-| Two-finger touchpad scroll | arms at 144 px of accumulated overscroll, if the run began at the top (point 6, decision 6). The gap follows the same band | GTK's deceleration and GTK's glow, displacement 0 (`scroll-view.md:287`, `:290-292`) |
+| Two-finger touchpad scroll | arms at 144 px of accumulated overscroll, if the run began at the top (point 6, decision 6). The gap follows the same band | GTK's deceleration and GTK's glow, displacement 0 (`scroll-view.md`) |
 | Wheel | the same, a run being the steps between two 150 ms pauses | the same |
 | The kinetic tail after the fingers have left | never arms, never pulls | nothing |
 | Primary-button drag, `allow-mouse-drag` TRUE | as a touch, with no haptic | as a touch |
@@ -140,7 +140,7 @@ value and no rule.
 
 So the band is a touch's, at both ends, and the gap is a touch's plus the pointers P50 admits. That
 is one rule and not two: a pointer gets the band nowhere, because a touchpad's displacement needs
-the private scroll path that `scroll-view.md:290-292` keeps out of v0. The 144 px is the finger's
+the private scroll path that `scroll-view.md` keeps out of v0. The 144 px is the finger's
 number used as the overscroll accumulator's number, which is the unit `ebb_overscroll_feed` already
 counts in (`src/priel-refresh-view.c:815-828`).
 
@@ -177,7 +177,7 @@ They are signed, so they change when Pascal signs this file, and not before. P69
 7. `refresh-view.md:136-139`, § States: the seam inputs stay pulls and the gaps change at `D` 294 —
    `uncovering` 24 → gap 13, `pulling` 48 → 24, and `armed` needs pull 200 → gap 80, because 96 no
    longer arms. No new reference and no new look: the same three pictures at other heights.
-8. `scroll-view.md:472`: the row keeps its answer and gains the note that the band is now the same
+8. `scroll-view.md`: the row keeps its answer and gains the note that the band is now the same
    curve on either side of that claim, so the person cannot feel which widget took the touch.
 9. `src/priel-adwaita-preset.c`: `rubber_band_c` 0.55 and a new `band_arm_px` 144 must be readable
    by both widgets, so they belong in `EbbPreset`, where `arm_px` is. No literal reaches either
@@ -185,10 +185,10 @@ They are signed, so they change when Pascal signs this file, and not before. P69
 
 ## Findings
 
-1. **One band, two owners.** It is computed in two widgets, the refresh view for the gap and the
-   scroll view for the displacement, from one coefficient and one `D`. They cannot add during a
+1. **One band, two owners.** It is computed in two widgets with two curves since P78: the refresh view for the gap (the 0.55 band) and the
+   scroll view for the displacement (the edge curve), each against its own `D`. They cannot add during a
    pull, because only one of them owns the touch. They do add while `refreshing`, which
-   `scroll-view.md:473` signed and this file does not touch.
+   `scroll-view.md` signed and this file does not touch.
 2. **The overshoot multiplier loses its reader.** 0.1 was read only by `priel_refresh_view_travel`
    (`src/priel-refresh-view.c:154-170`). After this nothing in v0 reads it. It stays in the preset
    as the recorded libadwaita constant, and P69 reports it rather than removing it.
@@ -198,7 +198,7 @@ They are signed, so they change when Pascal signs this file, and not before. P69
    configuration still differs, and only that one.
 4. **0.55 is unverified against Apple.** `UIRefreshControl` is documented as a control a scroll
    view owns (https://developer.apple.com/documentation/uikit/uirefreshcontrol), and Apple
-   publishes no coefficient for the band. 0.55 came from P32's brief (`scroll-view.md:67`).
+   publishes no coefficient for the band. 0.55 came from P32's brief (`scroll-view.md`).
    Material's numbers are verified in the source: `DRAG_RATE` 0.5 (`SwipeRefreshLayout.java:99`),
    a 64 dp target (`:114`, `:440-441`), armed above it (`:1208-1209`).
 5. **Android stretches both ends with one class.** `EdgeEffect` drives every edge of a view

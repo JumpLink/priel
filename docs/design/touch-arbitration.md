@@ -66,7 +66,7 @@ Four things follow, and the rest of this file applies them.
 | Long-press family | `EbbLongPress`, `PrielContextBin`, `PrielSelectionGesture` | `context-bin.md`, P53, P61 |
 | Start side, end side | left and right in a left-to-right layout, mirrored in a right-to-left one. Every rule here is written in these terms and holds mirrored | `swipe-bin.md` |
 | System strip | the compositor's edge strip on VibeOS | decision 0001, "The system back gesture" |
-| The four rules | rule 1 automatic, rule 1 explicit, rule 2 and rule 3 of decision 0001 | `docs/decisions/0001-back-swipe-vs-row-swipe.md` |
+| The four rules | rule 1 automatic, rule 1 explicit, rule 2 and rule 3 of decision 0001. Rule 2 is in force (2026-11-30, P76) | `docs/decisions/0001-back-swipe-vs-row-swipe.md` |
 
 ## The claimants
 
@@ -426,11 +426,13 @@ and the same decision at release, and no haptic.
 
 ## The 0001 clause
 
-Decision 0001 is provisional: rule 1 in its automatic form, until the device review in P16. Four
-rows of this file depend on it. Each is written under rule 1 automatic and says here what it
-becomes under the other three. Every other row reads the same under all four.
+Decision 0001 adopted rule 2 on 2026-11-30 (P76): the row claims inside its bounds, and the
+navigation view keeps a 32 px strip along the leading edge of itself (`edge_strip_px`, mirrored in
+RTL), only on a page that can pop. The column "Rule 2" below is what the code does. The rule 1
+and rule 3 columns stay as the record of what the alternatives would have meant. Four rows of
+this file depend on the rule. Every other row reads the same under all four.
 
-| # | Case | Rule 1 automatic, as written | Rule 1 explicit | Rule 2 | Rule 3 |
+| # | Case | Rule 1 automatic (superseded) | Rule 1 explicit | Rule 2 (in force) | Rule 3 |
 |---|---|---|---|---|---|
 | R1 | a row of a pushed page, swiped towards the end, the row has a start action (C9, C13) | the back swipe claims anywhere on the row. The start action does not open for this touch | the same result if the app built the row without the start action, through C8's side without an action. If the app left it set, the row claims as the deeper tracker and the back swipe is lost on rows, which is the app's error under this rule | a touch that starts in the leading strip goes back. Any other touch is the row's | the row claims everywhere. The back swipe works only off rows |
 | R2 | a root page, sidebar collapsed and closed, the touch starts inside the sidebar gesture's swipe area on a row with a start action (C12) | the sidebar gesture claims. The row's automatic check asks a second navigation gesture: it also leaves the start side alone for a touch that starts in that area | an app cannot build a row per touch position. The row keeps its action and claims as the deeper tracker, and the edge swipe opens the sidebar only off such rows | the sidebar gesture claims. The row leaves the leading strip, and on a root page the sidebar gesture is the navigation there | the row claims, as under rule 1 explicit |
@@ -668,10 +670,13 @@ depends on seeing the content move.
    is picked first, and the walk passes no scrolled window. A pull that starts on the header of a
    scrolled list would then arm a refresh, and a drag on it would not scroll. Point 4 therefore
    requires the header to be a descendant. Checkable from P56 on, with V47.
-7. **The row's automatic check knows one navigation gesture.** `back_swipe_claims` asks the
-   navigation view and nothing else (`src/priel-swipe-bin.c:355-364`). Row R2 needs it to ask the
+7. **The row's check knows one navigation gesture.** Under rule 1 `back_swipe_claims` asked the
+   navigation view and nothing else; under rule 2 `in_back_strip` does the same for the
+   navigation view's strip (`src/priel-swipe-bin.c`). Row R2 needs it to ask the
    sidebar gesture as well. Until P60 does that, a row with a start action claims an edge swipe on
-   a root page, which is what rule 1 explicit and rule 3 give.
+   a root page, which is what rule 1 explicit and rule 3 give, and what rule 2 gives too: its strip
+   only exists on a page that can pop (`in_back_strip`, `src/priel-swipe-bin.c`), so the row's
+   check no longer asks the navigation view for the whole row.
 8. **Two scroll views on one axis leave the inner one without touch.** `scroll-view.md` rules that
    the outer one claims, and a scroll view asks whether the axis has range, not whether distance
    is left. The inner view never scrolls by touch while the outer one has range. Stock GTK does
@@ -723,9 +728,12 @@ written under.
     by a long press and not by a double tap. Recommended, because the long press is taken
     (decision 13) and a selectable label claims a touch on the press, which is the fault the
     guard exists to remove. The cost is that a touch cannot select part of a text.
-15. **Row R2.** Under rule 1 automatic the row also yields its start side to the sidebar gesture,
-    for a touch that starts inside the gesture's swipe area. Recommended, because rule 1 says that
-    navigation outranks row actions and the sidebar is navigation. The alternative leaves the edge
+15. **Row R2.** Signed under rule 1 automatic, where the row also yields its start side to the
+    sidebar gesture, for a touch that starts inside the gesture's swipe area. Recommended then,
+    because rule 1 says that navigation outranks row actions and the sidebar is navigation. Under
+    rule 2, which is in force, the strip exists only on a page that can pop, so on a root page the
+    row keeps its start side everywhere; whether the sidebar gesture's area should be a second
+    strip is not decided. The alternative leaves the edge
     swipe to the row and opens the sidebar only off rows with a start action.
 16. **The pager's ends.** The pager does not overshoot at its first and last page. Recommended,
     because an overshoot would claim a drag that the back swipe can act on, and an overshoot that

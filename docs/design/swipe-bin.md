@@ -5,8 +5,8 @@ no transition, no string. A gap here means stop and report.
 
 Written 2026-11-26 by `paid-opus` with Fable (plan phase P13). Values come from
 [adwaita-vocabulary.md](adwaita-vocabulary.md), the arbitration with the back swipe from
-[decision 0001](../decisions/0001-back-swipe-vs-row-swipe.md), which is provisional until the
-device review in P16. Numbers marked *measured* come from renders of the references below under
+[decision 0001](../decisions/0001-back-swipe-vs-row-swipe.md), which since 2026-11-30 (P76)
+reads rule 2. Numbers marked *measured* come from renders of the references below under
 `dev/headless-run` at 360 × 320 on 2026-11-25 and 2026-11-26, and from `AdwSpringAnimation` asked
 for its values on the same days. No widget exists yet, so nothing here was measured on one.
 
@@ -248,7 +248,7 @@ covers all four.
 | Tracker | one `EbbSwipeTracker` on the bin, horizontal, with `priel_adwaita_preset ()` exactly as it is, extent the bin's width, reversed when the bin's direction is RTL | Decision 0001. `AdwNavigationView` reverses its own tracker the same way, so a swipe towards the end means the same thing to both |
 | When the directions are set | when a finger lands and when a touchpad scroll begins: at `drag-begin` of a touch-only probe gesture and at `scroll-begin` of a probe scroll controller. The bin adds both before it creates the tracker | The prototype's `probe_begin_cb`. The answer has to be there before the tracker can claim, and it can differ from one touch to the next |
 | A side opens when | its action is set, the action's `enabled` is TRUE and its `action-name` is set. Otherwise the direction is disabled for the tracker, nothing moves, and the sequence is denied | A side without an action is never claimed, so a back swipe or a carousel above the list still gets the touch |
-| Against the back swipe | rule 1 of decision 0001, automatic: if an ancestor `AdwNavigationPage` has `can-pop` and `adw_navigation_view_get_previous_page` returns a page for it, the start side does not open for this touch | Provisional until P16. On a root page both sides work. The check is public API on both ends |
+| Against the back swipe | rule 2 of decision 0001 (P76): the row claims inside its bounds, and the navigation view keeps a strip of `edge_strip_px` (32 px) along the leading edge of itself, mirrored in RTL. If an ancestor `AdwNavigationPage` has `can-pop`, `adw_navigation_view_get_previous_page` returns a page for it and the touch starts in the strip, the start side does not open for this touch. A scroll has no position and never starts in the strip | The strip is measured against the `AdwNavigationView`, where its swipe begins (`in_back_strip`, `src/priel-swipe-bin.c`). On a root page both sides work everywhere. The check is public API on both ends |
 | Claim | the tracker's own. Touch: 16 px of travel, at least as much sideways as up or down, in an enabled direction. Touchpad: the first scroll event that is at least 1.2 times as horizontal as vertical | `AdwSwipeTracker`'s numbers, from the preset. A sequence the tracker rejects scrolls the list as stock |
 | Claim travel | swallowed. The offset counts from where the finger was at the claim: the first `update` after `begin` sets the origin. A touchpad has nothing to swallow, its offset starts at 0 | `AdwSwipeTracker` does it (`adw-swipe-tracker.c:743`). Ebb counts from touch-down, so without this the content would jump 16 px at the claim |
 | Side | the direction of the claim decides it, and it stays until the bin is at rest | See "One side per gesture" |
@@ -504,7 +504,7 @@ These are outside this file and are in the P13 report:
 - **P14, the preset.** `priel_adwaita_preset ()` is not changed and `ebb_settle_direction` is not
   called. A test asserts that a flick back from an open row cancels.
 - **P14 or P21, the loader.** As under "CSS nodes and stylesheet".
-- **P16, on the device.** The arm distance, rule 1, the strength of the two haptics, the icon
+- **P16, on the device.** The arm distance, rule 2's 32 px strip, the strength of the two haptics, the icon
   14 px from the edge, and the half second between a dismissing release and the Undo toast.
 - **Concept §8.1.** It says 18 px for the icon's inset and "ease-out" for the armed step. This
   file says 14 px, 12 px in a rich list, and the curve of rows and buttons. The concept lives in
@@ -526,8 +526,9 @@ until the device review in P16.
 6. Armed: icon from `--dim-opacity` to full, 200 ms, the curve of rows and buttons. Under high
    contrast it waits at `--disabled-opacity`, the same rule as the refresh view.
 7. A reversal cancels. The other side never opens in the same touch, and Ebb's preset is unchanged.
-8. Against the back swipe: rule 1 of decision 0001, automatic. On a page that can go back the
-   start side does not open.
+8. Against the back swipe: rule 2 of decision 0001. On a page that can go back, the start side
+   does not open for a touch that starts in the 32 px strip along the navigation view's leading
+   edge; anywhere else on the row both sides work.
 9. The claim travel is swallowed. The content never jumps at the claim.
 10. A flick commits before the arm distance and a flick back cancels. The icon goes to full
     strength at such a commit.
