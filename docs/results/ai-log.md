@@ -42,6 +42,16 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P69 | `paid-sonnet` | 0 | none yet |
 | P70 | `paid-sonnet` | 0 | none yet |
 | P71 | `paid-sonnet` | 0 | none yet |
+| P72 | `paid-opus` (measurement on the 6T) | 0 | none yet |
+| P73 | three `paid-sonnet` agents (shell and Messages, Photos, Clock and Settings), brief by the orchestrating session (0008) | 0 | none yet |
+| P74 | `paid-opus` (follow-up of P72, in its plan file) | 0 | none yet |
+| P75 | not run: the libspongy port was stopped on 2026-11-30 before any code, because all three demos felt good on the device | 0 | none |
+| P76 | writer not recorded in the repo; decision 0001 changed to rule 2 by Pascal on 2026-11-30 after his 6T verdict | 0, one verdict from Pascal (the P73 shell pushes every app, so rule 1 dragged the page back on a row swipe) | rule 1 dragged the whole page back instead of opening a contact row's start action; only the device showed it |
+| P77 | no phase file or commit names it | 0 | none |
+| P78 | writer not recorded in the repo; libspongy's behaviour adopted by Pascal on 2026-11-30 | 0 | none yet |
+| P79 | writer not recorded in the repo (plan row only in the commit log and tests/meson.build) | 0 | none yet |
+| P80 | writer not recorded in the repo (the keyboard resize, see tests/meson.build) | 0 | none yet |
+| P81 | writer not recorded in the repo (focus after a touch page change, see tests/meson.build) | 0 | none yet |
 | P82 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P83 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P84 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
