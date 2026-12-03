@@ -134,6 +134,20 @@ if inject.found() and find_program('python3').found()
     timeout: 300,
     is_parallel: false,
   )
+  # The demo's haptic ticks: a finger makes them, a pointer, a key and a program do not (P85).
+  test('demo haptics',
+    executable('test-demo-haptics',
+      '../tests/demo-haptics.c',
+      demo_window_sources,
+      demo_resources,
+      c_args: demo_c_args + [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+      dependencies: demo_test_deps,
+      include_directories: demo_test_inc,
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
   # A tile and a card show a press, and a press that becomes a scroll leaves nothing pressed (P82).
   test('demo tile press',
     executable('test-demo-tile-press',
