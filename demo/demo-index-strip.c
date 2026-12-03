@@ -7,21 +7,19 @@
 
 #include <glib/gi18n.h>
 
-#include "ebb-haptics.h"
-#include "priel-adwaita-preset.h"
+#include "demo-haptics.h"
 #include "priel-announce-private.h"
 
 struct _DemoIndexStrip
 {
   GtkWidget parent_instance;
 
-  GPtrArray  *letters;
-  GtkWidget  *bubble;
-  char       *letter;
-  EbbHaptics *haptics;
-  guint       n_ticks;
-  gboolean    touch;
-  double      start_y;
+  GPtrArray *letters;
+  GtkWidget *bubble;
+  char      *letter;
+  guint      n_ticks;
+  gboolean   touch;
+  double     start_y;
 };
 
 G_DEFINE_FINAL_TYPE (DemoIndexStrip, demo_index_strip, GTK_TYPE_WIDGET)
@@ -50,13 +48,7 @@ tick (DemoIndexStrip *self)
     return;
 
   self->n_ticks++;
-  if (!self->haptics) {
-    GApplication *app = g_application_get_default ();
-    const char   *id = app ? g_application_get_application_id (app) : NULL;
-
-    self->haptics = ebb_haptics_new (id ? id : "eu.jumplink.Priel", priel_adwaita_haptic_names (), NULL);
-  }
-  ebb_haptics_fire (self->haptics, EBB_HAPTIC_SELECTION);
+  demo_haptics_fire (EBB_HAPTIC_SELECTION);
 }
 
 const char *
@@ -163,11 +155,9 @@ begin_cb (GtkGestureDrag *gesture,
           double          y,
           DemoIndexStrip *self)
 {
-  GdkDevice *device = gtk_gesture_get_device (GTK_GESTURE (gesture));
-
   /* The strip is the finger's: the pager and the list beside it leave this touch alone. */
   gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
-  demo_index_strip_press (self, y, device && gdk_device_get_source (device) == GDK_SOURCE_TOUCHSCREEN);
+  demo_index_strip_press (self, y, demo_haptics_is_touch (GTK_GESTURE (gesture)));
 }
 
 static void
@@ -204,7 +194,6 @@ dispose (GObject *object)
 
   while ((child = gtk_widget_get_first_child (GTK_WIDGET (self))))
     gtk_widget_unparent (child);
-  g_clear_pointer (&self->haptics, ebb_haptics_free);
   g_clear_pointer (&self->letter, g_free);
   g_clear_pointer (&self->letters, g_ptr_array_unref);
   self->bubble = NULL;
