@@ -21,6 +21,40 @@ Checked by `behaviour/tests/haptics.c` against this table, row by row.
 | `long-press` | `timeout-completed` | VibraRumble 100 ms | a long press registered |
 | `limit` | `bell-terminal` | VibraRumble 100 ms | the end of the range, a refused move |
 
+## Where each event fires
+
+The rule: the same kind of moment always feels the same, everywhere. A tick is for a finger: nothing
+fires for a mouse, a touchpad, a key, a button, a menu item or a programmatic change, and nothing
+fires for plain scrolling or a fling. The owner of a touch fires, once, when its claim stands
+(`docs/design/touch-arbitration.md` § 8). `-` means silent on purpose.
+
+| Moment | Event | Where | State |
+|---|---|---|---|
+| a long press registers and opens a menu | `long-press` | `PrielContextBin` | fires |
+| a long press registers and enters selection mode on a row, or toggles one in the mode | `long-press` | `PrielSelectionGesture`; Photos tile (`demo/apps/demo-photos.c`) | Photos wired in P85 |
+| the extending drag reaches a further row (at most one per 100 ms) | `selection` | `PrielSelectionGesture` | fires |
+| a swipe row or the pull to refresh passes its arm distance, first time in the touch | `armed` | `PrielSwipeBin`, `PrielRefreshView` | fires |
+| a release that commits the action | `commit` | `PrielSwipeBin`, `PrielRefreshView` | fires |
+| a release that dismisses the Photos viewer (a drag down past its threshold) | `commit` | Photos viewer | wired in P85 |
+| a letter change under the finger on the index strip | `selection` | `demo/demo-index-strip.c` | fires |
+| a finger flips a switch row (Clock alarms, Settings, Preferences) | `selection` | `demo_haptics_watch_switch ()` | wired in P85 |
+| a page change in `PrielViewPager`, by drag or flick | - | `PrielViewPager` | silent: `view-pager.md` decides "Haptics: none", no armed state to confirm |
+| a page change in the Photos viewer, by drag or flick | - | Photos viewer | silent, as the pager: the same kind of moment |
+| a tap that opens, toggles in selection mode, or shows chrome | - | Photos, Contacts, Messages, Settings | silent: no threshold crossed (`selection-mode.md`: a tap fires none) |
+| a double tap or a pinch to zoom, and the zoom limit | - | Photos viewer | silent; see proposals below |
+| scrolling, a fling, the end of a fling, the rubber band | - | `PrielScrollView`, `PrielRefreshView` | silent: `end-of-content.md` "No haptic anywhere else" |
+| a tap on the large title header, a button, a row activation, a back swipe | - | demo, `AdwNavigationView` | silent |
+| a cancel of any gesture | - | all | silent |
+| a mouse, touchpad, key, header-bar button or program | - | all | silent |
+
+How the demo fires: `demo/demo-haptics.{c,h}` holds the one sink for the demo's own gestures, built
+the way the widgets build theirs (Adwaita map, app id from the default `GApplication`, counted per
+event for the tests). The library's widgets keep their own sinks and counts (`haptic_count`).
+
+Proposals, not done: a `limit` when a pinch reaches the zoom maximum or a swipe in the Photos viewer
+pushes past the first or last photo. `touch-arbitration.md` § 8 reserves it for `PrielMediaViewer`
+(P57, paused), so the demo's viewer leaves it to that widget.
+
 ## Sources
 
 All five names appear in the `quiet` profile of feedbackd's `default.json`:
