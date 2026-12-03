@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-/* The large title of the Contacts page, the tap on its header and the index strip (P83). The
+/* The large title of the Contacts page, the tap on its header and the index strip (P83), and the same
+ * large title and tap on the root pages of Messages, Settings and Photos, and the tap alone on Clock (P84). The
  * header title's opacity follows the scroll position both ways; a tap brings the list to the top,
  * from rest and from a fling; the strip names the section under a finger and the list goes there;
  * it sits on the trailing side, mirrored in a right-to-left locale. */
@@ -11,9 +12,13 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-clock.h"
 #include "demo-contact.h"
 #include "demo-contacts.h"
 #include "demo-index-strip.h"
+#include "demo-messages.h"
+#include "demo-photos.h"
+#include "demo-settings.h"
 #include "priel-demo-window.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
@@ -280,6 +285,197 @@ test_strip_side (gconstpointer data)
   fixture_done (&f);
 }
 
+/* ---- the other apps (P84) ---- */
+
+typedef enum {
+  APP_MESSAGES,
+  APP_SETTINGS,
+  APP_PHOTOS,
+  APP_CLOCK,
+} AppKind;
+
+static const char *const app_ids[] = { "messages", "settings", "photos", "clock" };
+
+typedef struct
+{
+  PrielDemoWindow *window;
+  GtkWidget       *page;
+  GtkWidget       *scroller;
+  GtkAdjustment   *adjustment;
+  GtkWidget       *title_widget;
+  DemoLargeTitle  *large;
+} App;
+
+static void
+app_parts (App    *a,
+           AppKind kind)
+{
+  switch (kind) {
+  case APP_MESSAGES: {
+    DemoMessagesParts p;
+
+    demo_messages_get_parts (DEMO_MESSAGES (a->page), &p);
+    a->scroller = p.scroller, a->adjustment = p.vadjustment, a->title_widget = p.title_widget, a->large = p.large_title;
+    break;
+  }
+  case APP_SETTINGS: {
+    DemoSettingsParts p;
+
+    demo_settings_get_parts (DEMO_SETTINGS (a->page), &p);
+    a->scroller = p.root_scroller, a->title_widget = p.title_widget, a->large = p.large_title;
+    a->adjustment = priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (p.root_scroller));
+    break;
+  }
+  case APP_PHOTOS: {
+    DemoPhotosParts p;
+
+    demo_photos_get_parts (DEMO_PHOTOS (a->page), &p);
+    a->scroller = p.scroller, a->adjustment = p.vadjustment, a->title_widget = p.title_widget, a->large = p.large_title;
+    break;
+  }
+  case APP_CLOCK: {
+    DemoClockParts p;
+
+    demo_clock_get_parts (DEMO_CLOCK (a->page), &p);
+    a->scroller = p.alarms_scroller, a->title_widget = p.title_widget, a->large = p.large_title;
+    a->adjustment = priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (p.alarms_scroller));
+    break;
+  }
+  }
+}
+
+/* A window short enough that every page has something to scroll. */
+static void
+app_init (App     *a,
+          AppKind  kind,
+          gboolean reduced)
+{
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE,
+                "gtk-interface-reduced-motion", reduced ? GTK_REDUCED_MOTION_REDUCE : GTK_REDUCED_MOTION_NO_PREFERENCE, NULL);
+  a->window = priel_demo_window_new (NULL, 0, NULL);
+  gtk_window_set_default_size (GTK_WINDOW (a->window), 360, 240);
+  gtk_window_present (GTK_WINDOW (a->window));
+  spin (500);
+  a->page = priel_demo_window_open_app (a->window, app_ids[kind]);
+  spin (900);
+  app_parts (a, kind);
+  g_assert_nonnull (a->large);
+}
+
+static void
+app_done (App *a)
+{
+  gtk_window_destroy (GTK_WINDOW (a->window));
+  g_object_set (gtk_settings_get_default (), "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_NO_PREFERENCE, NULL);
+}
+
+static void
+app_scroll_to (App   *a,
+               double value)
+{
+  gtk_adjustment_set_value (a->adjustment, value);
+  spin (150);
+}
+
+static double
+app_title_bottom (App *a)
+{
+  GtkWidget      *label = demo_large_title_get_label (a->large);
+  graphene_rect_t bounds;
+
+  g_assert_nonnull (label);
+  g_assert_true (gtk_widget_compute_bounds (label, a->scroller, &bounds));
+
+  return bounds.origin.y + bounds.size.height;
+}
+
+static void
+test_app_follows_scroll (gconstpointer data)
+{
+  AppKind  kind = GPOINTER_TO_INT (data) >> 1;
+  gboolean reduced = GPOINTER_TO_INT (data) & 1;
+  App      a;
+  double   bottom, fade = 16, range;
+
+  app_init (&a, kind, reduced);
+  app_scroll_to (&a, 0);
+  g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 0);
+  g_assert_cmpfloat (gtk_widget_get_opacity (a.title_widget), ==, 0);
+  bottom = app_title_bottom (&a);
+  range = gtk_adjustment_get_upper (a.adjustment) - gtk_adjustment_get_page_size (a.adjustment);
+  g_test_message ("bottom %f range %f", bottom, range);
+  g_assert_cmpfloat (range, >, bottom + 40);
+
+  app_scroll_to (&a, bottom - fade / 2);
+  if (reduced)
+    g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 0);
+  else
+    g_assert_cmpfloat (fabs (demo_large_title_get_progress (a.large) - 0.5), <, 0.15);
+  app_scroll_to (&a, bottom + 40);
+  g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 1);
+  g_assert_cmpfloat (gtk_widget_get_opacity (a.title_widget), ==, 1);
+  app_scroll_to (&a, bottom - fade / 2);
+  if (reduced)
+    g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 0);
+  else
+    g_assert_cmpfloat (fabs (demo_large_title_get_progress (a.large) - 0.5), <, 0.15);
+  app_scroll_to (&a, 0);
+  g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 0);
+  app_done (&a);
+}
+
+static void
+app_wait_idle (App *a)
+{
+  for (int i = 0; i < 300 && priel_scroll_view_get_motion (PRIEL_SCROLL_VIEW (a->scroller), GTK_ORIENTATION_VERTICAL) != PRIEL_SCROLL_MOTION_NONE; i++)
+    spin (20);
+}
+
+static void
+test_app_header_tap (gconstpointer data)
+{
+  AppKind kind = GPOINTER_TO_INT (data);
+  App     a;
+  double  range;
+
+  app_init (&a, kind, FALSE);
+  range = gtk_adjustment_get_upper (a.adjustment) - gtk_adjustment_get_page_size (a.adjustment);
+  g_assert_cmpfloat (range, >, 60);
+  app_scroll_to (&a, range);
+  g_assert_cmpfloat (gtk_adjustment_get_value (a.adjustment), >, 60);
+  demo_large_title_scroll_to_top (a.large);
+  app_wait_idle (&a);
+  g_assert_cmpfloat (gtk_adjustment_get_value (a.adjustment), ==, 0);
+  app_done (&a);
+}
+
+/* Clock has four pages under a switcher and no large title: the bar title always shows, and the tap
+ * takes the page that shows to its top. */
+static void
+test_clock_no_title_tap_follows_page (void)
+{
+  App            a;
+  DemoClockParts p;
+  GtkAdjustment *world;
+
+  app_init (&a, APP_CLOCK, FALSE);
+  g_assert_cmpfloat (demo_large_title_get_progress (a.large), ==, 1);
+  g_assert_cmpfloat (gtk_widget_get_opacity (a.title_widget), ==, 1);
+  demo_clock_get_parts (DEMO_CLOCK (a.page), &p);
+  adw_view_stack_set_visible_child_name (p.stack, "world");
+  spin (400);
+  a.scroller = p.scrollers[1];
+  world = priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (a.scroller));
+  gtk_adjustment_set_value (world, gtk_adjustment_get_upper (world) - gtk_adjustment_get_page_size (world));
+  spin (100);
+  g_assert_cmpfloat (gtk_adjustment_get_value (world), >, 0);
+  demo_large_title_scroll_to_top (a.large);
+  a.adjustment = world;
+  app_wait_idle (&a);
+  g_assert_cmpfloat (gtk_adjustment_get_value (world), ==, 0);
+  app_done (&a);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -292,6 +488,16 @@ main (int   argc,
   g_test_add_data_func ("/demo/large-title/header-tap-fling", GINT_TO_POINTER (TRUE), test_header_tap);
   g_test_add_func ("/demo/large-title/header-tap-reduced", test_header_tap_reduced);
   g_test_add_func ("/demo/large-title/home-key", test_home_key);
+  for (int kind = APP_MESSAGES; kind <= APP_PHOTOS; kind++) {
+    g_autofree char *path = g_strdup_printf ("/demo/large-title/%s/follows-scroll", app_ids[kind]);
+    g_autofree char *reduced = g_strdup_printf ("/demo/large-title/%s/follows-scroll-reduced", app_ids[kind]);
+    g_autofree char *tap = g_strdup_printf ("/demo/large-title/%s/header-tap", app_ids[kind]);
+
+    g_test_add_data_func (path, GINT_TO_POINTER (kind << 1), test_app_follows_scroll);
+    g_test_add_data_func (reduced, GINT_TO_POINTER ((kind << 1) | 1), test_app_follows_scroll);
+    g_test_add_data_func (tap, GINT_TO_POINTER (kind), test_app_header_tap);
+  }
+  g_test_add_func ("/demo/large-title/clock/no-title-tap-follows-page", test_clock_no_title_tap_follows_page);
   g_test_add_func ("/demo/index-strip/maps-and-jumps", test_strip_maps_and_jumps);
   g_test_add_data_func ("/demo/index-strip/side-ltr", GINT_TO_POINTER (FALSE), test_strip_side);
   g_test_add_data_func ("/demo/index-strip/side-rtl", GINT_TO_POINTER (TRUE), test_strip_side);

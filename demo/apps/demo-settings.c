@@ -9,6 +9,7 @@
 #include <priel.h>
 
 #include "demo-app-scroller.h"
+#include "demo-large-title.h"
 
 typedef struct
 {
@@ -27,7 +28,12 @@ struct _DemoSettings
   GtkWidget *bin;
   GtkWidget *root_scroller;
   GtkWidget *root_content;
+  GtkWidget *root_large;
   GtkWidget *wifi_row;
+
+  GtkWidget      *header;
+  GtkWidget      *window_title;
+  DemoLargeTitle *large_title;
 
   GPtrArray *networks;
   gboolean   wifi_on;
@@ -637,7 +643,15 @@ root_content_new (DemoSettings *self)
     { "about", N_ ("About"), N_ ("Device name and system"), "org.gnome.Settings-about-symbolic" },
   };
   GtkWidget *list = gtk_list_box_new ();
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
+  /* The clamp's own margin already insets it: the title lines up with the edge of the list. */
+  self->root_large = demo_large_title_label_new (_ ("Settings"));
+  gtk_widget_set_margin_start (self->root_large, 0);
+  gtk_widget_set_margin_end (self->root_large, 0);
+  gtk_widget_set_margin_top (self->root_large, 0);
+  gtk_box_append (GTK_BOX (box), self->root_large);
+  gtk_box_append (GTK_BOX (box), list);
   gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
   gtk_widget_add_css_class (list, "boxed-list");
   for (guint i = 0; i < G_N_ELEMENTS (sections); i++) {
@@ -657,7 +671,7 @@ root_content_new (DemoSettings *self)
   }
   wifi_update_subtitle (self);
 
-  return g_object_ref_sink (clamped (list));
+  return g_object_ref_sink (clamped (box));
 }
 
 static void
@@ -671,6 +685,7 @@ build_root (DemoSettings *self)
   self->root_scroller = demo_app_scroller_new (self->mouse_drag);
   demo_app_scroller_set_child (self->root_scroller, self->root_content);
   adw_bin_set_child (ADW_BIN (self->bin), self->root_scroller);
+  demo_large_title_set_scroller (self->large_title, self->root_scroller);
 }
 
 void
@@ -703,7 +718,12 @@ demo_settings_init (DemoSettings *self)
   self->root_content = root_content_new (self);
   self->bin = adw_bin_new ();
   header = adw_header_bar_new ();
-  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), adw_window_title_new (_ ("Settings"), ""));
+  self->window_title = adw_window_title_new (_ ("Settings"), "");
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), self->window_title);
+  self->header = header;
+  self->large_title = demo_large_title_new (self->window_title);
+  demo_large_title_set_label (self->large_title, self->root_large);
+  demo_large_title_attach_header (self->large_title, header);
   toolbar = adw_toolbar_view_new ();
   adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), self->bin);
@@ -718,6 +738,7 @@ demo_settings_dispose (GObject *object)
   DemoSettings *self = DEMO_SETTINGS (object);
 
   g_clear_handle_id (&self->refresh_timeout, g_source_remove);
+  self->large_title = NULL;
   if (self->root_scroller)
     demo_app_scroller_set_child (self->root_scroller, NULL);
   g_clear_object (&self->root_scroller);
@@ -749,4 +770,8 @@ demo_settings_get_parts (DemoSettings      *self,
   parts->style_group = self->style_group;
   parts->n_networks = self->networks->len;
   parts->n_refreshes = self->n_refreshes;
+  parts->root_content = self->root_content;
+  parts->header = self->header;
+  parts->title_widget = self->window_title;
+  parts->large_title = self->large_title;
 }

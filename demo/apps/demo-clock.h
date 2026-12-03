@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-demo-window.h"
 
 G_BEGIN_DECLS
@@ -29,6 +30,10 @@ typedef struct
   GtkWidget      *pager;
   AdwViewStack   *stack;
   GtkWidget      *alarms_scroller;
+  GtkWidget      *scrollers[4];
+  GtkWidget      *header;
+  GtkWidget      *title_widget;
+  DemoLargeTitle *large_title;
   GtkWidget      *alarm_box;
   AdwBottomSheet *sheet;
   guint           n_alarms;

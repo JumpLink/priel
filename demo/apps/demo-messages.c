@@ -8,6 +8,7 @@
 #include <glib/gi18n.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
 
@@ -260,13 +261,16 @@ struct _DemoMessages
   GtkWidget       *cancel_button;
   GtkWidget       *archive_button;
 
-  GtkWidget *list;
-  GtkWidget *pinned;
-  GtkWidget *scroller;
-  GtkWidget *refresh_view;
-  guint      refresh_timeout;
-  guint      n_refreshes;
-  guint      arrived;
+  GtkWidget      *list;
+  GtkWidget      *pinned;
+  GtkWidget      *scroller;
+  GtkWidget      *refresh_view;
+  GtkWidget      *header;
+  GtkWidget      *window_title;
+  DemoLargeTitle *large_title;
+  guint           refresh_timeout;
+  guint           n_refreshes;
+  guint           arrived;
 
   PrielSelectionGesture *gesture;
 
@@ -1028,13 +1032,13 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_widget_add_css_class (label, "section");
   gtk_widget_set_margin_start (label, 12);
   gtk_widget_set_margin_top (label, 6);
-  gtk_list_header_set_child (header, label);
+  gtk_list_header_set_child (header, demo_large_title_header_new (_ ("Messages"), label));
 }
 
 static void
 header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                 GtkListHeader                    *header,
-                gpointer user_data                G_GNUC_UNUSED)
+                DemoMessages                     *self)
 {
   DemoChat   *chat = DEMO_CHAT (gtk_list_header_get_item (header));
   const char *text;
@@ -1050,7 +1054,16 @@ header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
     text = C_ ("conversation section", "Earlier");
     break;
   }
-  gtk_label_set_text (GTK_LABEL (gtk_list_header_get_child (header)), text);
+  gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (gtk_list_header_get_child (header)), "heading")), text);
+  demo_large_title_header_bind (self->large_title, header);
+}
+
+static void
+header_unbind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+                  GtkListHeader                    *header,
+                  DemoMessages                     *self)
+{
+  demo_large_title_header_unbind (self->large_title, header);
 }
 
 static void
@@ -1111,6 +1124,7 @@ build_pages (DemoMessages *self)
   self->scroller = scroller_new (self->mouse_drag);
   scroller_set_child (self->scroller, self->pinned);
   priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), self->scroller);
+  demo_large_title_set_scroller (self->large_title, self->scroller);
 }
 
 void
@@ -1161,7 +1175,8 @@ demo_messages_init (DemoMessages *self)
   g_signal_connect (factory, "bind", G_CALLBACK (bind_cb), NULL);
   g_signal_connect (factory, "unbind", G_CALLBACK (unbind_cb), NULL);
   g_signal_connect (headers, "setup", G_CALLBACK (header_setup_cb), NULL);
-  g_signal_connect (headers, "bind", G_CALLBACK (header_bind_cb), NULL);
+  g_signal_connect (headers, "bind", G_CALLBACK (header_bind_cb), self);
+  g_signal_connect (headers, "unbind", G_CALLBACK (header_unbind_cb), self);
   self->list = g_object_ref_sink (gtk_list_view_new (GTK_SELECTION_MODEL (g_object_ref (self->selection)), factory));
   gtk_list_view_set_single_click_activate (GTK_LIST_VIEW (self->list), TRUE);
   gtk_list_view_set_header_factory (GTK_LIST_VIEW (self->list), headers);
@@ -1199,6 +1214,11 @@ demo_messages_init (DemoMessages *self)
   gtk_widget_set_visible (self->archive_button, FALSE);
   g_signal_connect (self->archive_button, "clicked", G_CALLBACK (archive_selection_cb), self);
   adw_header_bar_pack_end (ADW_HEADER_BAR (header), self->archive_button);
+  self->header = header;
+  self->window_title = window_title;
+  self->large_title = demo_large_title_new (window_title);
+  demo_large_title_attach_header (self->large_title, header);
+  demo_large_title_attach_list (self->large_title, self->list);
 
   self->overlay = ADW_TOAST_OVERLAY (adw_toast_overlay_new ());
   adw_toast_overlay_set_child (self->overlay, self->refresh_view);
@@ -1217,6 +1237,8 @@ demo_messages_dispose (GObject *object)
 {
   DemoMessages *self = DEMO_MESSAGES (object);
 
+  /* The tracker belongs to the bar title and goes with it; a list header that unbinds later has none. */
+  self->large_title = NULL;
   g_clear_handle_id (&self->refresh_timeout, g_source_remove);
   if (self->undo_toast)
     g_signal_handlers_disconnect_by_func (self->undo_toast, toast_dismissed_cb, self);
@@ -1282,6 +1304,9 @@ demo_messages_get_parts (DemoMessages      *self,
   parts->model = G_LIST_MODEL (self->selection);
   parts->gesture = self->gesture;
   parts->n_refreshes = self->n_refreshes;
+  parts->header = self->header;
+  parts->title_widget = self->window_title;
+  parts->large_title = self->large_title;
 }
 
 gboolean

@@ -8,6 +8,7 @@
 #include <glib/gi18n.h>
 #include <math.h>
 
+#include "demo-large-title.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
 
@@ -1167,6 +1168,8 @@ struct _DemoPhotos
   GtkWidget       *holder, *scroller, *pinned, *list;
   AdwToastOverlay *toasts;
   GtkWidget       *title_stack, *count, *cancel_button, *delete_button;
+  GtkWidget       *header, *window_title;
+  DemoLargeTitle  *large_title;
   DemoStrips      *strips;
   GArray          *visible;
 
@@ -1221,6 +1224,7 @@ rebuild_scroller (DemoPhotos *self)
   self->scroller = scroller_new (self->mouse_drag);
   scroller_set_child (self->scroller, self->pinned);
   gtk_box_append (GTK_BOX (self->holder), self->scroller);
+  demo_large_title_set_scroller (self->large_title, self->scroller);
 }
 
 void
@@ -1640,7 +1644,7 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_widget_set_margin_end (label, 12);
   gtk_widget_set_margin_top (label, 12);
   gtk_widget_set_margin_bottom (label, 6);
-  gtk_list_header_set_child (header, label);
+  gtk_list_header_set_child (header, demo_large_title_header_new (_ ("Photos"), label));
 }
 
 static void
@@ -1651,7 +1655,16 @@ header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   guint            start = gtk_list_header_get_start (header);
   g_autofree char *text = month_label (g_array_index (self->strips->strips, Strip, start).month);
 
-  gtk_label_set_label (GTK_LABEL (gtk_list_header_get_child (header)), text);
+  gtk_label_set_label (GTK_LABEL (g_object_get_data (G_OBJECT (gtk_list_header_get_child (header)), "heading")), text);
+  demo_large_title_header_bind (self->large_title, header);
+}
+
+static void
+header_unbind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+                  GtkListHeader                    *header,
+                  DemoPhotos                       *self)
+{
+  demo_large_title_header_unbind (self->large_title, header);
 }
 
 /* ---- construction ---- */
@@ -1661,6 +1674,8 @@ demo_photos_dispose (GObject *object)
 {
   DemoPhotos *self = DEMO_PHOTOS (object);
 
+  /* The tracker belongs to the bar title and goes with it; a list header that unbinds later has none. */
+  self->large_title = NULL;
   g_clear_object (&self->chrome_anim);
   g_clear_object (&self->pinned);
   g_clear_object (&self->strips);
@@ -1693,6 +1708,7 @@ demo_photos_init (DemoPhotos *self)
   g_signal_connect (rows, "bind", G_CALLBACK (row_bind_cb), self);
   g_signal_connect (headers, "setup", G_CALLBACK (header_setup_cb), NULL);
   g_signal_connect (headers, "bind", G_CALLBACK (header_bind_cb), self);
+  g_signal_connect (headers, "unbind", G_CALLBACK (header_unbind_cb), self);
   self->list = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (g_object_ref (G_LIST_MODEL (self->strips)))), rows);
   gtk_list_view_set_header_factory (GTK_LIST_VIEW (self->list), headers);
   g_object_unref (headers);
@@ -1702,7 +1718,8 @@ demo_photos_init (DemoPhotos *self)
 
   /* The header bar: the title and, in selection mode, the count. */
   self->title_stack = gtk_stack_new ();
-  gtk_stack_add_named (GTK_STACK (self->title_stack), adw_window_title_new (_ ("Photos"), ""), "title");
+  self->window_title = adw_window_title_new (_ ("Photos"), "");
+  gtk_stack_add_named (GTK_STACK (self->title_stack), self->window_title, "title");
   self->count = gtk_label_new (_ ("Select Photos"));
   gtk_widget_add_css_class (self->count, "heading");
   gtk_stack_add_named (GTK_STACK (self->title_stack), self->count, "count");
@@ -1715,6 +1732,10 @@ demo_photos_init (DemoPhotos *self)
   adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), self->title_stack);
   adw_header_bar_pack_start (ADW_HEADER_BAR (header), self->cancel_button);
   adw_header_bar_pack_end (ADW_HEADER_BAR (header), self->delete_button);
+  self->header = header;
+  self->large_title = demo_large_title_new (self->window_title);
+  demo_large_title_attach_header (self->large_title, header);
+  demo_large_title_attach_list (self->large_title, self->list);
   gtk_widget_set_visible (self->cancel_button, FALSE);
   gtk_widget_set_visible (self->delete_button, FALSE);
 
@@ -1794,6 +1815,9 @@ demo_photos_get_parts (DemoPhotos      *self,
   parts->scroller = self->scroller;
   parts->vadjustment = scroller_vadjustment (self->scroller);
   parts->viewer = GTK_WIDGET (self->canvas);
+  parts->header = self->header;
+  parts->title_widget = self->window_title;
+  parts->large_title = self->large_title;
   parts->n_photos = self->visible->len;
   parts->n_selected = self->n_selected;
   parts->selecting = self->selecting;

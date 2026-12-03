@@ -472,6 +472,15 @@ run_photos_cases (PrielDemoWindow *window)
   spin (800);
   demo_photos_get_parts (DEMO_PHOTOS (page), &parts);
   check (parts.n_photos > 30, "photos: the grid holds the photos");
+
+  /* A finger on empty header space takes the grid to the top; the viewer is not open yet. */
+  gtk_adjustment_set_value (parts.vadjustment, 1200);
+  spin (300);
+  check (gtk_adjustment_get_value (parts.vadjustment) > 50, "photos: the grid is scrolled before the tap");
+  touch ("0 110 24\n");
+  spin (1500);
+  check (gtk_adjustment_get_value (parts.vadjustment) == 0 && demo_large_title_get_progress (parts.large_title) == 0,
+         "photos header tap: the grid is at the top and the large title shows");
   tile = demo_photos_get_tile (DEMO_PHOTOS (page), 1);
   if (!tile || !gtk_widget_compute_bounds (tile, GTK_WIDGET (window), &bounds)) {
     check (FALSE, "photos: a tile is on screen");

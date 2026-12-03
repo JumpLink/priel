@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-demo-window.h"
 
 G_BEGIN_DECLS
@@ -37,6 +38,9 @@ typedef struct
   GListModel            *model;
   PrielSelectionGesture *gesture;
   guint                  n_refreshes;
+  GtkWidget             *header;
+  GtkWidget             *title_widget;
+  DemoLargeTitle        *large_title;
 } DemoMessagesParts;
 
 void demo_messages_get_parts (DemoMessages      *self,

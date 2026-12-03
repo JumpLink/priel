@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-demo-window.h"
 
 G_BEGIN_DECLS
@@ -26,12 +27,16 @@ void demo_settings_set_mouse_drag (DemoSettings *self,
 /* For the self-test: the pieces a touch is aimed at. */
 typedef struct
 {
-  GtkWidget *root_scroller;
-  GtkWidget *wifi_refresh_view;
-  GtkWidget *wifi_list;
-  GtkWidget *style_group;
-  guint      n_networks;
-  guint      n_refreshes;
+  GtkWidget      *root_scroller;
+  GtkWidget      *wifi_refresh_view;
+  GtkWidget      *wifi_list;
+  GtkWidget      *style_group;
+  guint           n_networks;
+  guint           n_refreshes;
+  GtkWidget      *root_content;
+  GtkWidget      *header;
+  GtkWidget      *title_widget;
+  DemoLargeTitle *large_title;
 } DemoSettingsParts;
 
 void demo_settings_get_parts (DemoSettings      *self,

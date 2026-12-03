@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-demo-window.h"
 
 G_BEGIN_DECLS
@@ -26,17 +27,20 @@ void demo_photos_set_mouse_drag (DemoPhotos *self,
 /* For the self-test: the pieces a touch is aimed at, and what the viewer shows. */
 typedef struct
 {
-  GtkWidget     *scroller;
-  GtkAdjustment *vadjustment;
-  GtkWidget     *viewer;
-  guint          n_photos;
-  guint          n_selected;
-  gboolean       selecting;
-  gboolean       viewer_open;
-  gboolean       chrome_visible;
-  guint          viewer_index;
-  double         viewer_zoom;
-  gboolean       viewer_settled;
+  GtkWidget      *scroller;
+  GtkAdjustment  *vadjustment;
+  GtkWidget      *viewer;
+  GtkWidget      *header;
+  GtkWidget      *title_widget;
+  DemoLargeTitle *large_title;
+  guint           n_photos;
+  guint           n_selected;
+  gboolean        selecting;
+  gboolean        viewer_open;
+  gboolean        chrome_visible;
+  guint           viewer_index;
+  double          viewer_zoom;
+  gboolean        viewer_settled;
   /* The picture and the window it shows through, in the viewer's coordinates. */
   graphene_rect_t picture, clip;
 } DemoPhotosParts;

@@ -10,6 +10,7 @@
 #include <priel.h>
 
 #include "demo-app-scroller.h"
+#include "demo-large-title.h"
 
 enum {
   PAGE_ALARMS,
@@ -58,6 +59,9 @@ struct _DemoClock
   AdwViewStack    *stack;
   GtkWidget       *pager;
   GtkWidget       *add_button;
+  GtkWidget       *header;
+  GtkWidget       *window_title;
+  DemoLargeTitle  *large_title;
 
   GtkWidget *bins[N_PAGES];
   GtkWidget *scrollers[N_PAGES];
@@ -900,6 +904,18 @@ stopwatch_page_new (DemoClock *self)
 
 /* ---- the pages ---- */
 
+/* No large title here: the page names are the switcher's, so a title over them would say "Clock" four
+ * times. The tap on the header still scrolls the page that shows, so the tracker only follows it. */
+static void
+tap_target_update (DemoClock *self)
+{
+  GtkWidget *visible = adw_view_stack_get_visible_child (self->stack);
+
+  for (guint i = 0; i < N_PAGES; i++)
+    if (self->scrollers[i] && self->bins[i] == visible)
+      demo_large_title_set_scroller (self->large_title, self->scrollers[i]);
+}
+
 static void
 build_pages (DemoClock *self)
 {
@@ -915,6 +931,7 @@ build_pages (DemoClock *self)
     demo_app_scroller_set_child (self->scrollers[i], self->contents[i]);
     adw_bin_set_child (ADW_BIN (self->bins[i]), self->scrollers[i]);
   }
+  tap_target_update (self);
   for (GtkWidget *card = gtk_widget_get_first_child (self->alarm_box); card; card = gtk_widget_get_next_sibling (card))
     priel_swipe_bin_set_allow_mouse_drag (PRIEL_SWIPE_BIN (card), self->mouse_drag);
 }
@@ -933,6 +950,7 @@ demo_clock_set_mouse_drag (DemoClock *self,
 static void
 visible_page_changed_cb (DemoClock *self)
 {
+  tap_target_update (self);
   gtk_widget_set_visible (self->add_button,
                           g_strcmp0 (adw_view_stack_get_visible_child_name (self->stack), "alarms") == 0);
 }
@@ -984,7 +1002,12 @@ demo_clock_init (DemoClock *self)
   gtk_widget_set_vexpand (self->pager, TRUE);
 
   header = adw_header_bar_new ();
-  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), adw_window_title_new (_ ("Clock"), ""));
+  self->window_title = adw_window_title_new (_ ("Clock"), "");
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), self->window_title);
+  self->header = header;
+  self->large_title = demo_large_title_new (self->window_title);
+  demo_large_title_set_enabled (self->large_title, FALSE);
+  demo_large_title_attach_header (self->large_title, header);
   self->add_button = gtk_button_new_from_icon_name ("list-add-symbolic");
   gtk_widget_set_tooltip_text (self->add_button, _ ("New Alarm"));
   gtk_actionable_set_action_name (GTK_ACTIONABLE (self->add_button), "clock.add");
@@ -1022,6 +1045,7 @@ demo_clock_dispose (GObject *object)
   DemoClock *self = DEMO_CLOCK (object);
 
   g_clear_handle_id (&self->world_timeout, g_source_remove);
+  self->large_title = NULL;
   for (guint i = 0; i < N_PAGES; i++) {
     if (self->scrollers[i])
       demo_app_scroller_set_child (self->scrollers[i], NULL);
@@ -1061,4 +1085,9 @@ demo_clock_get_parts (DemoClock      *self,
   parts->alarm_box = self->alarm_box;
   parts->sheet = self->sheet;
   parts->n_alarms = self->alarms->len;
+  parts->header = self->header;
+  parts->title_widget = self->window_title;
+  parts->large_title = self->large_title;
+  for (guint i = 0; i < N_PAGES; i++)
+    parts->scrollers[i] = self->scrollers[i];
 }
