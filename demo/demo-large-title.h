@@ -18,6 +18,16 @@ typedef struct _DemoLargeTitle DemoLargeTitle;
 /* The large title as a label (Adwaita's .title-1), for a row, a header or a box of the page. */
 GtkWidget *demo_large_title_label_new (const char *text);
 
+/* The child of a list header that carries the large title: HEADING, the header's own section label,
+ * under a large title that only the list's first header shows (not the copy the pinned header floats
+ * at the top). Bind and unbind take SELF to hand the label over; NULL SELF only shows or hides it. */
+GtkWidget *demo_large_title_header_new (const char *text,
+                                        GtkWidget  *heading);
+void       demo_large_title_header_bind (DemoLargeTitle *self,
+                                         GtkListHeader  *header);
+void       demo_large_title_header_unbind (DemoLargeTitle *self,
+                                           GtkListHeader  *header);
+
 /* BAR_TITLE is the widget the header bar shows. The tracker lives as long as it does. */
 DemoLargeTitle *demo_large_title_new (GtkWidget *bar_title);
 

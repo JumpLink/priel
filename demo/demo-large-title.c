@@ -217,6 +217,48 @@ demo_large_title_label_new (const char *text)
   return label;
 }
 
+/* A header is a heading, and the first one of the list also carries the page's large title. The
+ * copy that the pinned header shows at the top leaves the large title out: it is only the heading. */
+GtkWidget *
+demo_large_title_header_new (const char *text,
+                             GtkWidget  *heading)
+{
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *large = demo_large_title_label_new (text);
+
+  gtk_widget_set_visible (large, FALSE);
+  gtk_box_append (GTK_BOX (box), large);
+  gtk_box_append (GTK_BOX (box), heading);
+  g_object_set_data (G_OBJECT (box), "large", large);
+  g_object_set_data (G_OBJECT (box), "heading", heading);
+
+  return box;
+}
+
+void
+demo_large_title_header_bind (DemoLargeTitle *self,
+                              GtkListHeader  *header)
+{
+  GtkWidget *box = gtk_list_header_get_child (header);
+  GtkWidget *large = g_object_get_data (G_OBJECT (box), "large");
+  GtkWidget *list = gtk_widget_get_ancestor (box, GTK_TYPE_LIST_VIEW);
+  gboolean   first = gtk_list_header_get_start (header) == 0 && list && !gtk_widget_has_css_class (list, "pinned");
+
+  gtk_widget_set_visible (large, first);
+  if (first && self)
+    demo_large_title_set_label (self, large);
+}
+
+void
+demo_large_title_header_unbind (DemoLargeTitle *self,
+                                GtkListHeader  *header)
+{
+  GtkWidget *large = g_object_get_data (G_OBJECT (gtk_list_header_get_child (header)), "large");
+
+  if (self && self->label == large)
+    demo_large_title_set_label (self, NULL);
+}
+
 DemoLargeTitle *
 demo_large_title_new (GtkWidget *bar_title)
 {

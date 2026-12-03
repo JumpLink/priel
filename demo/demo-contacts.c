@@ -676,15 +676,11 @@ config_free (gpointer data, GClosure *closure G_GNUC_UNUSED)
   g_free (data);
 }
 
-/* A header is a heading, and the first one of the list also carries the page's large title. The
- * copy that the pinned header shows at the top leaves the large title out: it is only the heading. */
 static void
 header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                  GtkListHeader                    *header,
                  gpointer user_data                G_GNUC_UNUSED)
 {
-  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *large = demo_large_title_label_new (_ ("Contacts"));
   GtkWidget *label = gtk_label_new (NULL);
 
   gtk_label_set_xalign (GTK_LABEL (label), 0);
@@ -692,12 +688,7 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_widget_add_css_class (label, "section");
   gtk_widget_set_margin_start (label, 12);
   gtk_widget_set_margin_top (label, 6);
-  gtk_widget_set_visible (large, FALSE);
-  gtk_box_append (GTK_BOX (box), large);
-  gtk_box_append (GTK_BOX (box), label);
-  g_object_set_data (G_OBJECT (box), "large", large);
-  g_object_set_data (G_OBJECT (box), "heading", label);
-  gtk_list_header_set_child (header, box);
+  gtk_list_header_set_child (header, demo_large_title_header_new (_ ("Contacts"), label));
 }
 
 static void
@@ -707,14 +698,9 @@ header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
 {
   DemoContact *contact = DEMO_CONTACT (gtk_list_header_get_item (header));
   GtkWidget   *box = gtk_list_header_get_child (header);
-  GtkWidget   *large = g_object_get_data (G_OBJECT (box), "large");
-  GtkWidget   *list = gtk_widget_get_ancestor (box, GTK_TYPE_LIST_VIEW);
-  gboolean     first = gtk_list_header_get_start (header) == 0 && list && !gtk_widget_has_css_class (list, "pinned");
 
   gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (box), "heading")), demo_contact_get_initial (contact));
-  gtk_widget_set_visible (large, first);
-  if (first && self->large_title)
-    demo_large_title_set_label (self->large_title, large);
+  demo_large_title_header_bind (self->large_title, header);
 }
 
 static void
@@ -722,10 +708,7 @@ header_unbind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                   GtkListHeader                    *header,
                   DemoContacts                     *self)
 {
-  GtkWidget *large = g_object_get_data (G_OBJECT (gtk_list_header_get_child (header)), "large");
-
-  if (self->large_title && demo_large_title_get_label (self->large_title) == large)
-    demo_large_title_set_label (self->large_title, NULL);
+  demo_large_title_header_unbind (self->large_title, header);
 }
 
 static GtkWidget *
@@ -1115,6 +1098,8 @@ demo_contacts_dispose (GObject *object)
 {
   DemoContacts *self = DEMO_CONTACTS (object);
 
+  /* The tracker belongs to the bar title and goes with it; a list header that unbinds later has none. */
+  self->large_title = NULL;
   g_clear_handle_id (&self->refresh_timeout, g_source_remove);
   if (self->undo_toast)
     g_signal_handlers_disconnect_by_func (self->undo_toast, toast_dismissed_cb, self);
