@@ -177,8 +177,9 @@ extent (PrielScrollView *self,
 
 /* Device pixels per logical pixel on the screen the view is on; 1 until it has a surface.
  *
- * PRIEL_DEVICE_SCALE overrides it, which is how a measurement reaches the grid of a screen it is
- * not running on: a headless compositor draws one device pixel per logical pixel, so a trace
+ * PRIEL_DEVICE_SCALE overrides it in builds that are not release or minsize
+ * (PRIEL_MEASUREMENT_KNOBS, src/meson.build); a shipped library never reads the variable. It is how
+ * a measurement reaches the grid of a screen it is not running on: a headless compositor draws one device pixel per logical pixel, so a trace
  * replayed under one cannot show what a phone at scale 3 puts on screen -- the figure the whole
  * measurement is about (libspongy keeps SPONGY_DENSITY for the same reason). This is the only
  * place the scale is read, so nothing else changes with it. */
@@ -191,11 +192,15 @@ device_scale (PrielScrollView *self)
   double        scale;
 
   if (forced < 0) {
+#ifdef PRIEL_MEASUREMENT_KNOBS
     const char *env = g_getenv ("PRIEL_DEVICE_SCALE");
 
     forced = env != NULL ? g_ascii_strtod (env, NULL) : 0;
     if (!isfinite (forced) || forced < 0)
       forced = 0;
+#else
+    forced = 0;
+#endif
   }
   if (forced > 0)
     return forced;

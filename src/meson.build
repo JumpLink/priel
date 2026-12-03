@@ -60,6 +60,10 @@ priel_c_args = [
   '-DPRIEL_COMPILATION',
   '-DPRIEL_LOCALEDIR="@0@"'.format(get_option('prefix') / get_option('localedir')),
 ]
+# PRIEL_DEVICE_SCALE is a measurement knob: a release or minsize build never reads it.
+if get_option('buildtype') not in ['release', 'minsize']
+  priel_c_args += '-DPRIEL_MEASUREMENT_KNOBS'
+endif
 priel_inc = include_directories('.', '../behaviour')
 
 install_headers(priel_headers, priel_version_h, subdir: 'priel-' + apiversion)
