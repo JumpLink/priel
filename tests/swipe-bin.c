@@ -54,16 +54,24 @@ on_end (GSimpleAction *a G_GNUC_UNUSED, GVariant *p G_GNUC_UNUSED, gpointer data
   ((Fixture *) data)->ended++;
 }
 
+typedef enum {
+  PAGE_FLAT,   /* no navigation view */
+  PAGE_ROOT,   /* the list is the only page: nothing to pop */
+  PAGE_PUSHED, /* the list is a page above a root: it can pop */
+} PageKind;
+
 static void
-fixture_init_full (Fixture *f,
+fixture_init_page (Fixture *f,
                    gboolean has_start,
-                   gboolean pushed)
+                   PageKind kind,
+                   gboolean rtl)
 {
   GSimpleActionGroup *group = g_simple_action_group_new ();
   GSimpleAction      *sa = g_simple_action_new ("start", NULL);
   GSimpleAction      *ea = g_simple_action_new ("end", NULL);
 
   memset (f, 0, sizeof *f);
+  gtk_widget_set_default_direction (rtl ? GTK_TEXT_DIR_RTL : GTK_TEXT_DIR_LTR);
   g_object_set (gtk_settings_get_default (), "gtk-dnd-drag-threshold", CLAIM, "gtk-enable-animations", TRUE, NULL);
   g_signal_connect (sa, "activate", G_CALLBACK (on_start), f);
   g_signal_connect (ea, "activate", G_CALLBACK (on_end), f);
@@ -103,11 +111,15 @@ fixture_init_full (Fixture *f,
   f->window = gtk_window_new ();
   gtk_widget_insert_action_group (f->window, "test", G_ACTION_GROUP (group));
   g_object_unref (group);
-  if (pushed) {
+  if (kind != PAGE_FLAT) {
     f->nav = ADW_NAVIGATION_VIEW (adw_navigation_view_new ());
     f->top = adw_navigation_page_new (f->scrolled, "Top");
-    adw_navigation_view_add (f->nav, adw_navigation_page_new (gtk_label_new ("Root"), "Root"));
-    adw_navigation_view_push (f->nav, f->top);
+    if (kind == PAGE_PUSHED) {
+      adw_navigation_view_add (f->nav, adw_navigation_page_new (gtk_label_new ("Root"), "Root"));
+      adw_navigation_view_push (f->nav, f->top);
+    } else {
+      adw_navigation_view_add (f->nav, f->top);
+    }
     gtk_widget_set_halign (GTK_WIDGET (f->nav), GTK_ALIGN_START);
     gtk_widget_set_size_request (GTK_WIDGET (f->nav), 360, -1);
     gtk_window_set_child (GTK_WINDOW (f->window), GTK_WIDGET (f->nav));
@@ -122,16 +134,36 @@ fixture_init_full (Fixture *f,
 }
 
 static void
+fixture_init_full (Fixture *f,
+                   gboolean has_start,
+                   gboolean pushed)
+{
+  fixture_init_page (f, has_start, pushed ? PAGE_PUSHED : PAGE_FLAT, FALSE);
+}
+
+static void
 fixture_init (Fixture *f,
               gboolean has_start)
 {
   fixture_init_full (f, has_start, FALSE);
 }
 
+/* Where the navigation view's left edge is on the surface: in RTL its START alignment puts the
+ * 360 px view against the right edge of the wider surface, and a trace is in surface pixels. */
+static int
+nav_left (Fixture *f)
+{
+  graphene_point_t p;
+
+  g_assert_true (gtk_widget_compute_point (GTK_WIDGET (f->nav), f->window, &GRAPHENE_POINT_INIT (0, 0), &p));
+  return (int) p.x;
+}
+
 static void
 fixture_done (Fixture *f)
 {
   gtk_window_destroy (GTK_WINDOW (f->window));
+  gtk_widget_set_default_direction (GTK_TEXT_DIR_LTR);
 }
 
 static void
@@ -151,8 +183,9 @@ inject (const char *name)
   g_free (trace);
 }
 
-/* A drag to the right at 100 px/s that stops and rests: the release is slower than a flick, so
- * only the distance decides. It starts at X0. */
+/* A drag at 100 px/s that stops and rests: the release is slower than a flick, so only the
+ * distance decides. It starts at X0 and goes right for a positive DISPLACEMENT, left for a
+ * negative one. */
 static void
 inject_slow_from (int x0,
                   int displacement)
@@ -161,8 +194,8 @@ inject_slow_from (int x0,
   char    *path = g_build_filename (g_get_tmp_dir (), "priel-swipe-bin-slow.trace", NULL);
   int      t = 0;
 
-  for (int d = 0; d <= displacement; d++, t += 10)
-    g_string_append_printf (s, "%d %d 400\n", t, x0 + d);
+  for (int d = 0; d <= abs (displacement); d++, t += 10)
+    g_string_append_printf (s, "%d %d 400\n", t, x0 + (displacement < 0 ? -d : d));
   for (int i = 0; i < 10; i++, t += 10)
     g_string_append_printf (s, "%d %d 400\n", t, x0 + displacement);
   g_assert_true (g_file_set_contents (path, s->str, -1, NULL));
@@ -329,6 +362,54 @@ test_pushed_edge_swipe_pops_and_row_stays (void)
   fixture_done (&f);
 }
 
+/* Rule 2 on a root page: nothing to pop, so the leading strip is the row's like the rest. */
+static void
+test_root_edge_swipe_opens_row (void)
+{
+  Fixture f;
+
+  fixture_init_page (&f, TRUE, PAGE_ROOT, FALSE);
+  inject_slow_from (10, CLAIM + ARM_360);
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) == f.top);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+/* Rule 2 mirrored: the leading edge is the right one and the start side opens leftwards. */
+static void
+test_rtl_pushed_row_swipe_opens_and_page_stays (void)
+{
+  Fixture f;
+
+  fixture_init_page (&f, TRUE, PAGE_PUSHED, TRUE);
+  inject_slow_from (nav_left (&f) + 360 - 80, -(CLAIM + ARM_360));
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) == f.top);
+  assert_all_at_rest (&f);
+  fixture_done (&f);
+}
+
+static void
+test_rtl_pushed_edge_swipe_pops_and_row_stays (void)
+{
+  Fixture f;
+
+  fixture_init_page (&f, TRUE, PAGE_PUSHED, TRUE);
+  PrielSwipeBin *row = g_object_ref (f.bins[0]);
+
+  inject_slow_from (nav_left (&f) + 360 - 10, -(CLAIM + ARM_360 + 60));
+  spin (600);
+  g_assert_cmpuint (f.started, ==, 0);
+  g_assert_true (adw_navigation_view_get_visible_page (f.nav) != f.top);
+  g_assert_cmpint (priel_swipe_bin_get_phase (row), ==, PRIEL_SWIPE_PHASE_REST);
+  g_assert_cmpint (priel_swipe_bin_get_offset (row), ==, 0);
+  g_object_unref (row);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -345,5 +426,8 @@ main (int   argc,
   g_test_add_func ("/swipe-bin/side-without-action-moves-nothing", test_side_without_action_moves_nothing);
   g_test_add_func ("/swipe-bin/pushed-row-swipe-opens-and-page-stays", test_pushed_row_swipe_opens_and_page_stays);
   g_test_add_func ("/swipe-bin/pushed-edge-swipe-pops-and-row-stays", test_pushed_edge_swipe_pops_and_row_stays);
+  g_test_add_func ("/swipe-bin/root-edge-swipe-opens-row", test_root_edge_swipe_opens_row);
+  g_test_add_func ("/swipe-bin/rtl-pushed-row-swipe-opens-and-page-stays", test_rtl_pushed_row_swipe_opens_and_page_stays);
+  g_test_add_func ("/swipe-bin/rtl-pushed-edge-swipe-pops-and-row-stays", test_rtl_pushed_edge_swipe_pops_and_row_stays);
   return g_test_run ();
 }
