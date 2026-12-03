@@ -70,6 +70,8 @@ struct _PrielPinnedHeader
   GtkWidget parent_instance;
 
   GtkListView *child;
+  gboolean     jumping;
+  guint        jump_to;
   GtkWidget   *copy;
   GtkWidget   *cue;
 
@@ -485,6 +487,12 @@ update_pin (PrielPinnedHeader *self,
   if (self->height <= 0 || self->height * 2 > height)
     return;
 
+  /* A header taller than its copy (a first section whose header carries a large title that the copy
+   * leaves out) is pinned when its heading reaches the top, not when its top does. */
+  if (gtk_widget_get_child_visible (h) && top_of (self, h, &top, NULL) &&
+      top + MAX (0, gtk_widget_get_height (h) - self->height) >= 0)
+    return;
+
   y = 0;
   for (n = gtk_widget_get_next_sibling (h); n && !header_of (self, n); n = gtk_widget_get_next_sibling (n))
     ;
@@ -550,11 +558,27 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
 
   /* A list view anchors on its first row when it is allocated at the start, which scrolls the
    * first header out of view. The start stays the start. */
-  if (self->vadjustment && start_value <= gtk_adjustment_get_lower (self->vadjustment) &&
+  if (self->vadjustment && !self->jumping && start_value <= gtk_adjustment_get_lower (self->vadjustment) &&
       gtk_adjustment_get_value (self->vadjustment) > start_value) {
     gtk_adjustment_set_value (self->vadjustment, start_value);
     gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
   }
+  if (self->jumping && self->vadjustment) {
+    /* The list scrolled the row into view, wherever that put it; the section's header goes to the
+     * top. */
+    for (GtkWidget *t = gtk_widget_get_first_child (GTK_WIDGET (self->child)); t; t = gtk_widget_get_next_sibling (t)) {
+      GtkListHeader *lh = header_of (self, t);
+      int            top;
+
+      if (lh && gtk_list_header_get_start (lh) == self->jump_to && gtk_widget_get_child_visible (t) &&
+          top_of (self, t, &top, NULL) && top != 0) {
+        gtk_adjustment_set_value (self->vadjustment, gtk_adjustment_get_value (self->vadjustment) + top);
+        gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
+        break;
+      }
+    }
+  }
+  self->jumping = FALSE;
   update_pin (self, width, height);
 
   if (self->focus_moved) {
@@ -805,6 +829,20 @@ priel_pinned_header_get_pinned (PrielPinnedHeader *self,
   if (height)
     *height = self->pinned ? self->height : 0;
   return self->pinned;
+}
+
+void
+priel_pinned_header_scroll_to (PrielPinnedHeader *self,
+                               guint              position)
+{
+  g_return_if_fail (PRIEL_IS_PINNED_HEADER (self));
+
+  if (!self->child)
+    return;
+  self->jumping = TRUE;
+  self->jump_to = position;
+  gtk_list_view_scroll_to (self->child, position, GTK_LIST_SCROLL_NONE, NULL);
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
 }
 
 double

@@ -59,7 +59,9 @@ the list.
    `GtkListHeader` (`gtk_list_header_get_child`, `gtklistheader.h:47`). "Live" is below. No `h`:
    nothing is pinned.
 4. `h` is child-visible and its upper edge is at 0 or below it: nothing is pinned. The list shows
-   that header itself.
+   that header itself. A header taller than the copy's (a first header that carries a large title
+   its factory leaves out of the copy) keeps showing itself until the difference has scrolled
+   out, so the copy takes over exactly where the heading line sits (P83).
 5. Otherwise the pinned section is the one of `h`. Its `GtkListHeader` gives `start` and `end`
    (`gtk_list_header_get_start`, `gtk_list_header_get_end`, `gtklistheader.h:37`, `:39`).
 6. `n` is the next sibling after `h` that is a header. If `n` exists and is child-visible, the
