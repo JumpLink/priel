@@ -1006,7 +1006,18 @@ size_allocate (GtkWidget   *widget,
     offset = 0;
   self->rendered = offset;
 
-  gtk_widget_allocate (self->content, width, height, -1,
+  /* A collapsing row is allocated less than its content's minimum: the content keeps that height
+   * and the bin's clip cuts it, instead of handing GTK an allocation below the minimum. */
+  int content_height = height;
+
+  if (self->collapse > 0) {
+    int content_min = 0;
+
+    gtk_widget_measure (self->content, GTK_ORIENTATION_VERTICAL, width, &content_min, NULL, NULL, NULL);
+    content_height = MAX (height, content_min);
+  }
+
+  gtk_widget_allocate (self->content, width, content_height, -1,
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (sign * offset, 0)));
 
   if (self->strip) {
