@@ -9,6 +9,7 @@ demo/demo-apps.c
 demo/demo-contact.c
 demo/demo-contacts.c
 demo/demo-home.c
+demo/demo-index-strip.c
 demo/demo-message-list.c
 demo/eu.jumplink.PrielDemo.desktop.in
 demo/eu.jumplink.PrielDemo.metainfo.xml.in

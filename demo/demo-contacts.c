@@ -9,6 +9,8 @@
 #include <priel.h>
 
 #include "demo-contact.h"
+#include "demo-index-strip.h"
+#include "demo-large-title.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
 
@@ -47,14 +49,19 @@ struct _DemoContacts
   AdwViewStack    *stack;
   GtkWidget       *pager;
 
-  GtkWidget *lists[3];
-  GtkWidget *bins[3];
-  GtkWidget *scrollers[3];
-  GtkWidget *pinned;
-  GtkWidget *refresh_view;
-  guint      refresh_timeout;
-  guint      n_refreshes;
-  guint      n_calls;
+  GtkWidget      *lists[3];
+  GtkWidget      *bins[3];
+  GtkWidget      *scrollers[3];
+  GtkWidget      *pinned;
+  GtkWidget      *all_overlay;
+  GtkWidget      *index_strip;
+  GtkWidget      *header;
+  GtkWidget      *window_title;
+  DemoLargeTitle *large_title;
+  GtkWidget      *refresh_view;
+  guint           refresh_timeout;
+  guint           n_refreshes;
+  guint           n_calls;
 
   PrielSelectionGesture *gesture;
 
@@ -669,11 +676,15 @@ config_free (gpointer data, GClosure *closure G_GNUC_UNUSED)
   g_free (data);
 }
 
+/* A header is a heading, and the first one of the list also carries the page's large title. The
+ * copy that the pinned header shows at the top leaves the large title out: it is only the heading. */
 static void
 header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                  GtkListHeader                    *header,
                  gpointer user_data                G_GNUC_UNUSED)
 {
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *large = demo_large_title_label_new (_ ("Contacts"));
   GtkWidget *label = gtk_label_new (NULL);
 
   gtk_label_set_xalign (GTK_LABEL (label), 0);
@@ -681,17 +692,40 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_widget_add_css_class (label, "section");
   gtk_widget_set_margin_start (label, 12);
   gtk_widget_set_margin_top (label, 6);
-  gtk_list_header_set_child (header, label);
+  gtk_widget_set_visible (large, FALSE);
+  gtk_box_append (GTK_BOX (box), large);
+  gtk_box_append (GTK_BOX (box), label);
+  g_object_set_data (G_OBJECT (box), "large", large);
+  g_object_set_data (G_OBJECT (box), "heading", label);
+  gtk_list_header_set_child (header, box);
 }
 
 static void
 header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                 GtkListHeader                    *header,
-                gpointer user_data                G_GNUC_UNUSED)
+                DemoContacts                     *self)
 {
   DemoContact *contact = DEMO_CONTACT (gtk_list_header_get_item (header));
+  GtkWidget   *box = gtk_list_header_get_child (header);
+  GtkWidget   *large = g_object_get_data (G_OBJECT (box), "large");
+  GtkWidget   *list = gtk_widget_get_ancestor (box, GTK_TYPE_LIST_VIEW);
+  gboolean     first = gtk_list_header_get_start (header) == 0 && list && !gtk_widget_has_css_class (list, "pinned");
 
-  gtk_label_set_text (GTK_LABEL (gtk_list_header_get_child (header)), demo_contact_get_initial (contact));
+  gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (box), "heading")), demo_contact_get_initial (contact));
+  gtk_widget_set_visible (large, first);
+  if (first && self->large_title)
+    demo_large_title_set_label (self->large_title, large);
+}
+
+static void
+header_unbind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
+                  GtkListHeader                    *header,
+                  DemoContacts                     *self)
+{
+  GtkWidget *large = g_object_get_data (G_OBJECT (gtk_list_header_get_child (header)), "large");
+
+  if (self->large_title && demo_large_title_get_label (self->large_title) == large)
+    demo_large_title_set_label (self->large_title, NULL);
 }
 
 static GtkWidget *
@@ -717,7 +751,8 @@ list_new (DemoContacts *self,
     GtkListItemFactory *headers = gtk_signal_list_item_factory_new ();
 
     g_signal_connect (headers, "setup", G_CALLBACK (header_setup_cb), NULL);
-    g_signal_connect (headers, "bind", G_CALLBACK (header_bind_cb), NULL);
+    g_signal_connect (headers, "bind", G_CALLBACK (header_bind_cb), self);
+    g_signal_connect (headers, "unbind", G_CALLBACK (header_unbind_cb), self);
     gtk_list_view_set_header_factory (GTK_LIST_VIEW (list), headers);
     g_object_unref (headers);
   }
@@ -769,6 +804,7 @@ build_pages (DemoContacts *self)
     }
   }
   priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), NULL);
+  gtk_overlay_set_child (GTK_OVERLAY (self->all_overlay), NULL);
   for (guint i = 0; i < 3; i++)
     adw_bin_set_child (ADW_BIN (self->bins[i]), NULL);
 
@@ -779,7 +815,9 @@ build_pages (DemoContacts *self)
   scroller_set_child (self->scrollers[KIND_RECENT], self->lists[KIND_RECENT]);
 
   priel_refresh_view_set_child (PRIEL_REFRESH_VIEW (self->refresh_view), self->scrollers[KIND_ALL]);
-  adw_bin_set_child (ADW_BIN (self->bins[KIND_ALL]), self->refresh_view);
+  gtk_overlay_set_child (GTK_OVERLAY (self->all_overlay), self->refresh_view);
+  adw_bin_set_child (ADW_BIN (self->bins[KIND_ALL]), self->all_overlay);
+  demo_large_title_set_scroller (self->large_title, self->scrollers[KIND_ALL]);
   adw_bin_set_child (ADW_BIN (self->bins[KIND_FAVOURITES]), self->scrollers[KIND_FAVOURITES]);
   adw_bin_set_child (ADW_BIN (self->bins[KIND_RECENT]), self->scrollers[KIND_RECENT]);
 }
@@ -794,6 +832,66 @@ demo_contacts_set_mouse_drag (DemoContacts *self,
   priel_refresh_view_set_allow_mouse_drag (PRIEL_REFRESH_VIEW (self->refresh_view), mouse_drag);
   priel_view_pager_set_allow_mouse_drag (PRIEL_VIEW_PAGER (self->pager), mouse_drag);
   build_pages (self);
+}
+
+/* ---- the index strip ---- */
+
+/* The first position of the section with this initial, or -1. */
+static int
+section_position (DemoContacts *self,
+                  const char   *letter)
+{
+  GtkSectionModel *model = GTK_SECTION_MODEL (self->selection);
+  guint            n = g_list_model_get_n_items (G_LIST_MODEL (model));
+
+  for (guint pos = 0, start, end; pos < n; pos = end) {
+    g_autoptr (DemoContact) contact = NULL;
+
+    gtk_section_model_get_section (model, pos, &start, &end);
+    contact = g_list_model_get_item (G_LIST_MODEL (model), start);
+    if (g_strcmp0 (demo_contact_get_initial (contact), letter) == 0)
+      return (int) start;
+  }
+
+  return -1;
+}
+
+static void
+letters_update (DemoContacts *self)
+{
+  GtkSectionModel *model = GTK_SECTION_MODEL (self->selection);
+  guint            n = g_list_model_get_n_items (G_LIST_MODEL (model));
+  g_autoptr (GPtrArray) letters = g_ptr_array_new_with_free_func (g_free);
+
+  for (guint pos = 0, start, end; pos < n; pos = end) {
+    g_autoptr (DemoContact) contact = NULL;
+
+    gtk_section_model_get_section (model, pos, &start, &end);
+    contact = g_list_model_get_item (G_LIST_MODEL (model), start);
+    g_ptr_array_add (letters, g_strdup (demo_contact_get_initial (contact)));
+  }
+  g_ptr_array_add (letters, NULL);
+  demo_index_strip_set_letters (DEMO_INDEX_STRIP (self->index_strip), (const char *const *) letters->pdata);
+}
+
+static void
+letter_changed_cb (DemoIndexStrip *strip G_GNUC_UNUSED,
+                   const char           *letter,
+                   DemoContacts         *self)
+{
+  int position = section_position (self, letter);
+
+  if (position < 0)
+    return;
+  priel_scroll_view_stop (PRIEL_SCROLL_VIEW (self->scrollers[KIND_ALL]));
+  priel_pinned_header_scroll_to (PRIEL_PINNED_HEADER (self->pinned), (guint) position);
+}
+
+static void
+visible_page_cb (DemoContacts *self)
+{
+  demo_large_title_set_enabled (self->large_title,
+                                g_strcmp0 (adw_view_stack_get_visible_child_name (self->stack), "all") == 0);
 }
 
 static void
@@ -911,6 +1009,32 @@ demo_contacts_init (DemoContacts *self)
   priel_view_pager_set_stack (PRIEL_VIEW_PAGER (self->pager), self->stack);
   gtk_widget_set_vexpand (self->pager, TRUE);
 
+  /* The index strip and its bubble float over the first page, on its trailing side. */
+  self->all_overlay = g_object_ref_sink (gtk_overlay_new ());
+  self->index_strip = demo_index_strip_new ();
+  gtk_widget_set_halign (self->index_strip, GTK_ALIGN_END);
+  gtk_widget_set_valign (self->index_strip, GTK_ALIGN_FILL);
+  gtk_widget_set_margin_top (self->index_strip, 12);
+  gtk_widget_set_margin_bottom (self->index_strip, 12);
+  {
+    GtkWidget *bubble = gtk_label_new (NULL);
+
+    gtk_widget_add_css_class (bubble, "index-bubble");
+    gtk_widget_add_css_class (bubble, "osd");
+    gtk_widget_add_css_class (bubble, "title-1");
+    gtk_widget_set_halign (bubble, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign (bubble, GTK_ALIGN_CENTER);
+    gtk_widget_set_can_target (bubble, FALSE);
+    gtk_accessible_update_property (GTK_ACCESSIBLE (bubble), GTK_ACCESSIBLE_PROPERTY_LABEL, "", -1);
+    gtk_widget_set_visible (bubble, FALSE);
+    gtk_overlay_add_overlay (GTK_OVERLAY (self->all_overlay), bubble);
+    demo_index_strip_set_bubble (DEMO_INDEX_STRIP (self->index_strip), bubble);
+  }
+  gtk_overlay_add_overlay (GTK_OVERLAY (self->all_overlay), self->index_strip);
+  g_signal_connect (self->index_strip, "letter-changed", G_CALLBACK (letter_changed_cb), self);
+  g_signal_connect_swapped (self->selection, "items-changed", G_CALLBACK (letters_update), self);
+  letters_update (self);
+
   /* The header bar: the title and, in selection mode, the count. */
   window_title = adw_window_title_new (_ ("Contacts"), "");
   self->count = gtk_label_new (NULL);
@@ -921,6 +1045,12 @@ demo_contacts_init (DemoContacts *self)
   gtk_stack_add_named (GTK_STACK (self->title_stack), self->count, "count");
   header = adw_header_bar_new ();
   adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), self->title_stack);
+  self->header = header;
+  self->window_title = window_title;
+  self->large_title = demo_large_title_new (window_title);
+  demo_large_title_attach_header (self->large_title, header);
+  demo_large_title_attach_list (self->large_title, self->lists[KIND_ALL]);
+  g_signal_connect_swapped (self->stack, "notify::visible-child-name", G_CALLBACK (visible_page_cb), self);
 
   self->cancel_button = gtk_button_new_with_mnemonic (_ ("_Cancel"));
   gtk_widget_set_visible (self->cancel_button, FALSE);
@@ -998,6 +1128,7 @@ demo_contacts_dispose (GObject *object)
     g_clear_object (&self->scrollers[i]);
   }
   g_clear_object (&self->pinned);
+  g_clear_object (&self->all_overlay);
   g_clear_object (&self->lists[KIND_FAVOURITES]);
   g_clear_object (&self->lists[KIND_RECENT]);
   g_clear_object (&self->refresh_view);
@@ -1109,6 +1240,10 @@ demo_contacts_get_parts (DemoContacts      *self,
   parts->recent_list = self->lists[KIND_RECENT];
   parts->refresh_view = self->refresh_view;
   parts->pinned_header = self->pinned;
+  parts->index_strip = self->index_strip;
+  parts->header = self->header;
+  parts->title_widget = self->window_title;
+  parts->large_title = self->large_title;
   parts->all_vadjustment = scroller_vadjustment (self->scrollers[KIND_ALL]);
   parts->all_model = G_LIST_MODEL (self->selection);
   parts->gesture = self->gesture;

@@ -18,4 +18,12 @@
   --priel-press-dim: 0.85;
   /* Short, so the tile is back before the viewer it opens has moved. */
   --priel-press-duration: 100ms;
+  /* The index strip of a sectioned list is a rail for a thumb: wider than a letter, narrower than
+   * Adwaita's 34 px button, so it does not take a column of the list. */
+  --priel-index-strip-width: 28px;
+  /* The letter bubble is a title-1 letter in an osd chip: large enough to read past a thumb. */
+  --priel-index-bubble-size: 64px;
+  /* The bubble goes as it came: half of Adwaita's 200 ms state change, so a quick drag does not
+   * leave a trail of it. */
+  --priel-index-bubble-duration: 100ms;
 }

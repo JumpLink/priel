@@ -787,6 +787,11 @@ upstream-candidates log. Never a palette colour, a new font or a new radius fami
 | Tile press scale 0.96 | `--priel-press-scale`, rule `.priel-tile:active` | a picture tile has no background to tint and no Adwaita press, so a thumb gets no sign the tile took the touch; dropped under reduced motion | iOS and Android press feedback, behaviour only (P82) |
 | Tile press dim 0.85 | `--priel-press-dim` | the dim of a tile, where a card takes an 8 % overlay (stock `.card.activatable:active`, kept as is) | as above |
 | Press transition 100 ms | `--priel-press-duration` | half of Adwaita's 200 ms state change, so the tile is back before the viewer it opens has moved | as above |
+| Large title fade 16 px | `large_title_fade_px` | Adwaita has no large title; the header bar's own title fades in over the last 16 px of the large one leaving, following the scroll both ways, a hard switch under reduced motion | iOS large title, behaviour only (P83) |
+| Scroll to a position on the navigation spring (1, 1, 1000) | `PRIEL_SCROLL_MOTION_SCROLL_TO`, no new value | a tap on the header bar needs a scroll that is neither a fling nor a settle; it reuses the page-push spring and jumps under reduced motion | iOS status-bar tap, Android (P83) |
+| Index strip width 28 px | `--priel-index-strip-width` | a rail for a thumb on the trailing edge, narrower than Adwaita's 34 px button | iOS and Android contact lists (P83) |
+| Index bubble 64 px | `--priel-index-bubble-size` | the letter under the finger, large enough to read past a thumb; an `.osd` `.title-1` label | as above |
+| Index bubble transition 100 ms | `--priel-index-bubble-duration` | half of Adwaita's 200 ms state change, dropped under reduced motion | as above |
 
 ## Variants and how to produce them
 

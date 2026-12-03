@@ -62,7 +62,7 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
-demo_window_sources = files('apps/demo-photos.c', 'apps/demo-app-scroller.c', 'apps/demo-clock.c', 'apps/demo-messages.c', 'apps/demo-settings.c', 'demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
+demo_window_sources = files('apps/demo-photos.c', 'apps/demo-app-scroller.c', 'apps/demo-clock.c', 'apps/demo-messages.c', 'apps/demo-settings.c', 'demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'demo-index-strip.c', 'demo-large-title.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
 
 executable('priel-demo',
   'main.c',
@@ -95,6 +95,20 @@ test('demo presets',
 test('demo photos viewer',
   executable('test-demo-photos-viewer',
     '../tests/demo-photos-viewer.c',
+    demo_window_sources,
+    demo_resources,
+    c_args: demo_c_args,
+    dependencies: demo_test_deps,
+    include_directories: demo_test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+# The large title, the tap on the header and the index strip of Contacts (P83).
+test('demo large title',
+  executable('test-demo-large-title',
+    '../tests/demo-large-title.c',
     demo_window_sources,
     demo_resources,
     c_args: demo_c_args,

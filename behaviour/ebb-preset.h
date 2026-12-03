@@ -85,4 +85,8 @@ typedef struct
    * rounding rather than a position of its own, px. Up to this much is carried by whatever moves
    * the content, so the content keeps the position it was given. */
   double child_quantise_px;
+
+  /* The distance over which a page's own title fades in as its large title leaves under the header
+   * bar, px: the title follows the scroll position, and this is how much of it makes the fade. */
+  double large_title_fade_px;
 } EbbScrollPreset;

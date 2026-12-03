@@ -8,6 +8,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-large-title.h"
 #include "priel-demo-window.h"
 
 G_BEGIN_DECLS
@@ -36,6 +37,10 @@ typedef struct
   GtkWidget             *all_list, *recent_list;
   GtkWidget             *refresh_view;
   GtkWidget             *pinned_header;
+  GtkWidget             *index_strip;
+  GtkWidget             *header;
+  GtkWidget             *title_widget;
+  DemoLargeTitle        *large_title;
   GtkAdjustment         *all_vadjustment;
   GListModel            *all_model;
   PrielSelectionGesture *gesture;

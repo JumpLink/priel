@@ -70,5 +70,8 @@ priel_adwaita_scroll_preset (EbbScrollPreset *preset)
     .press_delay_ms = 100,
     .press_flash_ms = 64,
     .child_quantise_px = 2,
+    /* Adwaita has no large title. Half of a 32 px title line: long enough to read as a fade, short
+     * enough that the bar's title is whole before the large one is out of sight. */
+    .large_title_fade_px = 16,
   };
 }

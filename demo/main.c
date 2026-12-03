@@ -324,6 +324,13 @@ run_contacts_cases (PrielDemoWindow *window)
   spin (1500);
   check (gtk_adjustment_get_value (adjustment) > 100, "scroll: a drag scrolls the list");
 
+  /* Large title and header tap. */
+  check (demo_large_title_get_progress (parts.large_title) == 1, "large title: scrolled out, the header title shows");
+  demo_large_title_scroll_to_top (parts.large_title);
+  spin (1200);
+  check (gtk_adjustment_get_value (adjustment) == 0 && demo_large_title_get_progress (parts.large_title) == 0,
+         "header tap: the list is at the top and the large title shows");
+
   /* Fling. */
   gtk_adjustment_set_value (adjustment, 0);
   spin (300);
