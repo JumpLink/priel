@@ -87,6 +87,7 @@ under v0 rule 1. The five widgets each get a spec phase (F) and a build phase (S
 | [72](p72-scroll-stutter.md) | Why the engine had no momentum, measured on the 6T | O | 70 | the coast survives a scrollable child |
 | 82 | Photos opens from its tile; tiles and cards take a press | S | 71, P79 | the viewer grows from the tile and shrinks back, `.priel-tile` press feedback, tests |
 | 83 | Large title, tap on the header, index strip | S | 73, 82 | Contacts: the title shrinks into the header bar with the scroll, a tap on the bar scrolls to the top, an A–Z strip with a haptic tick, tests |
+| 84 | Large title on the other apps | S | 83 | Messages, Settings and Photos get the large title and the header tap; Clock only the tap (its title is the switcher's); the strip stays Contacts-only; the self-test flake hunt |
 
 The "Needs" column is authoritative. The tracks:
 
