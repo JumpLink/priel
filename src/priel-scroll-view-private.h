@@ -20,6 +20,7 @@ typedef enum {
   PRIEL_SCROLL_MOTION_FLING,
   PRIEL_SCROLL_MOTION_SPRING_BACK,
   PRIEL_SCROLL_MOTION_BOUNCE,
+  PRIEL_SCROLL_MOTION_SCROLL_TO,
 } PrielScrollMotion;
 
 /* Overdrag in px: negative before the start, positive past the end. 0 lets go without a spring. */
@@ -34,6 +35,15 @@ void priel_scroll_view_release_overdrag (PrielScrollView *self,
 void priel_scroll_view_start_fling (PrielScrollView *self,
                                     GtkOrientation   orientation,
                                     double           velocity);
+
+/* Ends whatever moves the content (a fling, a settle, a scroll to a position) where it stands. */
+void priel_scroll_view_stop (PrielScrollView *self);
+/* Scrolls to VALUE on the spring of a page push: it follows the adjustment's own clamping, stops
+ * at once on a touch, and jumps under reduced motion or with animations off. A fling or a settle
+ * running is ended first. */
+void priel_scroll_view_scroll_to (PrielScrollView *self,
+                                  GtkOrientation   orientation,
+                                  double           value);
 
 /* Displacement of the internal window, unrounded px, down and right positive. */
 double            priel_scroll_view_get_displacement (PrielScrollView *self,

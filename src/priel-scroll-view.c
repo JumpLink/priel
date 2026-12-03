@@ -493,6 +493,35 @@ start_spring (PrielScrollView  *self,
 }
 
 static void
+scroll_to_value_cb (double   value,
+                    gpointer user_data)
+{
+  gpointer        *data = user_data;
+  PrielScrollView *self = data[0];
+
+  write_value (self, GPOINTER_TO_INT (data[1]), value);
+}
+
+static void
+scroll_to_done_cb (AdwAnimation *animation G_GNUC_UNUSED,
+                   gpointer                user_data)
+{
+  gpointer        *data = user_data;
+  PrielScrollView *self = data[0];
+
+  self->axes[GPOINTER_TO_INT (data[1])].anim_kind = PRIEL_SCROLL_MOTION_NONE;
+}
+
+static gboolean
+reduced_motion (PrielScrollView *self)
+{
+  int value = 0;
+
+  g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-interface-reduced-motion", &value, NULL);
+  return value == GTK_REDUCED_MOTION_REDUCE;
+}
+
+static void
 settle_axis (PrielScrollView *self,
              int              a,
              double           velocity)
@@ -1975,6 +2004,45 @@ priel_scroll_view_start_fling (PrielScrollView *self,
 {
   if (axis_may_scroll (self, orientation))
     start_fling (self, orientation, velocity);
+}
+
+void
+priel_scroll_view_stop (PrielScrollView *self)
+{
+  stop_all (self, TRUE);
+}
+
+void
+priel_scroll_view_scroll_to (PrielScrollView *self,
+                             GtkOrientation   orientation,
+                             double           value)
+{
+  Axis               *ax = &self->axes[orientation];
+  AdwAnimationTarget *target;
+  gpointer           *data;
+  double              from;
+
+  stop_all (self, TRUE);
+  value = CLAMP (value, value_low (ax), value_high (ax));
+  from = gtk_adjustment_get_value (ax->adj);
+
+  if (from == value)
+    return;
+  if (!animations_enabled (self) || reduced_motion (self) || !gtk_widget_get_mapped (GTK_WIDGET (self))) {
+    write_value (self, orientation, value);
+    return;
+  }
+
+  data = g_new (gpointer, 2);
+  data[0] = self;
+  data[1] = GINT_TO_POINTER (orientation);
+  target = adw_callback_animation_target_new (scroll_to_value_cb, data, g_free);
+  /* The navigation spring: a scroll to a position is a move between two places, as a page push is. */
+  ax->anim = adw_spring_animation_new (GTK_WIDGET (self), from, value, adw_spring_params_new (1, 1, 1000), target);
+  adw_spring_animation_set_clamp (ADW_SPRING_ANIMATION (ax->anim), TRUE);
+  ax->anim_kind = PRIEL_SCROLL_MOTION_SCROLL_TO;
+  g_signal_connect (ax->anim, "done", G_CALLBACK (scroll_to_done_cb), data);
+  adw_animation_play (ax->anim);
 }
 
 double
