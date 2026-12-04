@@ -17,7 +17,9 @@ demo/eu.jumplink.PrielDemo.metainfo.xml.in
 demo/main.c
 demo/priel-demo-window.c
 demo/priel-demo-window.ui
+src/priel-adaptive-pane.c
 src/priel-composer-bar.c
+src/priel-filter-chip.c
 src/priel-message-entry.c
 src/priel-refresh-view.c
 src/priel-selection-gesture.c

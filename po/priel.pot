@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 18:49+0100\n"
+"POT-Creation-Date: 2026-12-04 20:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -299,7 +299,7 @@ msgid "Message"
 msgstr ""
 
 #: demo/apps/demo-messages.c:635 src/priel-composer-bar.c:345
-#: src/priel-composer-bar.c:502
+#: src/priel-composer-bar.c:490
 msgid "Send"
 msgstr ""
 
@@ -920,7 +920,8 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: demo/apps/demo-photos.c:1762
+#: demo/apps/demo-photos.c:1762 src/priel-adaptive-pane.c:648
+#: src/priel-adaptive-pane.c:649
 msgid "Close"
 msgstr ""
 
@@ -1419,6 +1420,11 @@ msgstr ""
 
 #: demo/priel-demo-window.ui:153
 msgid "Pull it down or flick it away"
+msgstr ""
+
+#: src/priel-filter-chip.c:82
+#, c-format
+msgid "Remove “%s”"
 msgstr ""
 
 #: src/priel-refresh-view.c:236 src/priel-refresh-view.c:992
