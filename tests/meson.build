@@ -809,3 +809,51 @@ foreach state : [ 'closed', 'inline', 'inline-long' ]
     )
   endforeach
 endforeach
+
+# The key table of docs/design/filter-chip.md as vectors.
+test('filter-chip rules',
+  executable('test-filter-chip-rules',
+    'filter-chip-rules.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+  is_parallel: false,
+)
+
+# The chip's keys and signal.
+test('filter-chip keys',
+  executable('test-filter-chip-keys',
+    'filter-chip-keys.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# The chip's geometry table of docs/design/filter-chip.md, at 100 % and 200 % text and in RTL.
+test('filter-chip geometry',
+  executable('test-filter-chip-geometry',
+    'filter-chip-geometry.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# PrielFilterChip and assistive technology.
+test('a11y filter-chip',
+  executable('test-a11y-filter-chip',
+    'a11y-filter-chip.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
