@@ -1,6 +1,6 @@
 # P42 — The composer, built
 
-Status: open — may start now (P41 done 2026-12-04)
+Status: done 2026-12-04 — `PrielMessageEntry` and `PrielComposerBar`, slots packed as in `GtkActionBar`
 Executor: `paid-sonnet` · Needs: P41 · Unblocks: P43, P97
 
 **Goal.** `PrielMessageEntry` and `PrielComposerBar` in `src/`, LGPL-2.1-or-later, in the GIR, with
