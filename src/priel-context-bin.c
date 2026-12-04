@@ -133,8 +133,16 @@ update_marks (PrielContextBin *self)
     return;
 
   if (menu && !self->host_shortcuts) {
-    GtkShortcut *shortcut = gtk_shortcut_new (gtk_shortcut_trigger_create_for_menu (),
-                                              gtk_callback_action_new (host_popup_cb, self, NULL));
+    /* gtk_shortcut_trigger_create_for_menu () is GTK 4.24; below it, the same two keys by hand. */
+#if GTK_CHECK_VERSION(4, 23, 0)
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    GtkShortcutTrigger *trigger = gtk_shortcut_trigger_create_for_menu ();
+    G_GNUC_END_IGNORE_DEPRECATIONS
+#else
+    GtkShortcutTrigger *trigger = gtk_alternative_trigger_new (gtk_keyval_trigger_new (GDK_KEY_Menu, 0),
+                                                               gtk_keyval_trigger_new (GDK_KEY_F10, GDK_SHIFT_MASK));
+#endif
+    GtkShortcut *shortcut = gtk_shortcut_new (trigger, gtk_callback_action_new (host_popup_cb, self, NULL));
 
     self->host_shortcuts = gtk_shortcut_controller_new ();
     gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (self->host_shortcuts), shortcut);

@@ -17,13 +17,21 @@ priel_version_micro = version_arr[2].to_int()
 apiversion = priel_version_major.to_string()
 soversion = 0
 
-gtk_dep = dependency('gtk4', version: '>= 4.24')
-adw_dep = dependency('libadwaita-1', version: '>= 1.10')
+# The floor is what Curlew's Intel macOS closure ships (gtk 4.22.4, libadwaita 1.9.3). Newer API
+# warns; the one guarded exception is in priel-context-bin.c.
+gtk_dep = dependency('gtk4', version: '>= 4.22')
+adw_dep = dependency('libadwaita-1', version: '>= 1.9')
 
 gi_scanner = find_program('g-ir-scanner', required: get_option('introspection'))
 introspection = gi_scanner.found()
 
 add_project_arguments('-DG_LOG_DOMAIN="Priel"', language: 'c')
+add_project_arguments(
+  '-DGDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_22',
+  '-DGDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_22',
+  '-DADW_VERSION_MIN_REQUIRED=ADW_VERSION_1_9',
+  '-DADW_VERSION_MAX_ALLOWED=ADW_VERSION_1_9',
+  language: 'c')
 
 subdir('behaviour')
 subdir('src')
