@@ -1,6 +1,6 @@
 # P42 — The composer, built
 
-Status: open — **blocked: P41**
+Status: open — may start now (P41 done 2026-12-04)
 Executor: `paid-sonnet` · Needs: P41 · Unblocks: P43, P97
 
 **Goal.** `PrielMessageEntry` and `PrielComposerBar` in `src/`, LGPL-2.1-or-later, in the GIR, with

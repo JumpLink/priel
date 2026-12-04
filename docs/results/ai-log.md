@@ -57,3 +57,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P84 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P85 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P89 | `paid-sonnet` (CI on Windows and macOS; follow-up for P43: ship `libpriel-0` and `Priel-0.typelib` through a package declaring `gjsify.prebuilds`) | 0 | none yet |
+| P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |

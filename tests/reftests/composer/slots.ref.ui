@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- slots: a start and an end child, three lines: both sit on the bottom line -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child><object class="GtkBox">
+      <property name="orientation">vertical</property>
+      <property name="spacing">6</property>
+      <property name="vexpand">true</property>
+      <property name="valign">end</property>
+      <property name="margin-top">6</property>
+      <property name="margin-bottom">12</property>
+      <property name="margin-start">12</property>
+      <property name="margin-end">12</property>
+      <style><class name="card"/><class name="bar"/></style>
+      <child><object class="GtkBox"><property name="spacing">6</property>
+        <child><object class="GtkButton"><property name="icon-name">list-add-symbolic</property><property name="valign">end</property><style><class name="circular"/><class name="flat"/></style></object></child>
+        <child><object class="GtkOverlay"><property name="hexpand">true</property><style><class name="entry"/></style>
+          <property name="child"><object class="GtkScrolledWindow">
+            <property name="hscrollbar-policy">never</property>
+            <property name="vscrollbar-policy">external</property>
+            <property name="propagate-natural-height">true</property>
+            <property name="min-content-height">34</property>
+            <property name="max-content-height">106</property>
+            <style><class name="undershoot-top"/><class name="undershoot-bottom"/></style>
+            <property name="child"><object class="GtkTextView">
+              <property name="wrap-mode">word-char</property>
+              <property name="accepts-tab">false</property>
+              <property name="cursor-visible">false</property>
+              <property name="top-margin">8</property>
+              <property name="bottom-margin">8</property>
+              <property name="left-margin">6</property>
+              <property name="right-margin">6</property>
+              <style><class name="inline"/></style>
+              <property name="buffer"><object class="GtkTextBuffer"><property name="text">Low water is at 14:20.
+We set off from the old jetty at noon.
+Bring boots.</property></object></property>
+            </object></property>
+          </object></property>
+        </object></child>
+        <child><object class="GtkButton"><property name="icon-name">face-smile-symbolic</property><property name="valign">end</property><style><class name="circular"/><class name="flat"/></style></object></child>
+        <child><object class="GtkButton"><property name="icon-name">go-up-symbolic</property><property name="valign">end</property><style><class name="circular"/><class name="suggested-action"/></style></object></child>
+      </object></child>
+    </object></child>
+  </object>
+</interface>

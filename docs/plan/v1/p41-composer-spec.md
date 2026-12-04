@@ -1,6 +1,6 @@
 # P41 — `PrielMessageEntry` and `PrielComposerBar`: look and motion, specified
 
-Status: open — may start now (decision 0009, point 2). Windows and macOS gate the consumer, P43, not the spec
+Status: done 2026-12-04 — spec `docs/design/composer.md`, signed per decision 0008
 Executor: `paid-opus` + Fable (`anthropic/claude-fable-5-2`; check `kontingent`, line `7d-fable`)
 Needs: nothing · Unblocks: P42
 

@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/composer.md, "CSS nodes and stylesheet". Here .bar stands for composer-bar
+ * and .entry for message-entry. */
+.bar { padding: 6px; }
+.entry:disabled { filter: opacity(var(--disabled-opacity)); }
+.bar.focused {
+  outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
+  outline-offset: -1px;
+}
+
+@media (prefers-contrast: more) {
+  .bar.focused { outline-color: color-mix(in srgb, var(--accent-color) 80%, transparent); }
+}
