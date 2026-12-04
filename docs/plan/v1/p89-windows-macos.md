@@ -1,6 +1,6 @@
 # P89 — Priel on Windows and macOS
 
-Status: open — may start now ([decision 0009](../../decisions/0009-all-widgets-in-c.md), point 3)
+Status: done 2026-12-04 — CI builds and tests on Linux, Windows x64 (MSYS2 UCRT64), macOS arm64 and x64; floor GTK 4.22 / libadwaita 1.9
 Executor: `paid-sonnet` · Needs: nothing · Unblocks: P43, P94, P97
 
 **Goal.** Priel builds on Windows (x64) and macOS (arm64 and x64) against the same GTK and

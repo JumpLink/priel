@@ -1,6 +1,6 @@
 # P43 — Lotsman uses the composer
 
-Status: open — **blocked: P89** (P42 done 2026-12-04)
+Status: open — may start now (P42 and P89 done 2026-12-04)
 Executor: `paid-sonnet` · Needs: P42, P89 (Lotsman ships on Windows and macOS) · Unblocks: P97
 
 **Goal.** Lotsman's chat widget writes its messages in `PrielComposerBar`, and the part of its own
