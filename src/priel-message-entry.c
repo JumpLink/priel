@@ -159,16 +159,16 @@ sync_placeholder (PrielMessageEntry *self)
     gtk_accessible_reset_property (GTK_ACCESSIBLE (self->text_view), GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER);
 }
 
-/* The line height the text view will give a line, asked of Pango: GtkTextView's own
+/* The line height the text view will give a line, asked of Pango, rounded to the nearest pixel as the text view does: GtkTextView's own
  * gtk_text_view_get_line_yrange() would start its layout validation before the text is allocated. */
 static int
 measure_line (PrielMessageEntry *self)
 {
   g_autoptr (PangoLayout) layout = gtk_widget_create_pango_layout (self->text_view, "Mg");
-  int height = 0;
+  PangoRectangle logical;
 
-  pango_layout_get_pixel_size (layout, NULL, &height);
-  return height;
+  pango_layout_get_extents (layout, NULL, &logical);
+  return PANGO_PIXELS (logical.height);
 }
 
 static void
@@ -193,6 +193,7 @@ update_metrics (PrielMessageEntry *self)
   gtk_widget_set_margin_top (self->hint, inset);
   gtk_widget_set_margin_start (self->hint, SIDE_INSET);
   gtk_widget_set_margin_end (self->hint, SIDE_INSET);
+  gtk_widget_queue_resize (self->text_view);
 }
 
 static gboolean
