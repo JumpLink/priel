@@ -446,3 +446,5 @@ No value was added: nothing in `src/stylesheet/tokens.css`, no preset field.
     both inputs. The alternative is clearing on submit, which loses the draft of a refused send.
 14. **The bar has no margin and no clamp.** Recommended: the host places it, 12 / 12 / 6 as a
     bottom bar. The alternative is a margin in the widget's own rule, as Lotsman's frame has.
+
+Signed off: 2026-12-04 (orchestrating session, by delegation per 0008: all fourteen as recommended; findings 6 and the five-line cap go to the device review)
