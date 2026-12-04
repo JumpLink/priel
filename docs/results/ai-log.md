@@ -56,3 +56,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P83 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P84 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
 | P85 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
+| P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |

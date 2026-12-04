@@ -771,6 +771,48 @@ stock widgets under `dev/headless-run` at 360 px wide with libadwaita 1.10.0 and
 - An accessible with the state `hidden` is not presented (`gtkaccessible.c:1413-1443`,
   `a11y/gtkatspicontext.c:683`, `:732`, `:2129`).
 
+## Composer (read for P41)
+
+Read on 2026-12-04 for `composer.md`. Stylesheet and libadwaita lines are `42f647ff`, GTK lines
+are `d706775788` (4.23.2-118). *Measured* means stock widgets under `dev/headless-run` at 360 px
+wide with libadwaita 1.10.0 and GTK 4.24.2, font Adwaita Sans 11.
+
+- `GtkEntry`: `min-height: 34px`, 9 px of padding at the sides, the button radius, a focus ring on
+  `:focus-within` (`widgets/_entries.scss:4-7`, `:17`). Its placeholder extends `.dimmed`
+  (`:20-22`), and a disabled entry is `filter: opacity(var(--disabled-opacity))` (`:40`).
+  `GtkText` shows the placeholder while the buffer is empty and no preedit is in progress
+  (`gtktext.c:3791-3800`).
+- `GtkTextView` has no `placeholder-text` property (*measured* with
+  `g_object_class_find_property`; `GtkEntry` has one). Its role is
+  `GTK_ACCESSIBLE_ROLE_TEXT_BOX` (`gtktextview.c:1949`) with `multi-line` TRUE (`:2099-2102`),
+  `accepts-tab` defaults to TRUE (`:2043`), and it emits `preedit-changed` (`:1531`). It accepts
+  `GTK_ACCESSIBLE_PROPERTY_PLACEHOLDER` (`gtkenums.h:1635`, *measured*).
+- `textview.inline` is transparent and inherits its colour, also when disabled
+  (`widgets/_views.scss:20-37`).
+- *Measured:* a line of a text view is 18 px at 100 % text and 35 px at 200 %
+  (`gtk_text_view_get_line_yrange`); a fresh Pango layout of the same widget reports 36 px at
+  200 %. A one-line label is 18 px, a `.caption` label 17 px, both doubled at 200 %. A circular
+  icon button is 34 × 34 px at both scales.
+- `button.suggested-action` is filled with `--accent-bg-color` and coloured `--accent-fg-color`
+  (`widgets/_buttons.scss:220-228`). `button.destructive-action` is `--destructive-color` on 15 %
+  of `currentColor`, 20 % hovered and 35 % pressed (`:10-12`, `:183-193`).
+- The focus ring: `outline` 2 px, offset minus its width unless given, of `--accent-color` at
+  50 %, 80 % under `prefers-contrast: more` (`_drawing.scss:12-27`, `_colors.scss:260-261`,
+  `:307-308`), moving with `$focus_transition`, 200 ms `$ease-out-quad` (`_common.scss:3-5`). A
+  card has it at offset −1 px (`widgets/_misc.scss:223`). A row whose focus is on a descendant
+  draws it by the class `focused` (`widgets/_lists.scss:277`), which `AdwEntryRow` sets while its
+  text has the focus (`adw-entry-row.c:132-154`).
+- `GtkScrolledWindow` adds the scrollbar's minimum size to its request for the policies
+  `ALWAYS` and `AUTOMATIC` (`gtkscrolledwindow.c:933-936`, `:1947-1955`); the slider's minimum
+  length is 40 px (`widgets/_scrolling.scss:2`). *Measured*, an empty text view inside with
+  `propagate-natural-height`: minimum and natural height 58 px under `AUTOMATIC` and `ALWAYS`,
+  with and without overlay scrolling; 18 and 18 under `NEVER`; 0 and 18 under `EXTERNAL`.
+- `.toolbar { padding: 6px }` is `widgets/_toolbars.scss:92`.
+- *Measured* in the icon theme: `go-up-symbolic`, `process-stop-symbolic` and
+  `mail-send-symbolic` exist; `send-symbolic`, `arrow-up-symbolic`, `paper-plane-symbolic` and any
+  `-rtl` variant of the first and third do not.
+- The vocabulary has no minimum size for a touch target. Adwaita's own answer is the 34 px button.
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value
