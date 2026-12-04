@@ -70,8 +70,8 @@ prepare (GtkBuilder *builder,
   else if (g_str_equal (state, "status"))
     priel_composer_bar_set_status (bar, "Not connected. The message is kept.");
   else if (g_str_equal (state, "slots")) {
-    priel_composer_bar_append_start (bar, slot_button ("list-add-symbolic"));
-    priel_composer_bar_append_end (bar, slot_button ("face-smile-symbolic"));
+    priel_composer_bar_pack_start (bar, slot_button ("list-add-symbolic"));
+    priel_composer_bar_pack_end (bar, slot_button ("face-smile-symbolic"));
   } else if (g_str_equal (state, "insensitive"))
     gtk_widget_set_sensitive (GTK_WIDGET (bar), FALSE);
 }

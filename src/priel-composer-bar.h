@@ -35,14 +35,12 @@ PRIEL_API GtkWidget *priel_composer_bar_new (void);
 
 PRIEL_API PrielMessageEntry *priel_composer_bar_get_entry (PrielComposerBar *self);
 
-PRIEL_API void priel_composer_bar_append_start (PrielComposerBar *self,
-                                                GtkWidget        *child);
-PRIEL_API void priel_composer_bar_remove_start (PrielComposerBar *self,
-                                                GtkWidget        *child);
-PRIEL_API void priel_composer_bar_append_end (PrielComposerBar *self,
+PRIEL_API void priel_composer_bar_pack_start (PrielComposerBar *self,
                                               GtkWidget        *child);
-PRIEL_API void priel_composer_bar_remove_end (PrielComposerBar *self,
-                                              GtkWidget        *child);
+PRIEL_API void priel_composer_bar_pack_end (PrielComposerBar *self,
+                                            GtkWidget        *child);
+PRIEL_API void priel_composer_bar_remove (PrielComposerBar *self,
+                                          GtkWidget        *child);
 
 PRIEL_API void priel_composer_bar_set_action (PrielComposerBar       *self,
                                               const char             *icon_name,

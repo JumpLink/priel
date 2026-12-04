@@ -90,8 +90,8 @@ demo_composer_init (DemoComposer *self)
   gtk_widget_set_margin_bottom (self->bar, 12);
   gtk_widget_set_margin_start (self->bar, 12);
   gtk_widget_set_margin_end (self->bar, 12);
-  priel_composer_bar_append_start (PRIEL_COMPOSER_BAR (self->bar), slot_button ("list-add-symbolic", _ ("Attach")));
-  priel_composer_bar_append_end (PRIEL_COMPOSER_BAR (self->bar), slot_button ("face-smile-symbolic", _ ("Emoji")));
+  priel_composer_bar_pack_start (PRIEL_COMPOSER_BAR (self->bar), slot_button ("list-add-symbolic", _ ("Attach")));
+  priel_composer_bar_pack_end (PRIEL_COMPOSER_BAR (self->bar), slot_button ("face-smile-symbolic", _ ("Emoji")));
   g_signal_connect (priel_composer_bar_get_entry (PRIEL_COMPOSER_BAR (self->bar)), "submit", G_CALLBACK (submit_cb), self);
 
   gtk_box_append (GTK_BOX (box), scroller);

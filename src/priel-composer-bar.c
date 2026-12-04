@@ -387,15 +387,15 @@ priel_composer_bar_get_entry (PrielComposerBar *self)
 }
 
 /**
- * priel_composer_bar_append_start:
+ * priel_composer_bar_pack_start:
  * @self: a composer bar
  * @child: the widget to add to the start slot
  *
  * Adds a child to the slot before the entry.
  */
 void
-priel_composer_bar_append_start (PrielComposerBar *self,
-                                 GtkWidget        *child)
+priel_composer_bar_pack_start (PrielComposerBar *self,
+                               GtkWidget        *child)
 {
   g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
   g_return_if_fail (GTK_IS_WIDGET (child));
@@ -405,33 +405,15 @@ priel_composer_bar_append_start (PrielComposerBar *self,
 }
 
 /**
- * priel_composer_bar_remove_start:
- * @self: a composer bar
- * @child: a child of the start slot
- *
- * Removes a child from the start slot.
- */
-void
-priel_composer_bar_remove_start (PrielComposerBar *self,
-                                 GtkWidget        *child)
-{
-  g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
-  g_return_if_fail (GTK_IS_WIDGET (child) && gtk_widget_get_parent (child) == self->start);
-
-  gtk_box_remove (GTK_BOX (self->start), child);
-  sync_slot (self->start);
-}
-
-/**
- * priel_composer_bar_append_end:
+ * priel_composer_bar_pack_end:
  * @self: a composer bar
  * @child: the widget to add to the end slot
  *
  * Adds a child to the slot between the entry and the action button.
  */
 void
-priel_composer_bar_append_end (PrielComposerBar *self,
-                               GtkWidget        *child)
+priel_composer_bar_pack_end (PrielComposerBar *self,
+                             GtkWidget        *child)
 {
   g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
   g_return_if_fail (GTK_IS_WIDGET (child));
@@ -441,21 +423,27 @@ priel_composer_bar_append_end (PrielComposerBar *self,
 }
 
 /**
- * priel_composer_bar_remove_end:
+ * priel_composer_bar_remove:
  * @self: a composer bar
- * @child: a child of the end slot
+ * @child: a child of the start or the end slot
  *
- * Removes a child from the end slot.
+ * Removes a child that was packed with [method@ComposerBar.pack_start] or
+ * [method@ComposerBar.pack_end].
  */
 void
-priel_composer_bar_remove_end (PrielComposerBar *self,
-                               GtkWidget        *child)
+priel_composer_bar_remove (PrielComposerBar *self,
+                           GtkWidget        *child)
 {
-  g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
-  g_return_if_fail (GTK_IS_WIDGET (child) && gtk_widget_get_parent (child) == self->end);
+  GtkWidget *slot;
 
-  gtk_box_remove (GTK_BOX (self->end), child);
-  sync_slot (self->end);
+  g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
+  g_return_if_fail (GTK_IS_WIDGET (child));
+
+  slot = gtk_widget_get_parent (child);
+  g_return_if_fail (slot == self->start || slot == self->end);
+
+  gtk_box_remove (GTK_BOX (slot), child);
+  sync_slot (slot);
 }
 
 /**

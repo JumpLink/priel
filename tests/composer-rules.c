@@ -182,6 +182,35 @@ test_bar_action (void)
   g_object_unref (widget);
 }
 
+static void
+test_bar_slots (void)
+{
+  GtkWidget        *widget = g_object_ref_sink (priel_composer_bar_new ());
+  PrielComposerBar *bar = PRIEL_COMPOSER_BAR (widget);
+  GtkWidget        *attach = g_object_ref_sink (gtk_button_new ());
+  GtkWidget        *emoji = g_object_ref_sink (gtk_button_new ());
+  GtkWidget        *start, *end;
+
+  priel_composer_bar_pack_start (bar, attach);
+  priel_composer_bar_pack_end (bar, emoji);
+  start = gtk_widget_get_parent (attach);
+  end = gtk_widget_get_parent (emoji);
+  g_assert_true (start != end);
+  g_assert_true (gtk_widget_get_visible (start));
+  g_assert_true (gtk_widget_get_visible (end));
+
+  priel_composer_bar_remove (bar, emoji);
+  g_assert_null (gtk_widget_get_parent (emoji));
+  g_assert_false (gtk_widget_get_visible (end));
+  priel_composer_bar_remove (bar, attach);
+  g_assert_null (gtk_widget_get_parent (attach));
+  g_assert_false (gtk_widget_get_visible (start));
+
+  g_object_unref (attach);
+  g_object_unref (emoji);
+  g_object_unref (widget);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -195,5 +224,6 @@ main (int   argc,
   g_test_add_func ("/composer-rules/entry-keys", test_entry_keys);
   g_test_add_func ("/composer-rules/defaults", test_lines_and_defaults);
   g_test_add_func ("/composer-rules/bar-action", test_bar_action);
+  g_test_add_func ("/composer-rules/bar-slots", test_bar_slots);
   return g_test_run ();
 }
