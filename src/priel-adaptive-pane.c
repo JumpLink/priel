@@ -79,6 +79,7 @@ struct _PrielAdaptivePane
   Place               place;
   AdwDialog          *dialog;
   gulong              dialog_closed_id;
+  GtkWidget          *pending_focus;
   GtkEventController *escape;
   GtkWidget          *remembered;
 
@@ -230,8 +231,20 @@ dialog_mode (PrielAdaptivePane *self)
 
 /* The dialog gives the toolbar view back at once: hidden first, so no empty card stays on the
  * dimmed window while it closes. */
+static gboolean
+force_close_idle (gpointer data)
+{
+  AdwDialog *dialog = data;
+
+  adw_dialog_force_close (dialog);
+  return G_SOURCE_REMOVE;
+}
+
+/* With `later`, the force-close waits for an idle: from `unroot` it would pull the dialog out of
+ * the window's layers while the window is still unparenting them. */
 static void
-teardown_dialog (PrielAdaptivePane *self)
+teardown_dialog_full (PrielAdaptivePane *self,
+                      gboolean           later)
 {
   AdwDialog *dialog = self->dialog;
 
@@ -243,8 +256,18 @@ teardown_dialog (PrielAdaptivePane *self)
   self->dialog_closed_id = 0;
   gtk_widget_set_visible (GTK_WIDGET (dialog), FALSE);
   adw_dialog_set_child (dialog, NULL);
-  adw_dialog_force_close (dialog);
-  g_object_unref (dialog);
+  if (later)
+    g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, force_close_idle, dialog, g_object_unref);
+  else {
+    adw_dialog_force_close (dialog);
+    g_object_unref (dialog);
+  }
+}
+
+static void
+teardown_dialog (PrielAdaptivePane *self)
+{
+  teardown_dialog_full (self, FALSE);
 }
 
 static void
@@ -278,7 +301,8 @@ place_modal (PrielAdaptivePane *self)
   self->dialog = g_object_ref_sink (adw_dialog_new ());
   adw_dialog_set_title (self->dialog, self->title);
   adw_dialog_set_content_width (self->dialog, sp_to_px (self, PANE_WIDTH_SP));
-  adw_dialog_set_content_height (self->dialog, -1);
+  /* content-height stays at its default, -1, the content's natural height: setting -1 explicitly
+   * makes AdwDialog read 200 (measured, libadwaita 1.9). */
   adw_dialog_set_presentation_mode (self->dialog, dialog_mode (self));
   adw_dialog_set_child (self->dialog, self->toolbar);
   self->dialog_closed_id = g_signal_connect (self->dialog, "closed", G_CALLBACK (dialog_closed_cb), self);
@@ -299,6 +323,19 @@ desired_place (PrielAdaptivePane *self)
   return gtk_widget_get_root (GTK_WIDGET (self)) ? PLACE_MODAL : PLACE_NONE;
 }
 
+/* AdwDialog moves the focus to its own first stop when it maps, after present returns: the
+ * widget that had it before the move gets it back from an idle. */
+static gboolean
+carry_focus_idle (gpointer data)
+{
+  PrielAdaptivePane *self = data;
+
+  if (self->pending_focus && self->dialog && inside_toolbar (self, self->pending_focus))
+    adw_dialog_set_focus (self->dialog, self->pending_focus);
+  g_clear_weak_pointer (&self->pending_focus);
+  return G_SOURCE_REMOVE;
+}
+
 static void
 reconcile (PrielAdaptivePane *self)
 {
@@ -307,8 +344,18 @@ reconcile (PrielAdaptivePane *self)
   GtkWidget *inside = NULL;
 
   if (from == to) {
-    if (to == PLACE_MODAL && self->dialog)
+    if (to == PLACE_MODAL && self->dialog && adw_dialog_get_presentation_mode (self->dialog) != dialog_mode (self)) {
+      GtkWidget *kept = window_focus (self);
+
+      if (!inside_toolbar (self, kept))
+        kept = NULL;
       adw_dialog_set_presentation_mode (self->dialog, dialog_mode (self));
+      if (kept) {
+        adw_dialog_set_focus (self->dialog, kept);
+        g_set_weak_pointer (&self->pending_focus, kept);
+        g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, carry_focus_idle, g_object_ref (self), g_object_unref);
+      }
+    }
     return;
   }
 
@@ -336,8 +383,11 @@ reconcile (PrielAdaptivePane *self)
       gtk_widget_grab_focus (inside);
   } else if (to == PLACE_MODAL) {
     place_modal (self);
-    if (inside && self->dialog)
+    if (inside && self->dialog) {
       adw_dialog_set_focus (self->dialog, inside);
+      g_set_weak_pointer (&self->pending_focus, inside);
+      g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, carry_focus_idle, g_object_ref (self), g_object_unref);
+    }
   }
 
   g_clear_weak_pointer (&inside);
@@ -382,7 +432,7 @@ unroot (GtkWidget *widget)
 
   if (self->place == PLACE_MODAL) {
     self->place = PLACE_NONE;
-    teardown_dialog (self);
+    teardown_dialog_full (self, TRUE);
   }
   if (self->settings) {
     g_clear_signal_handler (&self->settings_id, self->settings);
@@ -480,6 +530,7 @@ dispose (GObject *object)
   g_clear_pointer (&self->main_child, gtk_widget_unparent);
   g_clear_object (&self->toolbar);
   g_clear_weak_pointer (&self->remembered);
+  g_clear_weak_pointer (&self->pending_focus);
 
   G_OBJECT_CLASS (priel_adaptive_pane_parent_class)->dispose (object);
 }
