@@ -1,6 +1,6 @@
 # P88 — The chip and the pane, built
 
-Status: open — may start now (P87 done 2026-12-04)
+Status: done 2026-12-04 — `PrielFilterChip` and `PrielAdaptivePane`, one `AdwDialog` for dialog and sheet
 Executor: `paid-sonnet` · Needs: P87 · Unblocks: P97
 
 **Goal.** `PrielFilterChip` and `PrielAdaptivePane` in `src/`, LGPL-2.1-or-later, in the GIR, each
