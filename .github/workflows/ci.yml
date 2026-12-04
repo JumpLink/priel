@@ -54,46 +54,39 @@ jobs:
       - name: Test (core)
         run: meson test -C build --suite core --print-errorlogs
 
-  # The same GTK 4 / libadwaita as @gjsify/gtk-runtime-win32-x64: the wingtk/gvsbuild release,
-  # which ships headers, import libraries, .pc files and g-ir-scanner, built with MSVC.
+  # Windows differs from the shipped closure on purpose: @gjsify/gtk-runtime-win32-x64 is built
+  # with MSVC (gvsbuild), but Priel's sources use g_autoptr/g_auto, which need the GCC/clang
+  # cleanup attribute and do not compile with cl. MSYS2 UCRT64 (gcc) has the same GTK 4 and
+  # libadwaita versions from the msys2 repository. display, a11y and visual stay Linux-only.
   windows:
     name: Windows (x64)
     runs-on: windows-latest
     defaults:
       run:
-        shell: bash
-    env:
-      GVS_VERSION: "2026.10.0"
+        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: msys2/setup-msys2@v2
         with:
-          arch: x64
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Fetch GTK 4 and libadwaita (gvsbuild)
-        run: |
-          gh release download "$GVS_VERSION" -R wingtk/gvsbuild -p "GTK4_Gvsbuild_${GVS_VERSION}_x64.zip" -D "$RUNNER_TEMP"
-          mkdir -p /c/gtk
-          7z x -y -o/c/gtk "$RUNNER_TEMP/GTK4_Gvsbuild_${GVS_VERSION}_x64.zip" > /dev/null
-          echo "C:\gtk\bin" >> "$GITHUB_PATH"
-          echo "PKG_CONFIG_PATH=C:\gtk\lib\pkgconfig" >> "$GITHUB_ENV"
-          echo "GI_TYPELIB_PATH=C:\gtk\lib\girepository-1.0" >> "$GITHUB_ENV"
-          echo "XDG_DATA_DIRS=C:\gtk\share" >> "$GITHUB_ENV"
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Install build tools
-        run: |
-          # Git's /usr/bin/link.exe (GNU link) shadows the MSVC linker in a bash step.
-          rm -f /usr/bin/link.exe
-          pip install meson ninja
-          # The gvsbuild release's g-ir-scanner and g-ir-annotation-tool carry a shebang for the
-          # venv of gvsbuild's own build machine; give them an interpreter at that path.
-          python -m venv 'D:\a\gvsbuild\gvsbuild\.venv'
-      - name: Build
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-gobject-introspection
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gettext-tools
+      - name: Versions
         run: |
           pkg-config --modversion gtk4 libadwaita-1
+          pkg-config --atleast-version=4.24 gtk4
+          pkg-config --atleast-version=1.10 libadwaita-1
+      - name: Build
+        run: |
           meson setup build -Dintrospection=enabled -Dtests=true -Dexamples=false
           meson compile -C build
       - name: Test (core)
