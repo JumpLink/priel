@@ -99,26 +99,13 @@ test_conditions (void)
   }
 }
 
-static void
-test_defaults (void)
-{
-  GtkWidget *pane = g_object_ref_sink (priel_adaptive_pane_new ());
-
-  g_assert_cmpint (priel_adaptive_pane_get_presentation (PRIEL_ADAPTIVE_PANE (pane)), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
-  g_assert_false (priel_adaptive_pane_get_open (PRIEL_ADAPTIVE_PANE (pane)));
-  g_assert_cmpstr (priel_adaptive_pane_get_title (PRIEL_ADAPTIVE_PANE (pane)), ==, "");
-  g_object_unref (pane);
-}
-
 int
 main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
-  adw_init ();
   g_test_add_func ("/adaptive-pane-rules/size-classes", test_size_classes);
   g_test_add_func ("/adaptive-pane-rules/presentations", test_presentations);
   g_test_add_func ("/adaptive-pane-rules/conditions", test_conditions);
-  g_test_add_func ("/adaptive-pane-rules/defaults", test_defaults);
   return g_test_run ();
 }

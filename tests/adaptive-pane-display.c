@@ -259,8 +259,8 @@ test_200 (void)
   g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
   resize (host, 1600, 700);
   g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
-  /* The headless monitor is 1920 px wide: 960 sp is the widest this run reaches, still a dialog.
-   * The inline row at 200 % needs 2048 px and is not measured here. */
+  /* The default headless monitor is 1920 px wide: 960 sp, still a dialog. The inline row at 200 %
+   * needs 2048 px; test_200_inline measures it on a wider monitor. */
   resize (host, 1920, 700);
   g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
   priel_adaptive_pane_set_open (host->pane, TRUE);
@@ -376,6 +376,52 @@ test_first_inline_open (void)
   }
 }
 
+static void
+test_defaults (void)
+{
+  GtkWidget *pane = g_object_ref_sink (priel_adaptive_pane_new ());
+
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (PRIEL_ADAPTIVE_PANE (pane)), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
+  g_assert_false (priel_adaptive_pane_get_open (PRIEL_ADAPTIVE_PANE (pane)));
+  g_assert_cmpstr (priel_adaptive_pane_get_title (PRIEL_ADAPTIVE_PANE (pane)), ==, "");
+  g_object_unref (pane);
+}
+
+/* docs/design/adaptive-pane.md, "Large text": inline starts at 2048 px, the pane doubles to 720 px
+ * and the header keeps its 34 px close button. Needs a monitor at least that wide, so meson runs
+ * it alone under its own headless-run --size; under the default monitor it skips. */
+static void
+test_200_inline (void)
+{
+  GListModel  *monitors = gdk_display_get_monitors (gdk_display_get_default ());
+  GdkMonitor  *monitor = g_list_model_get_item (monitors, 0);
+  GdkRectangle area;
+  Host        *host;
+
+  gdk_monitor_get_geometry (monitor, &area);
+  g_object_unref (monitor);
+  if (area.width < 2048) {
+    g_test_skip ("needs a monitor at least 2048 px wide");
+    return;
+  }
+
+  g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", 2 * 96 * 1024, NULL);
+  host = host_new (2046, 700, 4);
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  resize (host, 2048, 700);
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (300);
+
+  g_assert_false (in_dialog (host));
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 720);
+  g_assert_cmpint (gtk_widget_get_width (priel_adaptive_pane_get_child (host->pane)), ==, 2048 - 720);
+  check_close_button (host);
+
+  host_free (host);
+  g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", -1, NULL);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -383,6 +429,7 @@ main (int   argc,
   g_test_init (&argc, &argv, NULL);
   priel_test_tolerate_headless_frame_timings ();
   adw_init ();
+  g_test_add_func ("/adaptive-pane-display/defaults", test_defaults);
   g_test_add_func ("/adaptive-pane-display/inline", test_inline);
   g_test_add_func ("/adaptive-pane-display/dialog", test_dialog);
   g_test_add_func ("/adaptive-pane-display/dialog-long", test_dialog_long);
@@ -390,6 +437,7 @@ main (int   argc,
   g_test_add_func ("/adaptive-pane-display/sheet-599", test_sheet_599);
   g_test_add_func ("/adaptive-pane-display/sheet-long", test_sheet_long);
   g_test_add_func ("/adaptive-pane-display/200", test_200);
+  g_test_add_func ("/adaptive-pane-display/200-inline", test_200_inline);
   g_test_add_func ("/adaptive-pane-display/crossing", test_crossing);
   g_test_add_func ("/adaptive-pane-display/no-empty-frame", test_no_empty_frame);
   g_test_add_func ("/adaptive-pane-display/host-close", test_host_close_is_silent);

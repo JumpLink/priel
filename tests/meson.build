@@ -872,16 +872,28 @@ test('adaptive-pane rules',
 
 # The pane's geometry table of docs/design/adaptive-pane.md, and the crossing of its breakpoints
 # while open: the focus, the `closed` signal, the empty dialog frame, the first inline open.
-test('adaptive-pane display',
-  executable('test-adaptive-pane-display',
-    'adaptive-pane-display.c',
-    dependencies: test_deps,
-    include_directories: test_inc,
-  ),
+adaptive_pane_display = executable('test-adaptive-pane-display',
+  'adaptive-pane-display.c',
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+test('adaptive-pane display', adaptive_pane_display,
   suite: 'display',
   timeout: 300,
   is_parallel: false,
 )
+
+# The inline row at 200 % text needs a window 2048 px wide, wider than headless-run's default
+# monitor: this one case gets its own, nested headless-run with a wider one.
+if on_linux
+  test('adaptive-pane display: 200 % inline',
+    find_program(meson.project_source_root() / 'dev' / 'headless-run'),
+    args: [ '--size', '2560x1440', '--', adaptive_pane_display, '-p', '/adaptive-pane-display/200-inline' ],
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
 
 # PrielAdaptivePane and assistive technology.
 test('a11y adaptive-pane',
