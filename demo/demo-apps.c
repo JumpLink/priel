@@ -8,7 +8,9 @@
 #include <glib/gi18n.h>
 
 #include "demo-clock.h"
+#include "apps/demo-adaptive-pane.h"
 #include "apps/demo-composer.h"
+#include "apps/demo-filter-chip.h"
 #include "apps/demo-messages.h"
 #include "demo-contacts.h"
 #include "demo-settings.h"
@@ -32,6 +34,10 @@ static const DemoApp apps[] = {
     NEW (demo_photos_new), MOUSE_DRAG (demo_photos_set_mouse_drag) },
   { "composer", N_ ("Composer"), N_ ("A message entry that grows, with an action button"), "mail-send-symbolic",
     NEW (demo_composer_new), MOUSE_DRAG (demo_composer_set_mouse_drag) },
+  { "filter-chip", N_ ("Filter chip"), N_ ("Chips that toggle a filter, some you can remove"), "funnel-symbolic",
+    NEW (demo_filter_chip_new), MOUSE_DRAG (demo_filter_chip_set_mouse_drag) },
+  { "adaptive-pane", N_ ("Adaptive pane"), N_ ("A detail that is a sheet, a dialog or a side pane"), "sidebar-show-right-symbolic",
+    NEW (demo_adaptive_pane_new), MOUSE_DRAG (demo_adaptive_pane_set_mouse_drag) },
 };
 
 guint
