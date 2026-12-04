@@ -882,3 +882,15 @@ test('adaptive-pane display',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielAdaptivePane and assistive technology.
+test('a11y adaptive-pane',
+  executable('test-a11y-adaptive-pane',
+    'a11y-adaptive-pane.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
