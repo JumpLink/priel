@@ -8,6 +8,7 @@
 #include <glib/gi18n.h>
 
 #include "demo-clock.h"
+#include "apps/demo-composer.h"
 #include "apps/demo-messages.h"
 #include "demo-contacts.h"
 #include "demo-settings.h"
@@ -29,6 +30,8 @@ static const DemoApp apps[] = {
     NEW (demo_messages_new), MOUSE_DRAG (demo_messages_set_mouse_drag) },
   { "photos", N_ ("Photos"), N_ ("Photos by month, with a viewer you swipe and zoom"), "image-x-generic-symbolic",
     NEW (demo_photos_new), MOUSE_DRAG (demo_photos_set_mouse_drag) },
+  { "composer", N_ ("Composer"), N_ ("A message entry that grows, with an action button"), "mail-send-symbolic",
+    NEW (demo_composer_new), MOUSE_DRAG (demo_composer_set_mouse_drag) },
 };
 
 guint

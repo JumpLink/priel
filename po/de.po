@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 12:12+0100\n"
+"POT-Creation-Date: 2026-12-04 18:49+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -175,9 +175,29 @@ msgid "Stopwatch"
 msgstr "Stoppuhr"
 
 #: demo/apps/demo-clock.c:989 demo/apps/demo-clock.c:1007
-#: demo/apps/demo-settings.c:521 demo/demo-apps.c:24
+#: demo/apps/demo-settings.c:521 demo/demo-apps.c:25
 msgid "Clock"
 msgstr "Uhr"
+
+#: demo/apps/demo-composer.c:43
+msgid "Not connected. The message is kept."
+msgstr "Nicht verbunden. Die Nachricht bleibt erhalten."
+
+#: demo/apps/demo-composer.c:70
+msgid "Offline"
+msgstr "Offline"
+
+#: demo/apps/demo-composer.c:74 demo/demo-apps.c:33
+msgid "Composer"
+msgstr "Eingabeleiste"
+
+#: demo/apps/demo-composer.c:93
+msgid "Attach"
+msgstr "Anhängen"
+
+#: demo/apps/demo-composer.c:94
+msgid "Emoji"
+msgstr "Emoji"
 
 #: demo/apps/demo-messages.c:93
 msgid "Are you coming to the harbour later?"
@@ -268,7 +288,7 @@ msgstr "_Kopieren"
 
 #: demo/apps/demo-messages.c:628 demo/apps/demo-messages.c:630
 #: demo/demo-contacts.c:300 src/priel-message-entry.c:156
-#: src/priel-message-entry.c:538 src/priel-message-entry.c:548
+#: src/priel-message-entry.c:540 src/priel-message-entry.c:550
 msgid "Message"
 msgstr "Nachricht"
 
@@ -325,7 +345,7 @@ msgstr "_Gelesen"
 
 #: demo/apps/demo-messages.c:1035 demo/apps/demo-messages.c:1160
 #: demo/apps/demo-messages.c:1199 demo/apps/demo-settings.c:520
-#: demo/demo-apps.c:28 demo/main.c:119
+#: demo/demo-apps.c:29 demo/main.c:119
 msgid "Messages"
 msgstr "Nachrichten"
 
@@ -542,7 +562,7 @@ msgid "Alarms always ring"
 msgstr "Wecker klingeln immer"
 
 #. The header bar: the title and, in selection mode, the count.
-#: demo/apps/demo-settings.c:522 demo/demo-apps.c:22 demo/demo-contacts.c:691
+#: demo/apps/demo-settings.c:522 demo/demo-apps.c:23 demo/demo-contacts.c:691
 #: demo/demo-contacts.c:944 demo/demo-contacts.c:1022
 msgid "Contacts"
 msgstr "Kontakte"
@@ -617,7 +637,7 @@ msgstr "Gerätename und System"
 
 #. The clamp's own margin already insets it: the title lines up with the edge of the list.
 #: demo/apps/demo-settings.c:651 demo/apps/demo-settings.c:717
-#: demo/apps/demo-settings.c:723 demo/demo-apps.c:26
+#: demo/apps/demo-settings.c:723 demo/demo-apps.c:27
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -900,7 +920,7 @@ msgid "%u of %u"
 msgstr "%u von %u"
 
 #: demo/apps/demo-photos.c:1652 demo/apps/demo-photos.c:1726
-#: demo/apps/demo-photos.c:1789 demo/demo-apps.c:30
+#: demo/apps/demo-photos.c:1789 demo/demo-apps.c:31
 msgid "Photos"
 msgstr "Fotos"
 
@@ -916,25 +936,29 @@ msgstr "Löschen"
 msgid "Close"
 msgstr "Schließen"
 
-#: demo/demo-apps.c:22
+#: demo/demo-apps.c:23
 msgid "People, favourites and recent calls"
 msgstr "Personen, Favoriten und letzte Anrufe"
 
-#: demo/demo-apps.c:24
+#: demo/demo-apps.c:25
 msgid "Alarms, world clocks, timer and stopwatch"
 msgstr "Wecker, Weltuhren, Timer und Stoppuhr"
 
-#: demo/demo-apps.c:26
+#: demo/demo-apps.c:27
 msgid "Wi-Fi, display, sound and more"
 msgstr "WLAN, Anzeige, Ton und mehr"
 
-#: demo/demo-apps.c:28
+#: demo/demo-apps.c:29
 msgid "Conversations, bubbles and archive"
 msgstr "Unterhaltungen, Sprechblasen und Archiv"
 
-#: demo/demo-apps.c:30
+#: demo/demo-apps.c:31
 msgid "Photos by month, with a viewer you swipe and zoom"
 msgstr "Fotos nach Monat, mit einem Betrachter zum Wischen und Zoomen"
+
+#: demo/demo-apps.c:33
+msgid "A message entry that grows, with an action button"
+msgstr "Ein Nachrichtenfeld, das mitwächst, mit Aktionsknopf"
 
 #: demo/demo-contact.c:223
 msgid "Tuesday"

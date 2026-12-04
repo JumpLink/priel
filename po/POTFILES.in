@@ -1,6 +1,7 @@
 # List of source files containing translatable strings.
 # Please keep this file sorted alphabetically.
 demo/apps/demo-clock.c
+demo/apps/demo-composer.c
 demo/apps/demo-messages.c
 demo/apps/demo-settings.c
 demo/data/demo-data.c
