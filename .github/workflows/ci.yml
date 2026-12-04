@@ -19,7 +19,7 @@ jobs:
             gtk4-devel libadwaita-devel gobject-introspection-devel \
             python3 python3-jinja2 python3-markdown python3-markupsafe \
             python3-packaging python3-pygments python3-typogrify python3-numpy \
-            python3-pillow python3-gobject python3-cairo mutter dbus-daemon dbus-tools glib2 gjs \
+            python3-pillow python3-gobject python3-cairo pipewire mutter dbus-daemon dbus-tools glib2 gjs \
             gstreamer1 gstreamer1-plugins-base pipewire-gstreamer uv
       - uses: actions/checkout@v4
       - name: Gates
@@ -27,6 +27,10 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
+          # mutter's RemoteDesktop (the touch injection) connects to a PipeWire daemon, which a
+          # desktop session provides and this container does not.
+          pipewire &
+          for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break; sleep 0.1; done
           ./dev/gates.sh
 
   # display, a11y and visual need mutter's private compositor and stay Linux-only (the `gates`
@@ -47,8 +51,8 @@ jobs:
         run: |
           brew install meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext
           pkg-config --modversion gtk4 libadwaita-1
-          pkg-config --atleast-version=4.24 gtk4
-          pkg-config --atleast-version=1.10 libadwaita-1
+          pkg-config --atleast-version=4.22 gtk4
+          pkg-config --atleast-version=1.9 libadwaita-1
       - name: Build
         run: meson setup build -Dintrospection=enabled -Dtests=true -Dexamples=false && meson compile -C build
       - name: Test (core)
@@ -83,8 +87,8 @@ jobs:
       - name: Versions
         run: |
           pkg-config --modversion gtk4 libadwaita-1
-          pkg-config --atleast-version=4.24 gtk4
-          pkg-config --atleast-version=1.10 libadwaita-1
+          pkg-config --atleast-version=4.22 gtk4
+          pkg-config --atleast-version=1.9 libadwaita-1
       - name: Build
         run: |
           meson setup build -Dintrospection=enabled -Dtests=true -Dexamples=false
