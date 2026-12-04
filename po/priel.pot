@@ -273,11 +273,13 @@ msgid "_Copy"
 msgstr ""
 
 #: demo/apps/demo-messages.c:628 demo/apps/demo-messages.c:630
-#: demo/demo-contacts.c:300
+#: demo/demo-contacts.c:300 src/priel-message-entry.c:156
+#: src/priel-message-entry.c:538 src/priel-message-entry.c:548
 msgid "Message"
 msgstr ""
 
-#: demo/apps/demo-messages.c:635
+#: demo/apps/demo-messages.c:635 src/priel-composer-bar.c:345
+#: src/priel-composer-bar.c:502
 msgid "Send"
 msgstr ""
 

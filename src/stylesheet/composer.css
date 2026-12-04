@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* docs/design/composer.md, "CSS nodes and stylesheet". The bar's own border-spacing is the
+ * spec's "spacing 6 between the row and the status line"; its listing names only the row. */
+composer-bar {
+  padding: 6px;
+  border-spacing: 6px;
+}
+
+composer-bar > box.row,
+composer-bar > box.row > box { border-spacing: 6px; }
+
+composer-bar.focused {
+  outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
+  outline-offset: -1px;
+}
+
+message-entry:disabled { filter: opacity(var(--disabled-opacity)); }
+
+@media (prefers-contrast: more) {
+  composer-bar.focused { outline-color: color-mix(in srgb, var(--accent-color) 80%, transparent); }
+}
