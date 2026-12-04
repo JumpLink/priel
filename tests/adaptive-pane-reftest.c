@@ -32,8 +32,8 @@ prepare (GtkBuilder *builder,
 }
 
 static void
-shown (GtkBuilder *builder,
-       gpointer    user_data G_GNUC_UNUSED)
+shown (GtkBuilder        *builder,
+       gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *root = GTK_WIDGET (gtk_builder_get_object (builder, "root"));
 
