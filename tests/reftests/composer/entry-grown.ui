@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- entry-grown: the widgets, put into the state by composer-reftest.c; X.ref.ui is the stock-widget reference -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style><class name="view"/></style>
+    <child><object class="PrielMessageEntry" id="entry"/></child>
+  </object>
+</interface>

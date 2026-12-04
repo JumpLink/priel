@@ -697,3 +697,23 @@ test('a11y pinned header',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielComposerBar and PrielMessageEntry in every state against their stock-widget reference (plan
+# P42, docs/design/composer.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh.
+composer_reftest = executable('composer-reftest',
+  'composer-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+composer_dir = meson.current_source_dir() / 'reftests' / 'composer'
+foreach state : [ 'empty', 'one-line', 'grown', 'capped', 'focused', 'other-action', 'status', 'slots', 'insensitive', 'entry-empty', 'entry-grown' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest composer: ' + state + ' ' + dir, composer_reftest,
+      args: [ composer_dir / state + '.ui', meson.current_build_dir() / 'composer-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
