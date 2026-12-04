@@ -813,6 +813,82 @@ wide with libadwaita 1.10.0 and GTK 4.24.2, font Adwaita Sans 11.
   `-rtl` variant of the first and third do not.
 - The vocabulary has no minimum size for a touch target. Adwaita's own answer is the 34 px button.
 
+## Chip and pane (read for P87)
+
+Read on 2026-12-04 for `filter-chip.md` and `adaptive-pane.md`. Stylesheet and libadwaita lines
+are `42f647ff`, GTK lines are `d706775788` (4.23.2-118), HIG lines are the `developer.gnome.org-hig`
+sources. *Measured* means stock widgets under `dev/headless-run` with libadwaita 1.10.0 and GTK
+4.24.2, font Adwaita Sans 11.
+
+- A raised button: `min-height: 24px`, `min-width: 16px`, `padding: 5px 10px`, bold, the button
+  radius (`widgets/_buttons.scss:19-24`). Its fill is 10 % of `currentColor`, 15 % hovered, 30 %
+  pressed, 30 % `:checked`, 35 % checked and hovered, 40 % checked and pressed (`:1-6`, `:28-55`),
+  with a 1 px inset `$border_color` under high contrast (`:31-33`). `.text-button` has 17 px at
+  the sides (`:72-75`). Disabled is `filter: opacity(var(--disabled-opacity))` (`:58-64`).
+- The pill family: `.pill` is `padding: 10px 32px; border-radius: 9999px` (`:322-326`),
+  `.circular` is 34 × 34 px, `padding: 0`, `border-radius: 9999px` (`:312-320`). There is no pill
+  at the stock button height.
+- An opaque button (`%opaque_button`, which `.suggested-action` extends): no shadow, hover
+  `image(color-mix(in srgb, currentColor 10%, transparent))`, pressed `image(RGB(0 0 6 / 20%))`,
+  and the outer focus ring, `$outer: true, $offset: 1px` (`:155-178`, `:220-228`). The focus-ring
+  mixin rests an outer ring at its offset plus 4 px (`_drawing.scss:12-27`).
+- `GtkToggleButton`: role `GTK_ACCESSIBLE_ROLE_TOGGLE_BUTTON` (`gtktogglebutton.c:334`), state
+  `GTK_ACCESSIBLE_STATE_PRESSED` (`:273`, `:447`), CSS node `button.toggle` (*measured*).
+  `GtkButton` activates on Return and Space (`gtkbutton.c:333-336`).
+- `AdwTab`'s close button is `flat`, `can-focus` FALSE, with a tooltip (`adw-tab.ui:71-81`): the
+  precedent for a button that takes no focus inside a focusable item.
+- *Measured* chip, a toggle button with `padding: 5px 12px` and the pill radius: 34 px high at
+  100 % text, 46 px at 200 %; a circular button stays 34 × 34 px at both.
+- `AdwWrapBox` (since 1.7): node `wrap-box`, role GROUP (`adw-wrap-box.c:503`), `child-spacing`
+  and `line-spacing` default 0 (`:285`, `:393`) and do not follow CSS `border-spacing`,
+  `wrap-policy` defaults to `ADW_WRAP_NATURAL` (`:492`). *Measured* in RTL with that policy: a
+  child wider than the line is placed outside the window (x 348 of 360); `ADW_WRAP_MINIMUM` is
+  right in both directions.
+- *Measured:* a `GtkBox` in a `GtkScrolledWindow` with the horizontal policy `EXTERNAL` squeezes
+  ellipsizing children to their minimum unless the viewport's `hscroll-policy` is `NATURAL`.
+- The HIG has no chip or tag pattern. A toggle button is for a binary mode where space is short
+  (`patterns/controls/buttons.rst:22-35`). A utility pane sits at the end, may be transient,
+  overlaps the main view when width is short, toggles on F9, and is an `AdwOverlaySplitView`
+  (`patterns/containers/utility-panes.rst`). The smallest desktop is 1024 × 600 px, the phone
+  360 × 294 px (`guidelines/adaptive.rst:25-27`).
+- `AdwBreakpoint` (since 1.4): conditions `min-width`, `max-width`, `min-height`, `max-height`
+  in `px`, `pt` or `sp` (`adw-breakpoint.c:459-529`, `:710-765`), compared inclusively
+  (`:191-197`); of several that hold, the one added last applies (`adw-breakpoint-bin.c:49`,
+  `:432`). *Measured* with 600 sp and 1024 sp: 599, 600, 1023 and 1024 px fall as written; at
+  200 % text a 1024 px window is 512 sp.
+- The size classes, from `@gjsify/adwaita-extended`'s `size-class.ts` and not from libadwaita:
+  compact under 600 sp, medium 600 to 1023 sp, wide from 1024 sp. libadwaita has no named classes.
+- `AdwDialog` (since 1.5): role `GTK_ACCESSIBLE_ROLE_DIALOG` (`adw-dialog.c:1290`),
+  `content-width` and `content-height` default −1 (`:1110-1128`), `presentation-mode` `AUTO`,
+  `FLOATING` or `BOTTOM_SHEET`; `AUTO` is a bottom sheet at `max-width: 450px` or
+  `max-height: 360px` (`:24-25`, `:464-465`). Its sheet is an `AdwBottomSheet` with
+  `min-natural-width` 360, not full width, no drag handle (`:512-523`). Escape closes it
+  (`:633`). Stock widths: about dialog 360, shortcuts 600, preferences 640. Radius
+  `$dialog_radius`, 15 px (`widgets/_dialogs.scss:77`).
+- The floating dialog: scale from 0.8, spring (0.62, 1, 500), damping 1.0 and a fade under reduced
+  motion; 20 px kept above and below up to a 720 px window, 30 px at the sides
+  (`adw-floating-sheet.c:22-33`, `:76-92`, `:482`).
+- `AdwBottomSheet`: 30 px kept at the top up to a 720 px high window, 120 px at 1440
+  (`adw-bottom-sheet.c:27-30`); the sheet is its content's natural height up to that (`:623`).
+  Defaults: `full-width`, `show-drag-handle`, `modal`, `can-close` all TRUE (`:853-960`). It
+  stores the focus on opening and restores it on closing (`:1715-1765`). The drag handle is
+  54 × 6 px with a 15 px margin (`widgets/_bottom-sheet.scss:18-24`), and a header bar in a sheet
+  with a handle hides its title (`adw-header-bar.c:482-486`). A mouse can drag the sheet only with
+  a handle or a bottom bar (`adw-bottom-sheet.c:455-457`).
+- *Measured:* changing an open `AdwDialog`'s `presentation-mode` keeps the focus widget and the
+  child mapped, emits no `closed`, and takes one frame. A dialog whose child is removed and that
+  is force-closed stays mapped for 60 to 120 ms; made invisible first, it is unmapped at once.
+- `AdwOverlaySplitView`: sidebar 180 to 280 sp at a fraction of 0.25
+  (`adw-overlay-split-view.c:946-1090`), spring (1, 0.5, 500) (`:1165`), Escape (`:1148`). It
+  sets `sidebar-pane` on its sidebar and
+  `end` when that is at the end (`:737`, `:1529`); `.sidebar-pane` draws a 1 px inset border on
+  its inner edge, `$border_color` under high contrast (`widgets/_sidebars.scss:21-37`).
+  *Measured:* revealing a sidebar that was built hidden logs
+  `gtk_widget_size_allocate(): attempt to allocate AdwBin … with width` `INT_MIN` plus the view's
+  width in about a third of runs, nested or not; the final layout is right.
+- *Measured:* a header bar in a toolbar view is 46 px with its flat or stock close button
+  34 × 34 px, 6 px from the top and the end edge, inline, in a dialog and in a sheet.
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value
