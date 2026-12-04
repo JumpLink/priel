@@ -717,3 +717,15 @@ foreach state : [ 'empty', 'one-line', 'grown', 'capped', 'focused', 'other-acti
     )
   endforeach
 endforeach
+
+# The key table, the submittable text and the height range of docs/design/composer.md as vectors.
+test('composer rules',
+  executable('test-composer-rules',
+    'composer-rules.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+  is_parallel: false,
+)
