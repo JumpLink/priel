@@ -37,7 +37,8 @@ So:
   says per row which of them it would have to be re-read under. **P23 may file defects against
   `PrielRefreshView`**, which P63 extends: P63 touches the pointer path only and leaves the
   touch path as P21 built it, so a P23 defect lands in P21's files, not in P63's.
-- v1 is unaffected. Its four phases still wait for P29 (decision 0006).
+- v1 is decision 0009's: every adwaita-extended widget in C. Its widget-only phases start now,
+  its app phases wait for P26. v1 phases and v2 phases share the three-agent limit.
 
 ## The eight blocks, their consumer and their phases
 

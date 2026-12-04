@@ -1,7 +1,7 @@
 # P43 — Lotsman uses the composer
 
 Status: open — **blocked: P42**
-Executor: `paid-sonnet` · Needs: P42 · Unblocks: nothing in v1
+Executor: `paid-sonnet` · Needs: P42, P89 (Lotsman ships on Windows and macOS) · Unblocks: P97
 
 **Goal.** Lotsman's chat widget writes its messages in `PrielComposerBar`, and the part of its own
 composer that duplicated the widget is gone. The code lands in `projects/lotsman` under its own

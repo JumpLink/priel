@@ -140,9 +140,10 @@ Work outside the phases, done on the way:
   the README and the history sweep are done. Open: the history
   rewrite to the public commit email, and Pascal's go for the flip.
 
-**After v0:** carrying `@gjsify/adwaita-extended` into Priel is
-[decision 0006](../../decisions/0006-adwaita-extended-migration.md) and the four phases of the
-[v1 stub](../v1/README.md); none may start before 29. P27's step 5 is bounded by that decision —
+**Alongside and after v0:** carrying all of `@gjsify/adwaita-extended` into Priel is
+[decision 0009](../../decisions/0009-all-widgets-in-c.md) (2026-12-04, replacing 0006's C/TypeScript
+rule) and the phases of the [v1 plan](../v1/README.md). The composer, chip and pane specs and the
+Windows/macOS build start now; what changes an app waits for 26. P27's step 5 is bounded by that decision —
 the TypeScript `SwipeRow` is deleted in p40, not at 27.
 
 **The wider aim** (Pascal, 2026-11-26): Priel is the "future Adwaita" that gives every VibeOS app

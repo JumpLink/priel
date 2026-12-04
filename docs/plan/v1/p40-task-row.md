@@ -1,7 +1,7 @@
 # P40 — Reminder's `TaskRow` on `Priel.SwipeBin`
 
-Status: open — waits for P29 (decision 0006 decided 2026-11-25)
-Executor: `paid-sonnet` · Needs: P29 · Unblocks: nothing in v1
+Status: open — waits for P26 (decision 0009, point 2)
+Executor: `paid-sonnet` · Needs: P26 · Unblocks: P91
 
 **Goal.** Reminder's task list swipes on `PrielSwipeBin`, and the TypeScript `SwipeRow`'s
 hand-written gesture code is gone. This is the proof the concept's §9 asked for and P29 restated:
