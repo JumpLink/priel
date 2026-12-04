@@ -59,5 +59,5 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P89 | `paid-sonnet` (CI on Windows and macOS). Floor lowered to GTK 4.22 / Adw 1.9: Curlew's Intel macOS closure is gtk 4.22.4 / libadwaita 1.9.3 (gjsify `release.yml:573-588`), only `gtk_shortcut_trigger_create_for_menu` needed 4.24 and is guarded. Windows builds with MSYS2 UCRT64 (gcc), not the MSVC-built gvsbuild closure, because `g_autoptr` does not compile with `cl`. Follow-up for P43: ship `libpriel-0` and `Priel-0.typelib` through a package declaring `gjsify.prebuilds` | 0 | none yet |
 | P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
 | P87 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
-| P42 | `paid-sonnet` | 0 | none yet |
-| P88 | `paid-sonnet` | 0 | none yet |
+| P42 | `paid-sonnet`. Review: slots renamed to `pack_start`/`pack_end`/`remove` after `GtkActionBar`; the reftest's focus-ring fade (flaky in 1 of 12 runs) and the widget tests in the display-free `core` suite (red on CI) fixed by the orchestrating session | 1 | none yet |
+| P88 | `paid-sonnet`. Review: the pane defaults test moved out of the display-free `core` suite; the 200 % inline row, left unmeasured for want of a 2048 px monitor, measured under its own nested `headless-run --size 2560x1440` | 1 | none yet |
