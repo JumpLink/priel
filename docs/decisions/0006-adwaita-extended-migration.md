@@ -1,6 +1,8 @@
 # 0006 — `@gjsify/adwaita-extended` moves into Priel, widget by widget
 
-Status: decided 2026-11-25 — Pascal accepted all five points as proposed
+Status: decided 2026-11-25 — Pascal accepted all five points as proposed. Point 1 (the C/TypeScript
+rule), point 2 and point 5 for the composer and the two general widgets are replaced by
+[0009](0009-all-widgets-in-c.md), 2026-12-04
 Date: 2026-11-24 · Written by `paid-opus` · Affects P26, P27, P29 and the v1 plan
 
 **Number.** Pascal asked for 0005; `docs/plan/v0/p30-messaging-showcase.md` already reserves

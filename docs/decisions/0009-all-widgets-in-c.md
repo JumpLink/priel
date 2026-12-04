@@ -1,4 +1,4 @@
-Status: proposed 2026-12-04 — waits for Pascal's answers below
+Status: decided 2026-12-04 — Pascal accepted all three points as proposed ("ja akzeptieren und so umsetzen")
 
 # 0009 — Every adwaita-extended widget moves into Priel, in C
 
@@ -68,33 +68,34 @@ Python app as a swipe row is.
 
 ## Order
 
-Each step is one phase, numbered when this is accepted. Upstream candidates come first, the
-largest app patterns last.
+Upstream candidates come first, the largest app patterns last. The phases are in
+[the v1 plan](../plan/v1/README.md).
 
-| Step | Widgets | Consumer that proves it |
-|---|---|---|
-| M1 | composer: `ChatEntry`, `ComposerBar`, `ChatActionButton` (p41–p43 as planned) | Curlew, Lotsman |
-| M2 | `FilterChip`, `AdaptivePane` | Curlew |
-| M3 | `TaskRow` on `PrielSwipeBin` (p40), `DueChip`, `ColorCheck`, `SourceBadge`, `SourceList` | Reminder |
-| M4 | calendar: the `calendar-layout` geometry, `CalendarEvent`, `MonthGrid`, `TimeGrid`, `AgendaList` | Reminder, Curlew |
-| M5 | boards: `BoardCard`, `BoardColumn`, `KanbanBoard` | Reminder |
-| M6 | final adwaita-extended release, Windows/macOS check for Curlew's widgets | — |
+| Step | Widgets | Phases | Consumer that proves it |
+|---|---|---|---|
+| M1 | composer: `ChatEntry`, `ComposerBar`, `ChatActionButton` | P41, P42, P43 | Curlew, Lotsman |
+| M2 | `FilterChip`, `AdaptivePane` | P87, P88 | Curlew |
+| — | Priel on Windows and macOS | P89 | Curlew's and Lotsman's builds |
+| M3 | `TaskRow` on `PrielSwipeBin`, then `DueChip`, `ColorCheck`, `SourceBadge`, `SourceList`, `TaskRow` | P40, P90, P91 | Reminder |
+| M4 | calendar: the `calendar-layout` geometry, `CalendarEvent`, `MonthGrid`, `TimeGrid`, `AgendaList` | P92, P93, P94 | Reminder, Curlew |
+| M5 | boards: `BoardCard`, `BoardColumn`, `KanbanBoard` | P95, P96 | Reminder |
+| M6 | the final adwaita-extended release | P97 | — |
 
 Every widget gets a spec in `docs/design/`, reftests for its states and the a11y suite before it
 counts as done. Decision 0008 holds: the orchestrating session signs the specs, Pascal tests the
 result.
 
-## What Pascal must decide
+## What Pascal decided
 
-1. **The rule:** every widget in C in Priel, adwaita-extended runs out. My reading: yes.
-2. **The P29 gate.** 0006 point 5 holds the v1 phases until the first verdict, and P29 waits on
-   the device runs P16, P23 and P31. Keep it, or let M1 and M2 start now? My reading: let M1 and
-   M2 start. They are upstream candidates and need no consumer change. M3–M5 wait for P26, which
+1. **The rule:** every widget in C in Priel, adwaita-extended runs out. Yes.
+2. **The P29 gate.** 0006 point 5 held the v1 phases until the first verdict, and P29 waits on the
+   device runs P16, P23 and P31. M1 and M2 start now: they are upstream candidates and need no
+   consumer change. P89 changes no app either, so it starts now too. M3–M5 wait for P26, which
    brings `@girs/priel-0` to the apps.
-3. **Windows and macOS** become a Priel requirement before Curlew drops a TS widget. My reading:
-   yes, and as its own phase before M4, since Curlew needs the calendar there.
+3. **Windows and macOS** become a Priel requirement before Curlew or Lotsman drops a TS widget:
+   P89, before P43 and before M4. Curlew and Lotsman both ship on Windows and macOS.
 
-## Consequences if accepted
+## Consequences
 
 - 0006 keeps points 2 to 5 where they do not contradict this. Its classification table becomes
   history; the order above replaces it.
