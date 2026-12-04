@@ -869,3 +869,16 @@ test('adaptive-pane rules',
   timeout: 120,
   is_parallel: false,
 )
+
+# The pane's geometry table of docs/design/adaptive-pane.md, and the crossing of its breakpoints
+# while open: the focus, the `closed` signal, the empty dialog frame, the first inline open.
+test('adaptive-pane display',
+  executable('test-adaptive-pane-display',
+    'adaptive-pane-display.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)

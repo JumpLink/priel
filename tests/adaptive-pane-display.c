@@ -1,0 +1,398 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* PrielAdaptivePane in a real window: the geometry table of docs/design/adaptive-pane.md at 100 %
+ * and 200 % text, and the crossing of the breakpoints while open (focus kept, no `closed`, no
+ * empty dialog frame, no allocation warning on the first inline open). */
+
+#include <adwaita.h>
+#include <priel.h>
+
+#include "priel-adaptive-pane-private.h"
+#include "priel-test-log.h"
+
+typedef struct
+{
+  GtkWidget         *window;
+  PrielAdaptivePane *pane;
+  GtkWidget         *first_row;
+  guint              closed;
+} Host;
+
+static void
+spin (guint ms)
+{
+  gint64 end = g_get_monotonic_time () + ms * 1000;
+
+  while (g_get_monotonic_time () < end) {
+    g_main_context_iteration (NULL, FALSE);
+    g_usleep (1000);
+  }
+}
+
+static void
+on_closed (PrielAdaptivePane *pane G_GNUC_UNUSED,
+           Host                   *host)
+{
+  host->closed++;
+}
+
+static void
+add_breakpoint (Host                         *host,
+                const char                   *condition,
+                PrielAdaptivePanePresentation presentation)
+{
+  AdwBreakpoint *breakpoint = adw_breakpoint_new (adw_breakpoint_condition_parse (condition));
+  GValue         value = G_VALUE_INIT;
+
+  g_value_init (&value, PRIEL_TYPE_ADAPTIVE_PANE_PRESENTATION);
+  g_value_set_enum (&value, presentation);
+  adw_breakpoint_add_setter (breakpoint, G_OBJECT (host->pane), "presentation", &value);
+  g_value_unset (&value);
+  adw_window_add_breakpoint (ADW_WINDOW (host->window), breakpoint);
+}
+
+static Host *
+host_new (int width,
+          int height,
+          int rows)
+{
+  Host      *host = g_new0 (Host, 1);
+  GtkWidget *scrolled = gtk_scrolled_window_new ();
+  GtkWidget *list = gtk_list_box_new ();
+
+  host->window = adw_window_new ();
+  host->pane = PRIEL_ADAPTIVE_PANE (priel_adaptive_pane_new ());
+  g_signal_connect (host->pane, "closed", G_CALLBACK (on_closed), host);
+
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (scrolled), TRUE);
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (list), GTK_SELECTION_NONE);
+  gtk_widget_set_valign (list, GTK_ALIGN_START);
+  gtk_widget_set_margin_top (list, 12);
+  gtk_widget_set_margin_bottom (list, 12);
+  gtk_widget_set_margin_start (list, 12);
+  gtk_widget_set_margin_end (list, 12);
+  gtk_widget_add_css_class (list, "boxed-list");
+  for (int i = 1; i <= rows; i++) {
+    g_autofree char *title = g_strdup_printf ("Mooring %d", i);
+    GtkWidget       *row = adw_action_row_new ();
+
+    adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row), title);
+    gtk_list_box_append (GTK_LIST_BOX (list), row);
+    if (i == 1)
+      host->first_row = row;
+  }
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), list);
+
+  priel_adaptive_pane_set_child (host->pane, gtk_label_new ("Harbour"));
+  priel_adaptive_pane_set_content (host->pane, scrolled);
+  priel_adaptive_pane_set_title (host->pane, "Berth 12");
+  add_breakpoint (host, "min-width: 600sp", PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  add_breakpoint (host, "min-width: 1024sp", PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+
+  adw_window_set_content (ADW_WINDOW (host->window), GTK_WIDGET (host->pane));
+  gtk_window_set_default_size (GTK_WINDOW (host->window), width, height);
+  gtk_window_present (GTK_WINDOW (host->window));
+  spin (500);
+  return host;
+}
+
+static void
+host_free (Host *host)
+{
+  gtk_window_destroy (GTK_WINDOW (host->window));
+  spin (200);
+  g_free (host);
+}
+
+static void
+resize (Host *host,
+        int   width,
+        int   height)
+{
+  gtk_window_set_default_size (GTK_WINDOW (host->window), width, height);
+  spin (700);
+}
+
+static GtkWidget *
+toolbar (Host *host)
+{
+  return priel_adaptive_pane_get_toolbar (host->pane);
+}
+
+static gboolean
+in_dialog (Host *host)
+{
+  return priel_adaptive_pane_get_dialog (host->pane) != NULL;
+}
+
+/* ---- geometry ---- */
+
+/* The spec's 34 x 34 is the button with its 5 px margins: the header's end box around it. The
+ * button itself is 24 x 24 inside. */
+static void
+check_close_button (Host *host)
+{
+  GtkWidget      *button = priel_adaptive_pane_get_close_button (host->pane);
+  GtkWidget      *box = gtk_widget_get_parent (button);
+  graphene_rect_t b;
+
+  g_assert_cmpint (gtk_widget_get_width (box), ==, 34);
+  g_assert_cmpint (gtk_widget_get_height (box), ==, 34);
+  g_assert_cmpint (gtk_widget_get_width (button), ==, 24);
+  g_assert_true (gtk_widget_compute_bounds (box, toolbar (host), &b));
+  g_assert_cmpint ((int) b.origin.y, ==, 6);
+  g_assert_cmpint ((int) (gtk_widget_get_width (toolbar (host)) - b.origin.x - b.size.width), ==, 6);
+}
+
+static void
+test_inline (void)
+{
+  Host *host = host_new (1024, 600, 4);
+
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (300);
+
+  g_assert_false (in_dialog (host));
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  g_assert_cmpint (gtk_widget_get_width (priel_adaptive_pane_get_child (host->pane)), ==, 664);
+  check_close_button (host);
+
+  /* Opening inline moves no focus. */
+  {
+    GtkWidget *focus = gtk_window_get_focus (GTK_WINDOW (host->window));
+
+    g_assert_true (focus == NULL || !gtk_widget_is_ancestor (focus, toolbar (host)));
+  }
+  host_free (host);
+}
+
+static void
+test_dialog (void)
+{
+  Host           *host = host_new (800, 700, 4);
+  graphene_rect_t b;
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+
+  g_assert_true (in_dialog (host));
+  g_assert_cmpint (adw_dialog_get_presentation_mode (priel_adaptive_pane_get_dialog (host->pane)), ==, ADW_DIALOG_AUTO);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 289);
+  g_assert_true (gtk_widget_compute_bounds (toolbar (host), host->window, &b));
+  g_assert_cmpint ((int) b.origin.x, ==, 220);
+  check_close_button (host);
+  host_free (host);
+}
+
+static void
+test_dialog_long (void)
+{
+  Host *host = host_new (800, 700, 40);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 660);
+  host_free (host);
+}
+
+static void
+test_sheet (void)
+{
+  Host           *host = host_new (360, 720, 4);
+  graphene_rect_t b;
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+
+  g_assert_true (in_dialog (host));
+  g_assert_cmpint (adw_dialog_get_presentation_mode (priel_adaptive_pane_get_dialog (host->pane)), ==, ADW_DIALOG_BOTTOM_SHEET);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 289);
+  g_assert_true (gtk_widget_compute_bounds (toolbar (host), host->window, &b));
+  g_assert_cmpint ((int) b.origin.y, ==, 431);
+  check_close_button (host);
+  host_free (host);
+}
+
+static void
+test_sheet_599 (void)
+{
+  Host           *host = host_new (599, 720, 4);
+  graphene_rect_t b;
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  g_assert_true (gtk_widget_compute_bounds (toolbar (host), host->window, &b));
+  g_assert_cmpint ((int) b.origin.x, ==, 120);
+  g_assert_cmpint ((int) b.size.width, ==, 360);
+  host_free (host);
+}
+
+static void
+test_sheet_long (void)
+{
+  Host *host = host_new (360, 720, 40);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 690);
+  resize (host, 360, 294);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 264);
+  host_free (host);
+}
+
+static void
+test_200 (void)
+{
+  Host *host;
+
+  g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", 2 * 96 * 1024, NULL);
+  host = host_new (1024, 700, 4);
+
+  /* 1024 px is 512 sp at 200 %: the sheet. */
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
+  resize (host, 1600, 700);
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  /* The headless monitor is 1920 px wide: 960 sp is the widest this run reaches, still a dialog.
+   * The inline row at 200 % needs 2048 px and is not measured here. */
+  resize (host, 1920, 700);
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (500);
+  check_close_button (host);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 720);
+
+  host_free (host);
+  g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", -1, NULL);
+}
+
+/* ---- crossing ---- */
+
+static void
+check_crossing (Host                         *host,
+                int                           width,
+                PrielAdaptivePanePresentation expected)
+{
+  GtkWidget *focus;
+
+  resize (host, width, 700);
+  g_assert_cmpint (priel_adaptive_pane_get_presentation (host->pane), ==, expected);
+  g_assert_true (priel_adaptive_pane_get_open (host->pane));
+  g_assert_cmpuint (host->closed, ==, 0);
+  g_assert_cmpint (in_dialog (host), ==, expected != PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  g_assert_true (gtk_widget_get_parent (toolbar (host)) != NULL);
+  g_assert_true (gtk_widget_get_mapped (toolbar (host)));
+
+  focus = gtk_window_get_focus (GTK_WINDOW (host->window));
+  if (!focus && in_dialog (host))
+    focus = adw_dialog_get_focus (priel_adaptive_pane_get_dialog (host->pane));
+  g_assert_true (focus == host->first_row);
+}
+
+static void
+test_crossing (void)
+{
+  Host *host = host_new (1100, 700, 4);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (300);
+  g_assert_true (gtk_widget_grab_focus (host->first_row));
+  g_assert_true (gtk_window_get_focus (GTK_WINDOW (host->window)) == host->first_row);
+
+  /* down: inline -> dialog -> sheet, then up again */
+  check_crossing (host, 800, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  check_crossing (host, 400, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
+  check_crossing (host, 800, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  check_crossing (host, 1100, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  check_crossing (host, 400, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
+  check_crossing (host, 1100, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+
+  /* The person's close is the one that emits. */
+  g_signal_emit_by_name (priel_adaptive_pane_get_close_button (host->pane), "clicked");
+  g_assert_false (priel_adaptive_pane_get_open (host->pane));
+  g_assert_cmpuint (host->closed, ==, 1);
+  host_free (host);
+}
+
+static void
+test_no_empty_frame (void)
+{
+  Host      *host = host_new (800, 700, 4);
+  AdwDialog *dialog;
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (600);
+  dialog = priel_adaptive_pane_get_dialog (host->pane);
+  g_assert_nonnull (dialog);
+  g_object_ref (dialog);
+
+  resize (host, 1100, 700);
+  /* The dialog is gone from the screen at once, not after its fade. */
+  g_assert_false (gtk_widget_get_mapped (GTK_WIDGET (dialog)));
+  g_assert_null (adw_dialog_get_child (dialog));
+  g_assert_cmpuint (host->closed, ==, 0);
+  g_object_unref (dialog);
+  host_free (host);
+}
+
+static void
+test_host_close_is_silent (void)
+{
+  Host *host = host_new (800, 700, 4);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (600);
+  priel_adaptive_pane_set_open (host->pane, FALSE);
+  spin (600);
+  g_assert_false (in_dialog (host));
+  g_assert_cmpuint (host->closed, ==, 0);
+
+  /* Reopening inline works after a silent close. */
+  resize (host, 1100, 700);
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (300);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  host_free (host);
+}
+
+/* The first inline open logs no allocation warning: the test's fatal warnings turn one into an
+ * abort. */
+static void
+test_first_inline_open (void)
+{
+  for (int i = 0; i < 3; i++) {
+    Host *host = host_new (1100, 700, 4);
+
+    priel_adaptive_pane_set_open (host->pane, TRUE);
+    spin (600);
+    g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+    host_free (host);
+  }
+}
+
+int
+main (int   argc,
+      char *argv[])
+{
+  g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
+  adw_init ();
+  g_test_add_func ("/adaptive-pane-display/inline", test_inline);
+  g_test_add_func ("/adaptive-pane-display/dialog", test_dialog);
+  g_test_add_func ("/adaptive-pane-display/dialog-long", test_dialog_long);
+  g_test_add_func ("/adaptive-pane-display/sheet", test_sheet);
+  g_test_add_func ("/adaptive-pane-display/sheet-599", test_sheet_599);
+  g_test_add_func ("/adaptive-pane-display/sheet-long", test_sheet_long);
+  g_test_add_func ("/adaptive-pane-display/200", test_200);
+  g_test_add_func ("/adaptive-pane-display/crossing", test_crossing);
+  g_test_add_func ("/adaptive-pane-display/no-empty-frame", test_no_empty_frame);
+  g_test_add_func ("/adaptive-pane-display/host-close", test_host_close_is_silent);
+  g_test_add_func ("/adaptive-pane-display/first-inline-open", test_first_inline_open);
+  return g_test_run ();
+}
