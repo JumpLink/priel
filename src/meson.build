@@ -98,7 +98,7 @@ if get_option('tests') or get_option('examples')
     priel_sources,
     priel_resources,
     priel_version_h,
-                  c_args: priel_c_args,
+                  c_args: priel_c_args + [ '-DPRIEL_STATIC' ],
             dependencies: priel_deps,
      include_directories: priel_inc,
                link_with: libebb,
@@ -109,6 +109,7 @@ if get_option('tests') or get_option('examples')
            dependencies: priel_deps,
              link_whole: libpriel_internal,
     include_directories: priel_inc,
+           compile_args: [ '-DPRIEL_STATIC' ],
   )
 endif
 
