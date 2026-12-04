@@ -771,3 +771,41 @@ test('a11y composer',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielFilterChip in every state against its stock-widget reference (plan P88,
+# docs/design/filter-chip.md "States"): exact, in LTR and RTL.
+filter_chip_reftest = executable('filter-chip-reftest',
+  'filter-chip-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+filter_chip_dir = meson.current_source_dir() / 'reftests' / 'filter-chip'
+foreach state : [ 'unselected', 'selected', 'removable', 'selected-removable', 'selected-focused', 'insensitive', 'long', 'row' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest filter-chip: ' + state + ' ' + dir, filter_chip_reftest,
+      args: [ filter_chip_dir / state + '.ui', meson.current_build_dir() / 'filter-chip-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
+# PrielAdaptivePane inline against its reference. The dialog and the sheet are an AdwDialog in the
+# widget and in any reference, so they are held by the measuring test (docs/design/adaptive-pane.md).
+adaptive_pane_reftest = executable('adaptive-pane-reftest',
+  'adaptive-pane-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+adaptive_pane_dir = meson.current_source_dir() / 'reftests' / 'adaptive-pane'
+foreach state : [ 'closed', 'inline', 'inline-long' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest adaptive-pane: ' + state + ' ' + dir, adaptive_pane_reftest,
+      args: [ adaptive_pane_dir / state + '.ui', meson.current_build_dir() / 'adaptive-pane-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach

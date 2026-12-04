@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- inline-long: the widgets, put into the state by adaptive-pane-reftest.c; X.ref.ui is the stock-widget reference -->
+<interface>
+  <object class="GtkBox" id="root">
+    <child><object class="PrielAdaptivePane" id="pane">
+      <property name="hexpand">true</property>
+      <property name="vexpand">true</property>
+      <property name="child"><object class="GtkLabel"><property name="label">Harbour</property><property name="hexpand">true</property><property name="vexpand">true</property></object></property>
+      <property name="content"><object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="child"><object class="GtkListBox">
+          <property name="selection-mode">none</property>
+          <property name="valign">start</property>
+          <property name="margin-top">12</property>
+          <property name="margin-bottom">12</property>
+          <property name="margin-start">12</property>
+          <property name="margin-end">12</property>
+          <style><class name="boxed-list"/></style>
+          <child><object class="AdwActionRow"><property name="title">Mooring 1</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 2</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 3</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 4</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 5</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 6</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 7</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 8</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 9</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 10</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 11</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 12</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 13</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 14</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 15</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 16</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 17</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 18</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 19</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 20</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 21</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 22</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 23</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 24</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 25</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 26</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 27</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 28</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 29</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 30</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 31</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 32</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 33</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 34</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 35</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 36</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 37</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 38</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 39</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 40</property></object></child>
+        </object></property>
+      </object></property>
+    </object></child>
+  </object>
+</interface>

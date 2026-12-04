@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- inline: the widgets, put into the state by adaptive-pane-reftest.c; X.ref.ui is the stock-widget reference -->
+<interface>
+  <object class="GtkBox" id="root">
+    <child><object class="PrielAdaptivePane" id="pane">
+      <property name="hexpand">true</property>
+      <property name="vexpand">true</property>
+      <property name="child"><object class="GtkLabel"><property name="label">Harbour</property><property name="hexpand">true</property><property name="vexpand">true</property></object></property>
+      <property name="content"><object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="child"><object class="GtkListBox">
+          <property name="selection-mode">none</property>
+          <property name="valign">start</property>
+          <property name="margin-top">12</property>
+          <property name="margin-bottom">12</property>
+          <property name="margin-start">12</property>
+          <property name="margin-end">12</property>
+          <style><class name="boxed-list"/></style>
+          <child><object class="AdwActionRow"><property name="title">Mooring 1</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 2</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 3</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 4</property></object></child>
+        </object></property>
+      </object></property>
+    </object></child>
+  </object>
+</interface>
