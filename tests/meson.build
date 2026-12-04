@@ -729,3 +729,27 @@ test('composer rules',
   timeout: 120,
   is_parallel: false,
 )
+
+# The composer's geometry table of docs/design/composer.md, measured at 100 % and 200 % text.
+test('composer geometry',
+  executable('test-composer-geometry',
+    'composer-geometry.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# PrielComposerBar and PrielMessageEntry and assistive technology.
+test('a11y composer',
+  executable('test-a11y-composer',
+    'a11y-composer.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
