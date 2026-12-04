@@ -88,6 +88,9 @@ jobs:
           # Git's /usr/bin/link.exe (GNU link) shadows the MSVC linker in a bash step.
           rm -f /usr/bin/link.exe
           pip install meson ninja
+          # The gvsbuild release's g-ir-scanner and g-ir-annotation-tool carry a shebang for the
+          # venv of gvsbuild's own build machine; give them an interpreter at that path.
+          python -m venv 'D:\a\gvsbuild\gvsbuild\.venv'
       - name: Build
         run: |
           pkg-config --modversion gtk4 libadwaita-1
