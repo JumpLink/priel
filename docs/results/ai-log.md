@@ -60,3 +60,4 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
 | P87 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
 | P42 | `paid-sonnet` | 0 | none yet |
+| P88 | `paid-sonnet` | 0 | none yet |
