@@ -145,6 +145,9 @@ main (int argc, char **argv)
   }
 
   gtk_init ();
+  /* shown () takes the window's initial focus away; with animations the focus ring fades out and a
+   * frame caught mid-fade differs from the reference. */
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", FALSE, NULL);
   g_type_ensure (PRIEL_TYPE_COMPOSER_BAR);
   g_type_ensure (PRIEL_TYPE_MESSAGE_ENTRY);
   if (argc > 3 && g_str_equal (argv[3], "rtl"))
