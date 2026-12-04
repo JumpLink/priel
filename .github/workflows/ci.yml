@@ -84,7 +84,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Install build tools
-        run: pip install meson ninja
+        run: |
+          # Git's /usr/bin/link.exe (GNU link) shadows the MSVC linker in a bash step.
+          rm -f /usr/bin/link.exe
+          pip install meson ninja
       - name: Build
         run: |
           pkg-config --modversion gtk4 libadwaita-1
