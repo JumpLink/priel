@@ -736,6 +736,18 @@ test('composer rules',
   is_parallel: false,
 )
 
+# What the entry and the bar do with those rules; builds widgets, so it runs with a display.
+test('composer widgets',
+  executable('test-composer-widgets',
+    'composer-widgets.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 120,
+  is_parallel: false,
+)
+
 # The composer's geometry table of docs/design/composer.md, measured at 100 % and 200 % text.
 test('composer geometry',
   executable('test-composer-geometry',
