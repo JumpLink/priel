@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- entry-empty: a message entry on its own, empty: the hint and nothing else -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <style><class name="view"/></style>
+    <child><object class="GtkOverlay"><property name="hexpand">true</property><style><class name="entry"/></style>
+      <property name="child"><object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="vscrollbar-policy">external</property>
+        <property name="propagate-natural-height">true</property>
+        <property name="min-content-height">34</property>
+        <property name="max-content-height">106</property>
+        <style><class name="undershoot-top"/><class name="undershoot-bottom"/></style>
+        <property name="child"><object class="GtkTextView">
+          <property name="wrap-mode">word-char</property>
+          <property name="accepts-tab">false</property>
+          <property name="cursor-visible">false</property>
+          <property name="top-margin">8</property>
+          <property name="bottom-margin">8</property>
+          <property name="left-margin">6</property>
+          <property name="right-margin">6</property>
+          <style><class name="inline"/></style>
+        </object></property>
+      </object></property>
+      <child type="overlay"><object class="GtkLabel"><property name="label">Message</property><property name="xalign">0</property><property name="valign">start</property><property name="ellipsize">end</property><property name="can-target">false</property><property name="margin-top">8</property><property name="margin-start">6</property><property name="margin-end">6</property><style><class name="dimmed"/></style></object></child>
+    </object></child>
+  </object>
+</interface>
