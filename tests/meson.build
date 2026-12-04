@@ -857,3 +857,15 @@ test('a11y filter-chip',
   timeout: 300,
   is_parallel: false,
 )
+
+# The size classes and presentations of docs/design/adaptive-pane.md as vectors.
+test('adaptive-pane rules',
+  executable('test-adaptive-pane-rules',
+    'adaptive-pane-rules.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+  is_parallel: false,
+)
