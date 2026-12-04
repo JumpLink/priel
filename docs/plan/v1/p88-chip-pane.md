@@ -1,6 +1,6 @@
 # P88 — The chip and the pane, built
 
-Status: open — **blocked: P87**
+Status: open — may start now (P87 done 2026-12-04)
 Executor: `paid-sonnet` · Needs: P87 · Unblocks: P97
 
 **Goal.** `PrielFilterChip` and `PrielAdaptivePane` in `src/`, LGPL-2.1-or-later, in the GIR, each

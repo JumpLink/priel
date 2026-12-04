@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- inline: inline at 1024 px: the main view is 664 px, the pane 360 px with a 1 px border -->
+<interface>
+  <object class="GtkBox" id="root">
+    <child><object class="GtkLabel"><property name="label">Harbour</property><property name="hexpand">true</property><property name="vexpand">true</property></object></child>
+    <child><object class="AdwToolbarView">
+      <style><class name="pane"/><class name="sidebar-pane"/><class name="end"/></style>
+      <child type="top"><object class="AdwHeaderBar">
+        <property name="show-start-title-buttons">false</property>
+        <property name="show-end-title-buttons">false</property>
+        <property name="title-widget"><object class="AdwWindowTitle"><property name="title">Berth 12</property></object></property>
+        <child type="end"><object class="GtkButton"><property name="icon-name">window-close-symbolic</property><style><class name="flat"/></style></object></child>
+      </object></child>
+      <property name="content"><object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="child"><object class="GtkListBox">
+          <property name="selection-mode">none</property>
+          <property name="valign">start</property>
+          <property name="margin-top">12</property>
+          <property name="margin-bottom">12</property>
+          <property name="margin-start">12</property>
+          <property name="margin-end">12</property>
+          <style><class name="boxed-list"/></style>
+          <child><object class="AdwActionRow"><property name="title">Mooring 1</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 2</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 3</property></object></child>
+          <child><object class="AdwActionRow"><property name="title">Mooring 4</property></object></child>
+        </object></property>
+      </object></property>
+    </object></child>
+  </object>
+</interface>

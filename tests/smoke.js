@@ -1,6 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Pascal Garber
 // SPDX-License-Identifier: MIT
 
+import Gtk from "gi://Gtk?version=4.0";
 import Priel from "gi://Priel?version=0";
 
 print(`Priel ${Priel.VERSION_S}`);
+
+Gtk.init();
+const entry = new Priel.MessageEntry();
+const bar = new Priel.ComposerBar();
+if (!entry || !bar || !(bar.entry instanceof Priel.MessageEntry))
+    throw new Error("Priel.MessageEntry or Priel.ComposerBar did not construct");
+print("MessageEntry and ComposerBar construct");

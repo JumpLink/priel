@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- row: four chips in a wrap box at 360 px: two lines, 6 px between chips and lines -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child><object class="AdwWrapBox">
+      <property name="child-spacing">6</property>
+      <property name="line-spacing">6</property>
+      <property name="valign">start</property>
+      <property name="margin-top">12</property>
+      <property name="margin-start">12</property>
+      <property name="margin-end">12</property>
+      <child><object class="GtkOverlay">
+        <property name="halign">start</property>
+        <style><class name="chip"/></style>
+        <property name="child"><object class="GtkToggleButton">
+          <property name="child"><object class="GtkLabel"><property name="label">Unread</property><property name="ellipsize">end</property></object></property>
+        </object></property>
+      </object></child>
+      <child><object class="GtkOverlay">
+        <property name="halign">start</property>
+        <style><class name="chip"/></style>
+        <property name="child"><object class="GtkToggleButton">
+          <property name="active">true</property>
+          <property name="child"><object class="GtkLabel"><property name="label">Flagged</property><property name="ellipsize">end</property></object></property>
+        </object></property>
+      </object></child>
+      <child><object class="GtkOverlay">
+        <property name="halign">start</property>
+        <style><class name="chip"/><class name="removable"/></style>
+        <property name="child"><object class="GtkToggleButton">
+          <property name="child"><object class="GtkLabel"><property name="label">Assigned to me</property><property name="ellipsize">end</property></object></property>
+        </object></property>
+        <child type="overlay"><object class="GtkButton"><property name="icon-name">window-close-symbolic</property><property name="halign">end</property><property name="valign">center</property><property name="can-focus">false</property><style><class name="flat"/><class name="circular"/></style></object></child>
+      </object></child>
+      <child><object class="GtkOverlay">
+        <property name="halign">start</property>
+        <style><class name="chip"/><class name="removable"/></style>
+        <property name="child"><object class="GtkToggleButton">
+          <property name="active">true</property>
+          <property name="child"><object class="GtkLabel"><property name="label">Without done</property><property name="ellipsize">end</property></object></property>
+        </object></property>
+        <child type="overlay"><object class="GtkButton"><property name="icon-name">window-close-symbolic</property><property name="halign">end</property><property name="valign">center</property><property name="can-focus">false</property><style><class name="flat"/><class name="circular"/></style></object></child>
+      </object></child>
+    </object></child>
+  </object>
+</interface>

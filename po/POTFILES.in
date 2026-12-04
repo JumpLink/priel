@@ -1,6 +1,7 @@
 # List of source files containing translatable strings.
 # Please keep this file sorted alphabetically.
 demo/apps/demo-clock.c
+demo/apps/demo-composer.c
 demo/apps/demo-messages.c
 demo/apps/demo-settings.c
 demo/data/demo-data.c
@@ -16,6 +17,8 @@ demo/eu.jumplink.PrielDemo.metainfo.xml.in
 demo/main.c
 demo/priel-demo-window.c
 demo/priel-demo-window.ui
+src/priel-composer-bar.c
+src/priel-message-entry.c
 src/priel-refresh-view.c
 src/priel-selection-gesture.c
 src/priel-view-pager.c

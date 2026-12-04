@@ -703,3 +703,59 @@ test('a11y pinned header',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielComposerBar and PrielMessageEntry in every state against their stock-widget reference (plan
+# P42, docs/design/composer.md "States"): exact, in LTR and RTL. The colour variants come from
+# dev/variants.sh.
+composer_reftest = executable('composer-reftest',
+  'composer-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+composer_dir = meson.current_source_dir() / 'reftests' / 'composer'
+foreach state : [ 'empty', 'one-line', 'grown', 'capped', 'focused', 'other-action', 'status', 'slots', 'insensitive', 'entry-empty', 'entry-grown' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest composer: ' + state + ' ' + dir, composer_reftest,
+      args: [ composer_dir / state + '.ui', meson.current_build_dir() / 'composer-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
+# The key table, the submittable text and the height range of docs/design/composer.md as vectors.
+test('composer rules',
+  executable('test-composer-rules',
+    'composer-rules.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+  is_parallel: false,
+)
+
+# The composer's geometry table of docs/design/composer.md, measured at 100 % and 200 % text.
+test('composer geometry',
+  executable('test-composer-geometry',
+    'composer-geometry.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# PrielComposerBar and PrielMessageEntry and assistive technology.
+test('a11y composer',
+  executable('test-a11y-composer',
+    'a11y-composer.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)

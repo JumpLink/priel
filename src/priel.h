@@ -7,8 +7,10 @@
 
 #define _PRIEL_INSIDE
 
+#include "priel-composer-bar.h"
 #include "priel-context-bin.h"
 #include "priel-macros.h"
+#include "priel-message-entry.h"
 #include "priel-pinned-header.h"
 #include "priel-refresh-view.h"
 #include "priel-scroll-view.h"

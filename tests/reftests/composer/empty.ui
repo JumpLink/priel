@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- empty: the widgets, put into the state by composer-reftest.c; X.ref.ui is the stock-widget reference -->
+<interface>
+  <object class="GtkBox" id="root">
+    <property name="orientation">vertical</property>
+    <child><object class="PrielComposerBar" id="bar">
+      <property name="vexpand">true</property>
+      <property name="valign">end</property>
+      <property name="margin-top">6</property>
+      <property name="margin-bottom">12</property>
+      <property name="margin-start">12</property>
+      <property name="margin-end">12</property>
+    </object></child>
+  </object>
+</interface>
