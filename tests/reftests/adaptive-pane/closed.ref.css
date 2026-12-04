@@ -1,0 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/adaptive-pane.md, "CSS nodes and stylesheet". The widget has no rule of its own:
+ * .pane stands for the 360 sp that adaptive-pane requests for its toolbar view, at 100 % text. */
+.pane { min-width: 360px; }

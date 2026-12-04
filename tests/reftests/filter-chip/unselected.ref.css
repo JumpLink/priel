@@ -1,0 +1,33 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/filter-chip.md, "CSS nodes and stylesheet". Here .chip stands for filter-chip,
+ * and .ring for :focus:focus-visible on a selected chip. */
+.chip > button.toggle { padding: 5px 12px; border-radius: 9999px; }
+.chip.removable > button.toggle:dir(ltr) { padding-right: 37px; }
+.chip.removable > button.toggle:dir(rtl) { padding-left: 37px; }
+
+.chip > button.toggle:checked {
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+  box-shadow: none;
+  outline-offset: 5px;
+}
+.chip > button.toggle:checked:hover {
+  background-image: image(color-mix(in srgb, currentColor 10%, transparent));
+}
+.chip > button.toggle:checked:active { background-image: image(RGB(0 0 6 / 20%)); }
+.chip > button.toggle:checked + button { color: var(--accent-fg-color); }
+
+.chip.ring > button.toggle:checked {
+  outline: 2px solid color-mix(in srgb, var(--accent-color) 50%, transparent);
+  outline-offset: 1px;
+}
+
+@media (prefers-contrast: more) {
+  .chip.ring > button.toggle:checked {
+    outline-color: color-mix(in srgb, var(--accent-color) 80%, transparent);
+  }
+}
