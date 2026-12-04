@@ -12,3 +12,9 @@ const bar = new Priel.ComposerBar();
 if (!entry || !bar || !(bar.entry instanceof Priel.MessageEntry))
     throw new Error("Priel.MessageEntry or Priel.ComposerBar did not construct");
 print("MessageEntry and ComposerBar construct");
+
+const chip = new Priel.FilterChip({ label: "Unread" });
+const pane = new Priel.AdaptivePane();
+if (!chip || !pane || chip.label !== "Unread" || pane.presentation !== Priel.AdaptivePanePresentation.SHEET)
+    throw new Error("Priel.FilterChip or Priel.AdaptivePane did not construct");
+print("FilterChip and AdaptivePane construct");
