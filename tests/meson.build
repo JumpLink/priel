@@ -44,14 +44,20 @@ test('reftest selftest: mismatch is detected', reftest,
   should_fail: true,
 )
 
-executable('touch-receiver',
-  'touch-receiver.c',
-  dependencies: [ gtk_dep ],
-)
+# The display tests need mutter's private compositor and a Linux input stack; the receiver
+# also uses glib-unix, which Windows lacks. Off Linux they are not built, and not in `core`.
+on_linux = host_machine.system() == 'linux'
+if host_machine.system() != 'windows'
+  executable('touch-receiver',
+    'touch-receiver.c',
+    dependencies: [ gtk_dep ],
+  )
+endif
 
 # Proof that injected touch arrives as touch (plan P03); display tests of gestures rest on it.
 inject = find_program('../bench/inject', required: false)
-if inject.found() and find_program('python3').found()
+have_inject = on_linux and inject.found() and find_program('python3', required: false).found()
+if have_inject
   test('touch injection arrives',
     find_program('python3'),
     args: [ inject, '--self-test', meson.project_source_root() / 'bench/traces/slow-drag.trace' ],
@@ -62,7 +68,7 @@ if inject.found() and find_program('python3').found()
 endif
 
 # The tracker on real widgets, fed by injected touch (plan P04).
-if inject.found() and find_program('python3').found()
+if have_inject
   test('tracker display',
     executable('test-tracker-display',
       'tracker-display.c',
@@ -82,7 +88,7 @@ if inject.found() and find_program('python3').found()
 endif
 
 # Ebb's tracker against a real AdwSwipeTracker on the same injected touch (plan P05).
-if inject.found() and find_program('python3').found()
+if have_inject
   test('conformance tracker',
     executable('test-conformance-tracker',
       [ 'conformance-tracker.c', 'adw-swipeable-fixture.c' ],
@@ -103,7 +109,7 @@ endif
 # What a stock GtkPopoverBin does for a context menu on a row (plan P17,
 # docs/design/context-bin.md). One meson test per measurement; the ones marked as gaps are what
 # GTK does not do, and turn red the day it does.
-if inject.found() and find_program('python3').found()
+if have_inject
   popover_bin_audit = executable('popover-bin-audit',
     'popover-bin-audit.c',
     dependencies: test_deps,
@@ -200,7 +206,7 @@ foreach state : [ 'rest', 'scrolled', 'end', 'displaced-top', 'displaced-bottom'
 endforeach
 
 # PrielRefreshView on injected touch (plan P21): the arm distance, one pixel short, the list.
-if inject.found() and find_program('python3').found()
+if have_inject
   test('refresh view display',
     executable('test-refresh-view',
       'refresh-view.c',
@@ -231,7 +237,7 @@ test('refresh view motion',
 
 # PrielScrollView on injected touch (plan P33): the lift, the wind-up, a sideways drag, the refresh
 # view around it.
-if inject.found() and find_program('python3').found()
+if have_inject
   test('scroll view touches',
     executable('test-scroll-view-touches',
       'scroll-view-touches.c',
@@ -261,7 +267,7 @@ test('scroll view resize',
 )
 
 # A row does not light up when the touch turns into a scroll (plan P79).
-if inject.found() and find_program('python3').found()
+if have_inject
   test('scroll view press feedback',
     executable('test-scroll-view-press-feedback',
       'scroll-view-press-feedback.c',
@@ -358,7 +364,7 @@ foreach state : [ 'rest', 'dragging', 'dragging-previous', 'landed', 'skipping',
 endforeach
 
 # PrielSwipeBin on injected touch (plan P14): the arm distance, one pixel short, the list.
-if inject.found() and find_program('python3').found()
+if have_inject
   test('swipe bin display',
     executable('test-swipe-bin',
       'swipe-bin.c',
@@ -376,7 +382,7 @@ if inject.found() and find_program('python3').found()
 endif
 
 # PrielViewPager on injected touch and mouse (plan P52): the gesture and the vectors V15, V21 to V25.
-if inject.found() and find_program('python3').found()
+if have_inject
   test('view pager display',
     executable('test-view-pager',
       'view-pager.c',
@@ -394,7 +400,7 @@ if inject.found() and find_program('python3').found()
 endif
 
 # The focus a page change moves on its own: never onto a text input after touch, GTK's after a key (P81).
-if inject.found() and find_program('python3').found()
+if have_inject
   test('view pager focus',
     executable('test-view-pager-focus',
       'view-pager-focus.c',
@@ -435,7 +441,7 @@ test('view pager motion',
 )
 
 # The refresh view's pointer path on injected wheel, two-finger scroll and mouse drags (plan P63).
-if inject.found() and find_program('python3').found()
+if have_inject
   test('refresh view pointer',
     executable('test-refresh-view-pointer',
       'refresh-view-pointer.c',
@@ -488,7 +494,7 @@ test('a11y view pager',
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
-if inject.found() and find_program('python3').found()
+if have_inject
   context_bin_display = executable('test-context-bin',
     'context-bin.c',
     dependencies: test_deps,
@@ -608,7 +614,7 @@ endforeach
 # PrielSelectionGesture on injected touch (plan P54): the display cases of the brief and the
 # vector rows V37 to V42, one meson test per case (a second popup in one client takes mutter 51.1
 # down).
-if inject.found() and find_program('python3').found()
+if have_inject
   selection_mode_display = executable('test-selection-mode-display',
     'selection-mode-display.c',
     dependencies: test_deps,
@@ -635,7 +641,7 @@ if inject.found() and find_program('python3').found()
 endif
 
 # The whole keyboard path of PrielSelectionGesture on both lists, with injected keys (plan P54).
-if inject.found() and find_program('python3').found()
+if have_inject
   selection_keys = executable('test-a11y-selection-keys',
     'a11y-selection-keys.c',
     dependencies: test_deps,

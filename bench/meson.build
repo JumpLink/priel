@@ -23,7 +23,11 @@ bench_replay = executable('replay',
 
 fs = import('fs')
 
-foreach trace : run_command('sh', '-c', 'cd "$1" && ls traces/*.trace', 'sh', meson.current_source_dir(), check: true).stdout().strip().split('\n')
+py = import('python').find_installation('python3')
+trace_list = run_command(py, '-c',
+  'import glob; print("\\n".join(sorted(p.replace(chr(92), "/") for p in glob.glob("traces/*.trace"))))',
+  check: true)
+foreach trace : trace_list.stdout().strip().split('\n')
   test('replay ' + fs.stem(trace), bench_replay,
     args: [ files(trace) ],
     suite: 'core',
