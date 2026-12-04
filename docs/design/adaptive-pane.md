@@ -374,3 +374,5 @@ to accept a utility pane that is modal below 1024 sp, against the HIG's overlay,
 `AdwOverlaySplitView` the dialog and sheet presentations instead, which is the likelier home. It
 would want the breakpoints inside the widget or none at all, a drag handle for `AdwDialog`'s sheet,
 `sidebar-pane` made public, and the allocation warning of finding 1 fixed first.
+
+Signed off: 2026-12-04 (orchestrating session, by delegation per 0008: all twelve as recommended; the sheet without a handle goes to the device review)

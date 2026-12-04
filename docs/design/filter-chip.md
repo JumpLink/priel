@@ -286,3 +286,5 @@ page first. The stylesheet would gain a button variant with the pill radius at t
 height, between today's `.pill` and `.circular`, and a `:checked` state drawn in the accent role,
 which libadwaita so far keeps for `.suggested-action`. The remove button reuses `AdwTab`'s
 arrangement and adds nothing. Finding 5 is a fix libadwaita needs with or without the chip.
+
+Signed off: 2026-12-04 (orchestrating session, by delegation per 0008: all eleven as recommended; the 34 px remove button goes to the device review)

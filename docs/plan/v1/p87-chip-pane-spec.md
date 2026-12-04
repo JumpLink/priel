@@ -1,6 +1,6 @@
 # P87 — `PrielFilterChip` and `PrielAdaptivePane`: look and behaviour, specified
 
-Status: open — may start now ([decision 0009](../../decisions/0009-all-widgets-in-c.md), point 2)
+Status: done 2026-12-04 — specs `docs/design/filter-chip.md` and `docs/design/adaptive-pane.md`, signed per decision 0008
 Executor: `paid-opus` + Fable (`anthropic/claude-fable-5-2`; check `kontingent`, line `7d-fable`)
 Needs: nothing · Unblocks: P88
 
