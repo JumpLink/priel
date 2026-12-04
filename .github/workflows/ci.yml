@@ -28,3 +28,67 @@ jobs:
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           chmod 700 "$XDG_RUNTIME_DIR"
           ./dev/gates.sh
+
+  # display, a11y and visual need mutter's private compositor and stay Linux-only (the `gates`
+  # job). Here: build with introspection and run the `core` suite on the GTK the apps ship.
+  macos:
+    name: macOS (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-latest }
+          - { arch: x64, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # Homebrew is where @gjsify/gtk-runtime-darwin-* takes its closure from.
+      - name: Install build dependencies
+        run: |
+          brew install meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext
+          pkg-config --modversion gtk4 libadwaita-1
+          pkg-config --atleast-version=4.24 gtk4
+          pkg-config --atleast-version=1.10 libadwaita-1
+      - name: Build
+        run: meson setup build -Dintrospection=enabled -Dtests=true -Dexamples=false && meson compile -C build
+      - name: Test (core)
+        run: meson test -C build --suite core --print-errorlogs
+
+  # The same GTK 4 / libadwaita as @gjsify/gtk-runtime-win32-x64: the wingtk/gvsbuild release,
+  # which ships headers, import libraries, .pc files and g-ir-scanner, built with MSVC.
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GVS_VERSION: "2026.10.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch GTK 4 and libadwaita (gvsbuild)
+        run: |
+          gh release download "$GVS_VERSION" -R wingtk/gvsbuild -p "GTK4_Gvsbuild_${GVS_VERSION}_x64.zip" -D "$RUNNER_TEMP"
+          mkdir -p /c/gtk
+          7z x -y -o/c/gtk "$RUNNER_TEMP/GTK4_Gvsbuild_${GVS_VERSION}_x64.zip" > /dev/null
+          echo "C:\gtk\bin" >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=C:\gtk\lib\pkgconfig" >> "$GITHUB_ENV"
+          echo "GI_TYPELIB_PATH=C:\gtk\lib\girepository-1.0" >> "$GITHUB_ENV"
+          echo "XDG_DATA_DIRS=C:\gtk\share" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Install build tools
+        run: pip install meson ninja
+      - name: Build
+        run: |
+          pkg-config --modversion gtk4 libadwaita-1
+          meson setup build -Dintrospection=enabled -Dtests=true -Dexamples=false
+          meson compile -C build
+      - name: Test (core)
+        run: meson test -C build --suite core --print-errorlogs
