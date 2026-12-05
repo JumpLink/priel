@@ -30,6 +30,7 @@ priel_headers = files(
   'priel-selection-gesture.h',
   'priel-swipe-action.h',
   'priel-swipe-bin.h',
+  'priel-text-guard.h',
   'priel-view-pager.h',
   'priel-view-switcher-bin.h',
 )
@@ -51,6 +52,7 @@ priel_sources = files(
   'priel-selection-gesture.c',
   'priel-swipe-action.c',
   'priel-swipe-bin.c',
+  'priel-text-guard.c',
   'priel-view-pager.c',
   'priel-view-switcher-bin.c',
   'priel-stylesheet.c',

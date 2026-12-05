@@ -907,3 +907,15 @@ test('a11y adaptive-pane',
   timeout: 300,
   is_parallel: false,
 )
+
+# priel_text_guard_attach: the public wrapper of EbbTextGuard with its long-press path.
+test('text guard attach',
+  executable('test-text-guard-attach',
+    'text-guard-attach.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
