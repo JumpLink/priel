@@ -334,6 +334,8 @@ Not an API promise: no `PRIEL_AVAILABLE_IN_*` before v1's API gate. P42 needs th
 | entry | `hint` | the drawn hint, default "Message", may be empty |
 | entry | `min-lines`, `max-lines` | 1 and 5 |
 | entry | `accepts-tab` | FALSE |
+| entry | `editable` | TRUE; FALSE keeps text and colours and Enter does not submit (added for P43) |
+| entry | `buffer` | its `GtkTextBuffer`, read-only, for the cursor and inserting at it (added for P43) |
 | entry | signal `submit (text)` | Enter with submittable text, or the bar's default action |
 | entry | signal `changed` | the text changed |
 | bar | `entry` | its message entry, read-only |

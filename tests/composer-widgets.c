@@ -66,9 +66,10 @@ test_entry_keys (void)
   g_assert_false (priel_message_entry_handle_key (e, GDK_KEY_a, 0, NULL));
 
   /* read-only and insensitive: passed on */
-  gtk_text_view_set_editable (GTK_TEXT_VIEW (priel_message_entry_get_text_view (e)), FALSE);
+  priel_message_entry_set_editable (e, FALSE);
+  g_assert_false (gtk_text_view_get_editable (GTK_TEXT_VIEW (priel_message_entry_get_text_view (e))));
   g_assert_false (priel_message_entry_handle_key (e, GDK_KEY_Return, 0, NULL));
-  gtk_text_view_set_editable (GTK_TEXT_VIEW (priel_message_entry_get_text_view (e)), TRUE);
+  priel_message_entry_set_editable (e, TRUE);
   gtk_widget_set_sensitive (entry, FALSE);
   g_assert_false (priel_message_entry_handle_key (e, GDK_KEY_Return, 0, NULL));
   g_assert_cmpuint (s.count, ==, 1);
@@ -86,7 +87,47 @@ test_lines_and_defaults (void)
   g_assert_cmpuint (priel_message_entry_get_min_lines (e), ==, 1);
   g_assert_cmpuint (priel_message_entry_get_max_lines (e), ==, 5);
   g_assert_false (priel_message_entry_get_accepts_tab (e));
+  g_assert_true (priel_message_entry_get_editable (e));
   g_assert_cmpstr (priel_message_entry_get_hint (e), ==, "Message");
+  g_object_unref (entry);
+}
+
+static void
+on_changed (PrielMessageEntry *e G_GNUC_UNUSED,
+            guint               *count)
+{
+  (*count)++;
+}
+
+static void
+test_buffer (void)
+{
+  GtkWidget         *entry = g_object_ref_sink (priel_message_entry_new ());
+  PrielMessageEntry *e = PRIEL_MESSAGE_ENTRY (entry);
+  GtkTextBuffer     *buffer = priel_message_entry_get_buffer (e);
+  GtkTextBuffer     *prop = NULL;
+  guint              changed = 0;
+  char              *text;
+
+  g_assert_true (buffer == gtk_text_view_get_buffer (GTK_TEXT_VIEW (priel_message_entry_get_text_view (e))));
+  g_object_get (entry, "buffer", &prop, NULL);
+  g_assert_true (prop == buffer);
+  g_object_unref (prop);
+
+  g_signal_connect (e, "changed", G_CALLBACK (on_changed), &changed);
+  priel_message_entry_set_text (e, "On way");
+  changed = 0;
+  {
+    GtkTextIter at;
+
+    gtk_text_buffer_get_iter_at_offset (buffer, &at, 3);
+    gtk_text_buffer_place_cursor (buffer, &at);
+  }
+  gtk_text_buffer_insert_at_cursor (buffer, "my ", -1);
+  text = priel_message_entry_get_text (e);
+  g_assert_cmpstr (text, ==, "On my way");
+  g_assert_cmpuint (changed, ==, 1);
+  g_free (text);
   g_object_unref (entry);
 }
 
@@ -164,6 +205,7 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/composer-widgets/entry-keys", test_entry_keys);
   g_test_add_func ("/composer-widgets/defaults", test_lines_and_defaults);
+  g_test_add_func ("/composer-widgets/buffer", test_buffer);
   g_test_add_func ("/composer-widgets/bar-action", test_bar_action);
   g_test_add_func ("/composer-widgets/bar-slots", test_bar_slots);
   return g_test_run ();

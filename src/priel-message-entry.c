@@ -67,6 +67,8 @@ enum {
   PROP_MIN_LINES,
   PROP_MAX_LINES,
   PROP_ACCEPTS_TAB,
+  PROP_EDITABLE,
+  PROP_BUFFER,
   N_PROPS
 };
 
@@ -409,6 +411,12 @@ get_property (GObject    *object,
   case PROP_ACCEPTS_TAB:
     g_value_set_boolean (value, priel_message_entry_get_accepts_tab (self));
     break;
+  case PROP_EDITABLE:
+    g_value_set_boolean (value, priel_message_entry_get_editable (self));
+    break;
+  case PROP_BUFFER:
+    g_value_set_object (value, priel_message_entry_get_buffer (self));
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -437,6 +445,9 @@ set_property (GObject      *object,
     break;
   case PROP_ACCEPTS_TAB:
     priel_message_entry_set_accepts_tab (self, g_value_get_boolean (value));
+    break;
+  case PROP_EDITABLE:
+    priel_message_entry_set_editable (self, g_value_get_boolean (value));
     break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
@@ -499,6 +510,24 @@ priel_message_entry_class_init (PrielMessageEntryClass *klass)
    */
   props[PROP_ACCEPTS_TAB] = g_param_spec_boolean ("accepts-tab", NULL, NULL, FALSE,
                                                   G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielMessageEntry:editable:
+   *
+   * Whether the text can be changed. `TRUE` by default. A read-only field keeps its text and its
+   * colours, unlike an insensitive one, and Enter does not submit from it.
+   */
+  props[PROP_EDITABLE] = g_param_spec_boolean ("editable", NULL, NULL, TRUE,
+                                               G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielMessageEntry:buffer:
+   *
+   * The text buffer, for what the field's own API does not cover: the cursor, inserting at it,
+   * tags. Changing it emits [signal@Priel.MessageEntry::changed] as typing does.
+   */
+  props[PROP_BUFFER] = g_param_spec_object ("buffer", NULL, NULL, GTK_TYPE_TEXT_BUFFER,
+                                            G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (object_class, N_PROPS, props);
 
@@ -754,6 +783,54 @@ priel_message_entry_set_accepts_tab (PrielMessageEntry *self,
     return;
   gtk_text_view_set_accepts_tab (GTK_TEXT_VIEW (self->text_view), accepts_tab);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACCEPTS_TAB]);
+}
+
+/**
+ * priel_message_entry_get_editable:
+ * @self: a message entry
+ *
+ * Returns: whether the text can be changed
+ */
+gboolean
+priel_message_entry_get_editable (PrielMessageEntry *self)
+{
+  g_return_val_if_fail (PRIEL_IS_MESSAGE_ENTRY (self), FALSE);
+
+  return gtk_text_view_get_editable (GTK_TEXT_VIEW (self->text_view));
+}
+
+/**
+ * priel_message_entry_set_editable:
+ * @self: a message entry
+ * @editable: whether the text can be changed
+ *
+ * Sets whether the text can be changed. The default is `TRUE`.
+ */
+void
+priel_message_entry_set_editable (PrielMessageEntry *self,
+                                  gboolean           editable)
+{
+  g_return_if_fail (PRIEL_IS_MESSAGE_ENTRY (self));
+
+  editable = !!editable;
+  if (gtk_text_view_get_editable (GTK_TEXT_VIEW (self->text_view)) == editable)
+    return;
+  gtk_text_view_set_editable (GTK_TEXT_VIEW (self->text_view), editable);
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_EDITABLE]);
+}
+
+/**
+ * priel_message_entry_get_buffer:
+ * @self: a message entry
+ *
+ * Returns: (transfer none): the text buffer
+ */
+GtkTextBuffer *
+priel_message_entry_get_buffer (PrielMessageEntry *self)
+{
+  g_return_val_if_fail (PRIEL_IS_MESSAGE_ENTRY (self), NULL);
+
+  return buffer_of (self);
 }
 
 /* ---- the test seam ---- */
