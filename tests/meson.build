@@ -60,7 +60,7 @@ have_inject = on_linux and inject.found() and find_program('python3', required: 
 if have_inject
   test('touch injection arrives',
     find_program('python3'),
-    args: [ inject, '--self-test', meson.project_source_root() / 'bench/traces/slow-drag.trace' ],
+    args: [ inject.full_path(), '--self-test', meson.project_source_root() / 'bench/traces/slow-drag.trace' ],
     env: { 'PRIEL_TOUCH_RECEIVER': meson.current_build_dir() / 'touch-receiver' },
     suite: 'display',
     timeout: 120,
@@ -888,7 +888,8 @@ test('adaptive-pane display', adaptive_pane_display,
 if on_linux
   test('adaptive-pane display: 200 % inline',
     find_program(meson.project_source_root() / 'dev' / 'headless-run'),
-    args: [ '--size', '2560x1440', '--', adaptive_pane_display, '-p', '/adaptive-pane-display/200-inline' ],
+    args: [ '--size', '2560x1440', '--', adaptive_pane_display.full_path(), '-p', '/adaptive-pane-display/200-inline' ],
+    depends: adaptive_pane_display,
     suite: 'display',
     timeout: 300,
     is_parallel: false,
