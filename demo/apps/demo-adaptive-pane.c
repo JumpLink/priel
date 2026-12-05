@@ -90,7 +90,8 @@ demo_adaptive_pane_init (DemoAdaptivePane *self)
 
   self->pane = priel_adaptive_pane_new ();
   priel_adaptive_pane_set_child (PRIEL_ADAPTIVE_PANE (self->pane), scroller);
-  gtk_widget_set_size_request (bin, 360, 294);
+  /* The window's smallest size is 360 × 294; the bin sits under a header bar, so it asks for less. */
+  gtk_widget_set_size_request (bin, 360, 200);
   adw_breakpoint_bin_set_child (ADW_BREAKPOINT_BIN (bin), self->pane);
   add_breakpoint (bin, G_OBJECT (self->pane), "min-width: 600sp", PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
   add_breakpoint (bin, G_OBJECT (self->pane), "min-width: 1024sp", PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
