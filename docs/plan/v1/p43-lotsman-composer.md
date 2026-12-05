@@ -1,6 +1,6 @@
 # P43 — Lotsman uses the composer
 
-Status: open — may start now (P42 and P89 done 2026-12-04)
+Status: built, held — JumpLink/lotsman#146 is a reviewed draft, green locally (check, lint, 1715 tests). Not merged: only the Flatpak carries libpriel, so the deb, rpm, AppImage, arm64 deb and macOS/Windows builds of the same main would fail at `gi://Priel`. Waits on libpriel in those payloads (decision 0009, step 3). Done on the way: `PrielMessageEntry:editable` and `:buffer` (#4), `@girs/priel-0` 5.5.0 on npm, `dev/girs-package.sh`.
 Executor: `paid-sonnet` · Needs: P42, P89 (Lotsman ships on Windows and macOS) · Unblocks: P97
 
 **Goal.** Lotsman's chat widget writes its messages in `PrielComposerBar`, and the part of its own
