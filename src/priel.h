@@ -20,6 +20,7 @@
 #include "priel-selection-gesture.h"
 #include "priel-swipe-action.h"
 #include "priel-swipe-bin.h"
+#include "priel-text-guard.h"
 #include "priel-view-pager.h"
 #include "priel-view-switcher-bin.h"
 #include "priel-version.h"
