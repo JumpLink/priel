@@ -80,6 +80,9 @@ struct _PrielAdaptivePane
   AdwDialog          *dialog;
   gulong              dialog_closed_id;
   GtkWidget          *pending_focus;
+  guint               focus_guard_id;
+  guint               focus_frames;
+  guint               focus_held;
   GtkEventController *escape;
   GtkWidget          *remembered;
 
@@ -323,17 +326,77 @@ desired_place (PrielAdaptivePane *self)
   return gtk_widget_get_root (GTK_WIDGET (self)) ? PLACE_MODAL : PLACE_NONE;
 }
 
-/* AdwDialog moves the focus to its own first stop when it maps, after present returns: the
- * widget that had it before the move gets it back from an idle. */
-static gboolean
-carry_focus_idle (gpointer data)
-{
-  PrielAdaptivePane *self = data;
+/* The widget that had the focus before the toolbar view moved keeps it, and three things take it
+ * away in the frames after the move, in an order only the frame clock decides: a breakpoint bin
+ * that hides its child for a frame (the window's on a resize, the dialog's own when it turns into
+ * a bottom sheet) makes GtkWindow move the focus after the paint, the bin then focuses its own
+ * first child on its next tick, and AdwDialog moves it to its first stop on its second map tick.
+ * So the focus is given back on every frame until it has held for FOCUS_HELD_FRAMES in a row. The
+ * tick callback keeps the frame clock running, so the guard ends within a few frames and does not
+ * stay armed to override a later move of the person's. */
+#define FOCUS_HELD_FRAMES 3
+#define FOCUS_GUARD_MAX_FRAMES 30
 
-  if (self->pending_focus && self->dialog && inside_toolbar (self, self->pending_focus))
-    adw_dialog_set_focus (self->dialog, self->pending_focus);
+static void
+give_focus (PrielAdaptivePane *self,
+            GtkWidget         *focus)
+{
+  if (self->dialog)
+    adw_dialog_set_focus (self->dialog, focus);
+  /* Setting the window's focus also cancels the move GtkWindow has queued for after the paint. */
+  if (gtk_widget_is_visible (focus))
+    gtk_root_set_focus (gtk_widget_get_root (GTK_WIDGET (self)), focus);
+}
+
+static void
+stop_focus_guard (PrielAdaptivePane *self)
+{
+  if (self->focus_guard_id)
+    gtk_widget_remove_tick_callback (GTK_WIDGET (self), self->focus_guard_id);
+  self->focus_guard_id = 0;
+  g_clear_weak_pointer (&self->pending_focus);
+}
+
+static gboolean
+focus_guard_tick (GtkWidget     *widget,
+                  GdkFrameClock *clock G_GNUC_UNUSED,
+                  gpointer data       G_GNUC_UNUSED)
+{
+  PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
+  GtkWidget         *target = self->pending_focus;
+  gboolean           held;
+
+  if (!target || !inside_toolbar (self, target) || !gtk_widget_get_root (target) ||
+      ++self->focus_frames > FOCUS_GUARD_MAX_FRAMES) {
+    self->focus_guard_id = 0;
+    g_clear_weak_pointer (&self->pending_focus);
+    return G_SOURCE_REMOVE;
+  }
+
+  held = window_focus (self) == target && (!self->dialog || adw_dialog_get_focus (self->dialog) == target);
+  if (!held) {
+    self->focus_held = 0;
+    give_focus (self, target);
+    return G_SOURCE_CONTINUE;
+  }
+  if (++self->focus_held < FOCUS_HELD_FRAMES)
+    return G_SOURCE_CONTINUE;
+
+  self->focus_guard_id = 0;
   g_clear_weak_pointer (&self->pending_focus);
   return G_SOURCE_REMOVE;
+}
+
+static void
+keep_focus (PrielAdaptivePane *self,
+            GtkWidget         *focus)
+{
+  give_focus (self, focus);
+  g_set_weak_pointer (&self->pending_focus, focus);
+  self->focus_frames = 0;
+  self->focus_held = 0;
+  if (!self->focus_guard_id)
+    self->focus_guard_id = gtk_widget_add_tick_callback (GTK_WIDGET (self), focus_guard_tick, NULL, NULL);
 }
 
 static void
@@ -350,11 +413,8 @@ reconcile (PrielAdaptivePane *self)
       if (!inside_toolbar (self, kept))
         kept = NULL;
       adw_dialog_set_presentation_mode (self->dialog, dialog_mode (self));
-      if (kept) {
-        adw_dialog_set_focus (self->dialog, kept);
-        g_set_weak_pointer (&self->pending_focus, kept);
-        g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, carry_focus_idle, g_object_ref (self), g_object_unref);
-      }
+      if (kept)
+        keep_focus (self, kept);
     }
     return;
   }
@@ -362,6 +422,7 @@ reconcile (PrielAdaptivePane *self)
   /* Before the toolbar view moves, note the focus if it is inside, and give it back after. */
   if (inside_toolbar (self, window_focus (self)))
     g_set_weak_pointer (&inside, window_focus (self));
+  stop_focus_guard (self);
 
   if (from == PLACE_INLINE) {
     if (to == PLACE_NONE)
@@ -380,14 +441,11 @@ reconcile (PrielAdaptivePane *self)
     if (from == PLACE_NONE && self->title && *self->title)
       priel_announce (GTK_ACCESSIBLE (self), self->title, GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM);
     if (inside)
-      gtk_widget_grab_focus (inside);
+      keep_focus (self, inside);
   } else if (to == PLACE_MODAL) {
     place_modal (self);
-    if (inside && self->dialog) {
-      adw_dialog_set_focus (self->dialog, inside);
-      g_set_weak_pointer (&self->pending_focus, inside);
-      g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, carry_focus_idle, g_object_ref (self), g_object_unref);
-    }
+    if (inside && self->dialog)
+      keep_focus (self, inside);
   }
 
   g_clear_weak_pointer (&inside);
@@ -430,6 +488,7 @@ unroot (GtkWidget *widget)
 {
   PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
 
+  stop_focus_guard (self);
   if (self->place == PLACE_MODAL) {
     self->place = PLACE_NONE;
     teardown_dialog_full (self, TRUE);
@@ -530,7 +589,7 @@ dispose (GObject *object)
   g_clear_pointer (&self->main_child, gtk_widget_unparent);
   g_clear_object (&self->toolbar);
   g_clear_weak_pointer (&self->remembered);
-  g_clear_weak_pointer (&self->pending_focus);
+  stop_focus_guard (self);
 
   G_OBJECT_CLASS (priel_adaptive_pane_parent_class)->dispose (object);
 }
