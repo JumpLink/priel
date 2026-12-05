@@ -42,4 +42,10 @@ PRIEL_API gboolean priel_message_entry_get_accepts_tab (PrielMessageEntry *self)
 PRIEL_API void     priel_message_entry_set_accepts_tab (PrielMessageEntry *self,
                                                         gboolean           accepts_tab);
 
+PRIEL_API gboolean priel_message_entry_get_editable (PrielMessageEntry *self);
+PRIEL_API void     priel_message_entry_set_editable (PrielMessageEntry *self,
+                                                     gboolean           editable);
+
+PRIEL_API GtkTextBuffer *priel_message_entry_get_buffer (PrielMessageEntry *self);
+
 G_END_DECLS
