@@ -358,9 +358,9 @@ stop_focus_guard (PrielAdaptivePane *self)
 }
 
 static gboolean
-focus_guard_tick (GtkWidget     *widget,
+focus_guard_tick (GtkWidget           *widget,
                   GdkFrameClock *clock G_GNUC_UNUSED,
-                  gpointer data       G_GNUC_UNUSED)
+                  gpointer data        G_GNUC_UNUSED)
 {
   PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
   GtkWidget         *target = self->pending_focus;
