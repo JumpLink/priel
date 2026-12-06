@@ -49,16 +49,16 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P76 | writer not recorded in the repo; decision 0001 changed to rule 2 by Pascal on 2026-11-30 after his 6T verdict | 0, one verdict from Pascal (the P73 shell pushes every app, so rule 1 dragged the page back on a row swipe) | rule 1 dragged the whole page back instead of opening a contact row's start action; only the device showed it |
 | P77 | writer not recorded in the repo; the soft-edge and flywheel comparison of 2026-11-30 (`42d4b31`, `2cfc43f`, `d976ac5`), removed again by P78 (`2e21a8e`), which kept only `ebb_edge_damp` | 0 | none yet |
 | P78 | writer not recorded in the repo; libspongy's behaviour adopted by Pascal on 2026-11-30 | 0 | none yet |
-| P79 | writer not recorded in the repo (plan row only in the commit log and tests/meson.build) | 0 | none yet |
-| P80 | writer not recorded in the repo (the keyboard resize, see tests/meson.build) | 0 | none yet |
-| P81 | writer not recorded in the repo (focus after a touch page change, see tests/meson.build) | 0 | none yet |
-| P82 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
-| P83 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
-| P84 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
-| P85 | `paid-sonnet` (feel work, no spec) | 0 | none yet |
+| P79 | writer not recorded in the repo (plan row only in the commit log and tests/meson.build) | 0 | on the 6T (2026-12-05) a row still lit when a finger rested ~130 ms before scrolling, longer than the 100 ms press delay; fixed in #5 (150 ms). Open: the list sometimes jumps a little while scrolling (6T, 2026-12-06) |
+| P80 | writer not recorded in the repo (the keyboard resize, see tests/meson.build) | 0 | none in Priel. On the 6T the window gets rounded corners while the keyboard is up: VibeOS's keyboard fit unmaximizes it (gnome-shell patch 0003), logged for VibeOS |
+| P81 | writer not recorded in the repo (focus after a touch page change, see tests/meson.build) | 0 | none (6T, 2026-12-05) |
+| P82 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
+| P83 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
+| P84 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
+| P85 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
 | P89 | `paid-sonnet` (CI on Windows and macOS). Floor lowered to GTK 4.22 / Adw 1.9: Curlew's Intel macOS closure is gtk 4.22.4 / libadwaita 1.9.3 (gjsify `release.yml:573-588`), only `gtk_shortcut_trigger_create_for_menu` needed 4.24 and is guarded. Windows builds with MSYS2 UCRT64 (gcc), not the MSVC-built gvsbuild closure, because `g_autoptr` does not compile with `cl`. Follow-up for P43: ship `libpriel-0` and `Priel-0.typelib` through a package declaring `gjsify.prebuilds` | 0 | none yet |
 | P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
-| P87 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
-| P42 | `paid-sonnet`. Review: slots renamed to `pack_start`/`pack_end`/`remove` after `GtkActionBar`; the reftest's focus-ring fade (flaky in 1 of 12 runs) and the widget tests in the display-free `core` suite (red on CI) fixed by the orchestrating session | 1 | none yet |
-| P88 | `paid-sonnet`. Review: the pane defaults test moved out of the display-free `core` suite; the 200 % inline row, left unmeasured for want of a 2048 px monitor, measured under its own nested `headless-run --size 2560x1440` | 1 | none yet |
+| P87 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none (6T, 2026-12-05) |
+| P42 | `paid-sonnet`. Review: slots renamed to `pack_start`/`pack_end`/`remove` after `GtkActionBar`; the reftest's focus-ring fade (flaky in 1 of 12 runs) and the widget tests in the display-free `core` suite (red on CI) fixed by the orchestrating session | 1 | none (6T, 2026-12-05) |
+| P88 | `paid-sonnet`. Review: the pane defaults test moved out of the display-free `core` suite; the 200 % inline row, left unmeasured for want of a 2048 px monitor, measured under its own nested `headless-run --size 2560x1440` | 1 | the demo page asked for ~340 px, so in landscape on the 6T the window outgrew the screen and the sheet was cut off (the Clock page too, 399 px); demo fixed in #6, with a min-size test for every app. Sheet↔dialog crossing correct on the 6T (2026-12-06) |
 | P88 fix | orchestrating session. Defect CI caught after the merge, not the agent or the local gates: the crossing test lost the focus on the slower Linux runner. Breakpoint bins hide their child for a frame, GtkWindow then moves the focus after the paint and the bin focuses its first child, and the idle that gave the focus back only won when it ran last. Now a tick callback restores it until it holds 3 frames (`e5d5850`); disabling the idle reproduced the CI order locally | 1 | none yet |
