@@ -103,6 +103,32 @@ viewer_rect (GtkWidget       *viewer,
   graphene_rect_init (rect, 0, 0, gtk_widget_get_width (viewer), gtk_widget_get_height (viewer));
 }
 
+/* Waits for a frame on which the clip's width lies strictly between LO and HI, and says whether
+ * one came before the animation settled. The spring's clock starts at the first frame the
+ * compositor delivers after play, not at the call: a fixed sleep assumes that frame lands in time,
+ * and on a loaded CI runner it now and then does not, so the clip still sits on its start
+ * rectangle (637 against 637.6). What the check is about is that the picture travels through
+ * sizes in between instead of jumping, and that holds for whichever frame comes first; the
+ * 2 s bound only stops a broken animation from hanging the test. */
+static gboolean
+wait_for_clip_between (Fixture *f,
+                       float    lo,
+                       float    hi)
+{
+  DemoPhotosParts parts;
+
+  for (int i = 0; i < 400; i++) {
+    demo_photos_get_parts (f->page, &parts);
+    if (parts.viewer_settled)
+      return FALSE;
+    if (parts.clip.size.width > lo + EPS && parts.clip.size.width < hi - EPS)
+      return TRUE;
+    spin (5);
+  }
+
+  return FALSE;
+}
+
 static void
 test_open_close (gconstpointer data)
 {
@@ -123,10 +149,7 @@ test_open_close (gconstpointer data)
     /* The picture starts in the tile ... */
     g_assert_false (parts.viewer_settled);
     assert_rect (&parts.clip, &tile, "open starts on the tile");
-    spin (60);
-    demo_photos_get_parts (f.page, &parts);
-    g_assert_cmpfloat (parts.clip.size.width, >, tile.size.width + EPS);
-    g_assert_cmpfloat (parts.clip.size.width, <, full.size.width - EPS);
+    g_assert_true (wait_for_clip_between (&f, tile.size.width, full.size.width));
     settle (&f);
     demo_photos_get_parts (f.page, &parts);
   } else {
@@ -142,9 +165,7 @@ test_open_close (gconstpointer data)
   demo_photos_get_parts (f.page, &parts);
   if (animations) {
     g_assert_false (parts.viewer_settled);
-    spin (60);
-    demo_photos_get_parts (f.page, &parts);
-    g_assert_cmpfloat (parts.clip.size.width, >, tile.size.width + EPS);
+    g_assert_true (wait_for_clip_between (&f, tile.size.width, full.size.width));
     settle (&f);
     demo_photos_get_parts (f.page, &parts);
   }
@@ -199,9 +220,7 @@ test_tile_gone (void)
   spin (300);
   g_assert_null (demo_photos_get_tile (f.page, TILE));
   demo_photos_close_viewer (f.page);
-  spin (60);
-  demo_photos_get_parts (f.page, &parts);
-  g_assert_cmpfloat (parts.clip.size.width, <, full.size.width - EPS);
+  g_assert_true (wait_for_clip_between (&f, 0, full.size.width));
   settle (&f);
   demo_photos_get_parts (f.page, &parts);
   g_assert_false (parts.viewer_open);
