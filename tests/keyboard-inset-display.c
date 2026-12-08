@@ -12,6 +12,7 @@
 #include <priel.h>
 
 #include "priel-keyboard-inset-private.h"
+#include "priel-test-log.h"
 
 #define MS 1000
 
@@ -294,6 +295,7 @@ main (int   argc,
       char *argv[])
 {
   gtk_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
 
   g_test_add_func ("/keyboard-inset-display/no-shell", test_no_shell);

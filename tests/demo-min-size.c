@@ -11,6 +11,7 @@
 #include <priel.h>
 
 #include "demo-apps.h"
+#include "priel-test-log.h"
 
 #define MIN_WIDTH 360
 #define MIN_HEIGHT 294
@@ -41,6 +42,7 @@ main (int   argc,
       char *argv[])
 {
   gtk_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   for (guint i = 0; i < demo_apps_get_n (); i++) {
     const DemoApp   *app = demo_apps_get (i);

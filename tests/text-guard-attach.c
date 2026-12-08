@@ -9,6 +9,8 @@
 #include <gtk/gtk.h>
 #include <priel.h>
 
+#include "priel-test-log.h"
+
 static GtkGesture *
 long_press_of (GtkWidget *label)
 {
@@ -66,6 +68,7 @@ int
 main (int argc, char **argv)
 {
   gtk_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   g_test_add_func ("/text-guard/attach", test_attach);
   return g_test_run ();
 }

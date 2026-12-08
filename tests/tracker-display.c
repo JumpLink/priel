@@ -13,6 +13,7 @@
 #include "ebb-swipe-tracker.h"
 #include "priel-adwaita-preset.h"
 #include "priel-test-inject.h"
+#include "priel-test-log.h"
 
 typedef struct
 {
@@ -229,6 +230,7 @@ main (int   argc,
       char *argv[])
 {
   g_test_init (&argc, &argv, NULL);
+  priel_test_tolerate_headless_frame_timings ();
   adw_init ();
   g_test_add_func ("/tracker-display/begins-after-threshold", test_begins_after_threshold);
   g_test_add_func ("/tracker-display/other-axis-leaves-scrolling", test_other_axis_leaves_scrolling);
