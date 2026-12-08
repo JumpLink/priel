@@ -748,6 +748,19 @@ test('composer widgets',
   is_parallel: false,
 )
 
+# PrielKeyboardInset against a fake of the shell's service on a private session bus.
+test('keyboard inset',
+  executable('test-keyboard-inset',
+    'keyboard-inset.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: [ '-DXML_PATH="' + meson.project_source_root() / 'data' / 'eu.jumplink.Atoll.KeyboardInset1.xml' + '"' ],
+  ),
+  suite: 'display',
+  timeout: 120,
+  is_parallel: false,
+)
+
 # The composer's geometry table of docs/design/composer.md, measured at 100 % and 200 % text.
 test('composer geometry',
   executable('test-composer-geometry',

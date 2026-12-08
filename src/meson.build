@@ -21,6 +21,8 @@ priel_headers = files(
   'priel-composer-bar.h',
   'priel-context-bin.h',
   'priel-filter-chip.h',
+  'priel-keyboard-inset.h',
+  'priel-keyboard-inset-bin.h',
   'priel-macros.h',
   'priel-message-entry.h',
   'priel-pinned-header.h',
@@ -44,6 +46,8 @@ priel_sources = files(
   'priel-composer-bar.c',
   'priel-context-bin.c',
   'priel-filter-chip.c',
+  'priel-keyboard-inset.c',
+  'priel-keyboard-inset-bin.c',
   'priel-message-entry.c',
   'priel-pinned-header.c',
   'priel-refresh-view.c',
@@ -165,3 +169,6 @@ pkg.generate(
   requires: [ 'gtk4', 'libadwaita-1' ],
   subdirs: 'priel-' + apiversion,
 )
+
+install_data('../data/eu.jumplink.Atoll.KeyboardInset1.xml',
+  install_dir: get_option('datadir') / 'dbus-1' / 'interfaces')
