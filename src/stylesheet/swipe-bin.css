@@ -25,6 +25,14 @@ listview.flush-rows.rich-list > row > swipe-bin > .content {
 list.flush-rows.rich-list > row > swipe-bin > .content > box,
 listview.flush-rows.rich-list > row > swipe-bin > .content > box { border-spacing: 12px; }
 
+/* A navigation sidebar's row pads 0 8px (_sidebars.scss:192). The row keeps its margin, radius,
+ * min-height and selection; the padding moves to the content node. */
+list.navigation-sidebar.flush-rows > row > swipe-bin > .content,
+listview.navigation-sidebar.flush-rows > row > swipe-bin > .content { padding: 0 8px; }
+
+list.navigation-sidebar.flush-rows > row > swipe-bin > .action > image,
+listview.navigation-sidebar.flush-rows > row > swipe-bin > .action > image { margin: 0 8px; }
+
 swipe-bin > .action {
   background-color: var(--accent-bg-color);
   color: var(--accent-fg-color);

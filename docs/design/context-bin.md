@@ -146,14 +146,16 @@ host shortcut.
 at x 1 opens nothing. libadwaita has the same problem in its sidebar and removes the padding:
 `.navigation-sidebar > row { padding: 0 }`, with the padding back on the row's child and the
 comment that the edges would otherwise be unclickable and the menu positioned wrong
-(`_sidebars.scss:219`). The bin does the same through `flush-rows`, the list class that
-[swipe-bin.md](swipe-bin.md) introduced for every list whose rows hand their padding to a child.
+(`_sidebars.scss:224`, libadwaita 1.10.0). The bin does the same through `flush-rows`, the list
+class that [swipe-bin.md](swipe-bin.md) introduced for every list whose rows hand their padding
+to a child.
 
 | Host | Classes on the list | What the stylesheet does |
 |---|---|---|
 | plain `GtkListBox` | `flush-rows` | row padding 0, the bin's child gets the 2 px |
 | boxed list | `boxed-list flush-rows`, or `boxed-list-separate flush-rows` | the same. Separator, radius and focus ring stay on the row |
 | rich list | `rich-list flush-rows` | row padding 0 and min-height 0. The bin's child gets `.rich-list`'s `8px 12px` and `min-height: 32px`, and its `border-spacing: 12px` if it is a box |
+| navigation sidebar | `navigation-sidebar flush-rows` | row padding 0. The row keeps its 6 px side margin, 9 px radius, 36 px min-height and its hover and selection background. The bin's child, or in form 2 the swipe bin's content node, gets the row's `0 8px` (`_sidebars.scss:192`) |
 | `GtkListView` item | the same classes on the list view | the same rules under `listview`. The bin is the list item's child |
 
 The bin is the row's direct child. `AdwActionRow` is itself the row and cannot be wrapped, so its
@@ -250,6 +252,9 @@ listview.flush-rows.rich-list > row > context-bin > popoverbin > :not(popover):n
 list.flush-rows.rich-list > row > context-bin > popoverbin > box,
 listview.flush-rows.rich-list > row > context-bin > popoverbin > box { border-spacing: 12px; }
 
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin),
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin) { padding: 0 8px; }
+
 /* Form 2: a swipe bin inside. The rules of swipe-bin.css, with the holder in between. */
 list.flush-rows > row > context-bin > popoverbin > swipe-bin,
 listview.flush-rows > row > context-bin > popoverbin > swipe-bin { border-radius: inherit; }
@@ -268,6 +273,12 @@ listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .co
 
 list.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image,
 listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image { margin: 0 12px; }
+
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .content,
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .content { padding: 0 8px; }
+
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .action > image,
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .action > image { margin: 0 8px; }
 ```
 
 These are all the rules. They live in `src/stylesheet/context-bin.css`. The first two are also

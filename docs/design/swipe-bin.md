@@ -45,6 +45,7 @@ class on the list.
 | plain `GtkListBox` | `flush-rows` | row padding 0, content node padding 2 px |
 | boxed list | `boxed-list flush-rows`, or `boxed-list-separate flush-rows` | the same. Separator, radius and focus ring stay on the row |
 | rich list | `rich-list flush-rows` | row padding 0 and min-height 0. The content node gets `.rich-list`'s `8px 12px` and `min-height: 32px`, the child box its `border-spacing: 12px` |
+| navigation sidebar | `navigation-sidebar flush-rows` | row padding 0. The row keeps its 6 px side margin, 9 px radius, 36 px min-height and its hover and selection background. The content node gets the row's `0 8px` (`_sidebars.scss:192`, libadwaita 1.10.0), the strip's icon sits 8 px from the edge. The bin inherits the radius and clips, so the strip has the row's rounded corners and reaches its edge |
 | `GtkListView` item | the same classes on the list view | the same rules under `listview`. The bin is the list item's child |
 
 The bin is the row's direct child, or the child of the row's menu holder, see "With a context
@@ -91,7 +92,7 @@ The bin clips its children, never its parent, so the ring is untouched.
 | When the node exists | from the claim until the bin is at rest again. At rest the bin has one child node | A row at rest costs what a row without a bin costs |
 | Roles | `PRIEL_SWIPE_ROLE_ACCENT` (default), `_DESTRUCTIVE`, `_SUCCESS`, `_WARNING`. The node carries `.destructive`, `.success` or `.warning`, and no class for accent | The concept's four. Each rule sets `--<role>-bg-color` under `--<role>-fg-color`. `error` is left out: it draws like destructive and names a state, where a swipe names an action |
 | Icon | the action's `icon-name`, 16 px symbolic, in the role's foreground colour, centred vertically | The stylesheet's icon size. GTK picks an icon's `-rtl` variant by itself (`gtkicontheme.c:2196`) |
-| Icon place | fixed, 14 px from the row's edge on its side. In a rich list 12 px | 14 px is where an `AdwActionRow` prefix starts (2 px row padding and 12 px header margin). In a rich list the avatar starts at 12 px, and the row's neighbours win. The concept's 18 px came from the TypeScript widget and has no source in Adwaita |
+| Icon place | fixed, 14 px from the row's edge on its side. In a rich list 12 px, in a navigation sidebar 8 px | 14 px is where an `AdwActionRow` prefix starts (2 px row padding and 12 px header margin). In a rich list the avatar starts at 12 px, in a sidebar the row's content at 8 px, and the row's neighbours win. The concept's 18 px came from the TypeScript widget and has no source in Adwaita |
 | Fixed or travelling | fixed. The content uncovers it | It is the same idea as pull to refresh: the indicator lies still and only content moves. A travelling icon would be a second moving thing, and it would move away from the edge the thumb is at |
 | Strip narrower than 14 + 16 px | the strip clips the icon. At offset 20 the half next to the edge shows | Nothing pops in. The icon is uncovered like everything else under the content |
 | Text in the strip | none | The strip is 16 px of icon at the arm distance of a narrow row. The title lives in the menu |
@@ -189,6 +190,14 @@ listview.flush-rows.rich-list > row > swipe-bin > .content {
 
 list.flush-rows.rich-list > row > swipe-bin > .content > box,
 listview.flush-rows.rich-list > row > swipe-bin > .content > box { border-spacing: 12px; }
+
+/* A navigation sidebar's row pads 0 8px (_sidebars.scss:192). The row keeps its margin, radius,
+ * min-height and selection; the padding moves to the content node. */
+list.navigation-sidebar.flush-rows > row > swipe-bin > .content,
+listview.navigation-sidebar.flush-rows > row > swipe-bin > .content { padding: 0 8px; }
+
+list.navigation-sidebar.flush-rows > row > swipe-bin > .action > image,
+listview.navigation-sidebar.flush-rows > row > swipe-bin > .action > image { margin: 0 8px; }
 
 swipe-bin > .action {
   background-color: var(--accent-bg-color);

@@ -428,6 +428,18 @@ test('swipe bin motion',
   is_parallel: false,
 )
 
+# The flush-rows hosts of docs/design/swipe-bin.md measured: a navigation sidebar's row.
+test('swipe bin hosting',
+  executable('test-swipe-bin-hosting',
+    'swipe-bin-hosting.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 120,
+  is_parallel: false,
+)
+
 # PrielViewPager's motion table M1 to M14 through the test seam (plan P52).
 test('view pager motion',
   executable('test-view-pager-motion',
