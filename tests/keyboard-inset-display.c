@@ -5,7 +5,7 @@
 
 /* PrielKeyboardInset on real widgets: without a shell the bottom widget is never touched; a
  * motion moves it on the frame clock by a transform alone, the layout changes once, and the
- * scroller stays at its end. Runs under headless-run, whose private session bus has no
+ * scroller (a GtkScrolledWindow or a PrielScrollView) stays at its end. Runs under headless-run, whose private session bus has no
  * vibeos.Shell. */
 
 #include <adwaita.h>
@@ -76,17 +76,49 @@ bottom_y (Fixture *f)
   return bounds.origin.y;
 }
 
+static GtkAdjustment *
+vadjustment (GtkWidget *scroller)
+{
+  GtkAdjustment *adj = NULL;
+
+  g_object_get (scroller, "vadjustment", &adj, NULL);
+  g_object_unref (adj); /* the scroller keeps it */
+  return adj;
+}
+
 static double
 to_end (Fixture *f)
 {
-  GtkAdjustment *adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (f->scroller));
+  GtkAdjustment *adj = vadjustment (f->scroller);
 
   return gtk_adjustment_get_upper (adj) - gtk_adjustment_get_page_size (adj) -
          gtk_adjustment_get_value (adj);
 }
 
+typedef enum {
+  KIND_SCROLLED_WINDOW,
+  KIND_SCROLL_VIEW,
+} ScrollerKind;
+
+static GtkWidget *
+scroller_new (ScrollerKind kind,
+              GtkWidget   *child)
+{
+  GtkWidget *scroller;
+
+  if (kind == KIND_SCROLL_VIEW) {
+    scroller = priel_scroll_view_new ();
+    priel_scroll_view_set_child (PRIEL_SCROLL_VIEW (scroller), child);
+  } else {
+    scroller = gtk_scrolled_window_new ();
+    gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), child);
+  }
+  return scroller;
+}
+
 static void
-fixture_setup (Fixture *f)
+fixture_setup (Fixture     *f,
+               ScrollerKind kind)
 {
   GtkWidget     *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget     *list = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -98,8 +130,7 @@ fixture_setup (Fixture *f)
     gtk_box_append (GTK_BOX (list), gtk_label_new (text));
     g_free (text);
   }
-  f->scroller = gtk_scrolled_window_new ();
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (f->scroller), list);
+  f->scroller = scroller_new (kind, list);
   gtk_widget_set_vexpand (f->scroller, TRUE);
   f->bottom = gtk_entry_new ();
   gtk_widget_set_margin_bottom (f->bottom, 12);
@@ -115,10 +146,11 @@ fixture_setup (Fixture *f)
   f->inset = priel_keyboard_inset_new (GTK_WINDOW (f->window));
   priel_keyboard_inset_assume_active (f->inset);
   priel_keyboard_inset_set_bottom_widget (f->inset, f->bottom);
-  priel_keyboard_inset_set_scroller (f->inset, GTK_SCROLLED_WINDOW (f->scroller));
+  priel_keyboard_inset_set_scroller (f->inset, f->scroller);
+  g_assert_true (priel_keyboard_inset_get_scroller (f->inset) == f->scroller);
   g_assert_true (wait_for (bound, f));
 
-  adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (f->scroller));
+  adj = vadjustment (f->scroller);
   gtk_adjustment_set_value (adj, gtk_adjustment_get_upper (adj));
   frames (f, 2);
 }
@@ -137,7 +169,7 @@ test_no_shell (void)
   Fixture f = { 0 };
   double  y;
 
-  fixture_setup (&f);
+  fixture_setup (&f, KIND_SCROLLED_WINDOW);
   y = bottom_y (&f);
   frames (&f, 5);
   g_assert_false (priel_keyboard_inset_get_available (f.inset));
@@ -160,13 +192,13 @@ check_frame (Fixture *f,
 /* Show and hide on the frame clock: the composer follows the keys frame by frame and the layout
  * changes once each way; the transcript stays at its end. */
 static void
-test_show_hide (void)
+test_show_hide (gconstpointer data)
 {
   Fixture f = { 0 };
   double  y, scroller_height;
   int     sampled = 0;
 
-  fixture_setup (&f);
+  fixture_setup (&f, GPOINTER_TO_INT (data));
   y = bottom_y (&f);
   scroller_height = gtk_widget_get_height (f.scroller);
   g_assert_cmpfloat (to_end (&f), <, 0.5);
@@ -213,6 +245,50 @@ test_show_hide (void)
   fixture_teardown (&f);
 }
 
+/* The scroller is any widget with a vadjustment: the two scrollers Priel apps use, a
+ * GtkScrollable, nothing else; a replaced adjustment is followed. */
+static void
+test_scroller_kinds (void)
+{
+  PrielKeyboardInset *inset = g_object_new (PRIEL_TYPE_KEYBOARD_INSET, NULL);
+  GParamSpec         *pspec = g_object_class_find_property (G_OBJECT_GET_CLASS (inset), "scroller");
+  GtkWidget          *scrolled = g_object_ref_sink (gtk_scrolled_window_new ());
+  GtkWidget          *view = g_object_ref_sink (priel_scroll_view_new ());
+  GtkWidget          *viewport = g_object_ref_sink (gtk_viewport_new (NULL, NULL));
+  GtkWidget          *label = g_object_ref_sink (gtk_label_new ("no adjustment"));
+  GtkAdjustment      *replacement = g_object_ref_sink (gtk_adjustment_new (0, 0, 1000, 1, 10, 100));
+
+  g_assert_true (pspec->value_type == GTK_TYPE_WIDGET);
+  priel_keyboard_inset_set_scroller (inset, view);
+  g_assert_true (priel_keyboard_inset_get_scroller (inset) == view);
+  priel_keyboard_inset_set_scroller (inset, viewport);
+  g_assert_true (priel_keyboard_inset_get_scroller (inset) == viewport);
+  priel_keyboard_inset_set_scroller (inset, scrolled);
+  g_assert_true (priel_keyboard_inset_get_scroller (inset) == scrolled);
+  g_assert_true (priel_keyboard_inset_get_adjustment (inset) ==
+                 gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (scrolled)));
+  gtk_scrolled_window_set_vadjustment (GTK_SCROLLED_WINDOW (scrolled), replacement);
+  g_assert_true (priel_keyboard_inset_get_adjustment (inset) == replacement);
+
+  g_test_expect_message ("Priel", G_LOG_LEVEL_CRITICAL, "*find_vadjustment*");
+  priel_keyboard_inset_set_scroller (inset, label);
+  g_test_assert_expected_messages ();
+  g_assert_true (priel_keyboard_inset_get_scroller (inset) == scrolled);
+
+  /* A scroller that goes away takes nothing down with it. */
+  priel_keyboard_inset_set_scroller (inset, view);
+  g_clear_object (&view);
+  g_assert_null (priel_keyboard_inset_get_scroller (inset));
+  priel_keyboard_inset_set_scroller (inset, NULL);
+  g_assert_null (priel_keyboard_inset_get_adjustment (inset));
+
+  g_object_unref (inset);
+  g_object_unref (replacement);
+  g_object_unref (label);
+  g_object_unref (viewport);
+  g_object_unref (scrolled);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -221,7 +297,11 @@ main (int   argc,
   adw_init ();
 
   g_test_add_func ("/keyboard-inset-display/no-shell", test_no_shell);
-  g_test_add_func ("/keyboard-inset-display/show-hide", test_show_hide);
+  g_test_add_data_func ("/keyboard-inset-display/show-hide", GINT_TO_POINTER (KIND_SCROLLED_WINDOW),
+                        test_show_hide);
+  g_test_add_data_func ("/keyboard-inset-display/show-hide-scroll-view",
+                        GINT_TO_POINTER (KIND_SCROLL_VIEW), test_show_hide);
+  g_test_add_func ("/keyboard-inset-display/scroller-kinds", test_scroller_kinds);
 
   return g_test_run ();
 }

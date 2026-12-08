@@ -28,7 +28,9 @@
  * [property@Priel.KeyboardInset:inset] at the end of a slide in, and shrinks at the start of a
  * slide out, where the keys still cover what is uncovered. The
  * [property@Priel.KeyboardInset:scroller] keeps its distance from the end of its content
- * across that relayout, so a transcript scrolled to the newest message stays there.
+ * across that relayout, so a transcript scrolled to the newest message stays there. The
+ * scroller is any widget with a vertical adjustment in a `vadjustment` property: a
+ * [class@Gtk.ScrolledWindow], a [class@Priel.ScrollView] or a [iface@Gtk.Scrollable].
  *
  * A shell with `KeyboardOverlap` but without `KeyboardMotion` gets the inset as a jump. Without
  * `vibeos.Shell` on the bus (GNOME, Phosh, KDE, a desktop) the helper never touches the
@@ -43,7 +45,7 @@
  * PrielKeyboardInset *inset = priel_keyboard_inset_new (window);
  *
  * priel_keyboard_inset_set_bottom_widget (inset, composer);
- * priel_keyboard_inset_set_scroller (inset, GTK_SCROLLED_WINDOW (transcript));
+ * priel_keyboard_inset_set_scroller (inset, transcript);
  * g_object_set_data_full (G_OBJECT (window), "keyboard-inset", inset, g_object_unref);
  * ```
  *
@@ -62,7 +64,8 @@ struct _PrielKeyboardInset
   GtkWindow         *window;
   gboolean           assume_active;
   GtkWidget         *bottom;
-  GtkScrolledWindow *scroller;
+  GtkWidget         *scroller;
+  GtkAdjustment     *adjustment; /* the scroller's vadjustment, followed if it is replaced */
 
   /* The D-Bus layer */
   GCancellable *cancellable;
@@ -237,13 +240,13 @@ anchor_scroller (PrielKeyboardInset *self)
 {
   GtkAdjustment *adjustment;
 
-  if (!self->scroller)
+  if (!self->adjustment)
     return;
   self->anchor_frames = 3;
   if (self->window && !self->anchor_tick_id)
     self->anchor_tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (self->window),
                                                          anchor_tick_cb, self, NULL);
-  adjustment = gtk_scrolled_window_get_vadjustment (self->scroller);
+  adjustment = self->adjustment;
   self->anchor_page = gtk_adjustment_get_page_size (adjustment);
   self->anchor = MAX (0, gtk_adjustment_get_upper (adjustment) - self->anchor_page -
                              gtk_adjustment_get_value (adjustment));
@@ -559,13 +562,71 @@ release_bottom (PrielKeyboardInset *self)
 }
 
 static void
-release_scroller (PrielKeyboardInset *self)
+release_adjustment (PrielKeyboardInset *self)
 {
   stop_anchoring (self);
+  if (!self->adjustment)
+    return;
+  g_signal_handlers_disconnect_by_data (self->adjustment, self);
+  g_clear_object (&self->adjustment);
+}
+
+/* GtkScrolledWindow, PrielScrollView and every GtkScrollable name their vertical adjustment
+ * `vadjustment`; that property is the one contract the helper needs. */
+static GParamSpec *
+find_vadjustment (GtkWidget *widget)
+{
+  GParamSpec *pspec = g_object_class_find_property (G_OBJECT_GET_CLASS (widget), "vadjustment");
+
+  if (!pspec || !(pspec->flags & G_PARAM_READABLE) ||
+      !g_type_is_a (pspec->value_type, GTK_TYPE_ADJUSTMENT))
+    return NULL;
+  return pspec;
+}
+
+static void
+take_adjustment (PrielKeyboardInset *self)
+{
+  GtkAdjustment *adjustment = NULL;
+
+  release_adjustment (self);
   if (!self->scroller)
     return;
-  g_signal_handlers_disconnect_by_data (gtk_scrolled_window_get_vadjustment (self->scroller), self);
-  g_clear_weak_pointer (&self->scroller);
+  g_object_get (self->scroller, "vadjustment", &adjustment, NULL);
+  self->adjustment = adjustment; /* g_object_get returned a reference */
+  if (adjustment)
+    g_signal_connect (adjustment, "changed", G_CALLBACK (adjustment_changed_cb), self);
+}
+
+static void
+vadjustment_notify_cb (GtkWidget *scroller G_GNUC_UNUSED,
+                       GParamSpec *pspec   G_GNUC_UNUSED,
+                       PrielKeyboardInset *self)
+{
+  take_adjustment (self);
+}
+
+/* The scroller is not referenced; when it goes, its adjustment is let go with it. */
+static void
+scroller_gone_cb (gpointer       data,
+                  GObject *where G_GNUC_UNUSED)
+{
+  PrielKeyboardInset *self = data;
+
+  self->scroller = NULL;
+  release_adjustment (self);
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SCROLLER]);
+}
+
+static void
+release_scroller (PrielKeyboardInset *self)
+{
+  release_adjustment (self);
+  if (!self->scroller)
+    return;
+  g_signal_handlers_disconnect_by_data (self->scroller, self);
+  g_object_weak_unref (G_OBJECT (self->scroller), scroller_gone_cb, self);
+  self->scroller = NULL;
 }
 
 /* --- GObject ------------------------------------------------------------------------------- */
@@ -702,10 +763,14 @@ priel_keyboard_inset_class_init (PrielKeyboardInsetClass *klass)
   /**
    * PrielKeyboardInset:scroller:
    *
-   * The scrolled window that keeps its distance from the end of its content when the inset
+   * The scrolling widget that keeps its distance from the end of its content when the inset
    * changes.
+   *
+   * Any widget with a readable `vadjustment` property of type [class@Gtk.Adjustment]: a
+   * [class@Gtk.ScrolledWindow], a [class@Priel.ScrollView] or a [iface@Gtk.Scrollable]. A
+   * replaced adjustment is followed. Setting a widget without one is a programmer error.
    */
-  props[PROP_SCROLLER] = g_param_spec_object ("scroller", NULL, NULL, GTK_TYPE_SCROLLED_WINDOW,
+  props[PROP_SCROLLER] = g_param_spec_object ("scroller", NULL, NULL, GTK_TYPE_WIDGET,
                                               G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY |
                                                   G_PARAM_STATIC_STRINGS);
 
@@ -818,9 +883,9 @@ priel_keyboard_inset_set_bottom_widget (PrielKeyboardInset *self,
  * priel_keyboard_inset_get_scroller:
  * @self: a keyboard inset helper
  *
- * Returns: (transfer none) (nullable): the scrolled window kept at its distance from the end
+ * Returns: (transfer none) (nullable): the scrolling widget kept at its distance from the end
  */
-GtkScrolledWindow *
+GtkWidget *
 priel_keyboard_inset_get_scroller (PrielKeyboardInset *self)
 {
   g_return_val_if_fail (PRIEL_IS_KEYBOARD_INSET (self), NULL);
@@ -831,25 +896,29 @@ priel_keyboard_inset_get_scroller (PrielKeyboardInset *self)
 /**
  * priel_keyboard_inset_set_scroller:
  * @self: a keyboard inset helper
- * @scroller: (nullable): the scrolled window to keep at its distance from the end
+ * @scroller: (nullable): the scrolling widget to keep at its distance from the end
  *
- * Sets the scrolled window that keeps its distance from the end of its content across a change
- * of the inset.
+ * Sets the scrolling widget that keeps its distance from the end of its content across a change
+ * of the inset: any widget with a `vadjustment` property, see
+ * [property@Priel.KeyboardInset:scroller].
  */
 void
 priel_keyboard_inset_set_scroller (PrielKeyboardInset *self,
-                                   GtkScrolledWindow  *scroller)
+                                   GtkWidget          *scroller)
 {
   g_return_if_fail (PRIEL_IS_KEYBOARD_INSET (self));
-  g_return_if_fail (!scroller || GTK_IS_SCROLLED_WINDOW (scroller));
+  g_return_if_fail (!scroller || GTK_IS_WIDGET (scroller));
+  g_return_if_fail (!scroller || find_vadjustment (scroller));
 
   if (scroller == self->scroller)
     return;
   release_scroller (self);
-  g_set_weak_pointer (&self->scroller, scroller);
-  if (scroller)
-    g_signal_connect (gtk_scrolled_window_get_vadjustment (scroller), "changed",
-                      G_CALLBACK (adjustment_changed_cb), self);
+  self->scroller = scroller;
+  if (scroller) {
+    g_object_weak_ref (G_OBJECT (scroller), scroller_gone_cb, self);
+    g_signal_connect (scroller, "notify::vadjustment", G_CALLBACK (vadjustment_notify_cb), self);
+    take_adjustment (self);
+  }
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SCROLLER]);
 }
 
@@ -897,6 +966,12 @@ gboolean
 priel_keyboard_inset_get_bound (PrielKeyboardInset *self)
 {
   return self->bound;
+}
+
+GtkAdjustment *
+priel_keyboard_inset_get_adjustment (PrielKeyboardInset *self)
+{
+  return self->adjustment;
 }
 
 gboolean

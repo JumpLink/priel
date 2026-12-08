@@ -43,6 +43,9 @@ gboolean priel_keyboard_inset_get_moving (PrielKeyboardInset *self);
 gboolean priel_keyboard_inset_get_bound (PrielKeyboardInset *self);
 gboolean priel_keyboard_inset_get_motion_supported (PrielKeyboardInset *self);
 
+/* The vertical adjustment taken from the scroller's `vadjustment`, or NULL. */
+GtkAdjustment *priel_keyboard_inset_get_adjustment (PrielKeyboardInset *self);
+
 /* A headless compositor may never activate the test's window. */
 void priel_keyboard_inset_assume_active (PrielKeyboardInset *self);
 
