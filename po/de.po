@@ -208,6 +208,34 @@ msgstr "Anhängen"
 msgid "Emoji"
 msgstr "Emoji"
 
+#: demo/apps/demo-keyboard.c
+msgid "Keyboard"
+msgstr "Tastatur"
+
+#: demo/apps/demo-keyboard.c
+msgid "Keyboard inset"
+msgstr "Tastaturfläche"
+
+#: demo/apps/demo-keyboard.c
+msgid "Plays a keyboard where no shell publishes one"
+msgstr "Spielt eine Tastatur ab, wo keine Shell eine meldet"
+
+#: demo/apps/demo-keyboard.c
+msgid "The bar rises with the keyboard."
+msgstr "Die Leiste steigt mit der Tastatur."
+
+#: demo/apps/demo-keyboard.c
+msgid "The last message stays above it."
+msgstr "Die letzte Nachricht bleibt darüber."
+
+#: demo/apps/demo-keyboard.c
+msgid "Without a shell that publishes the keyboard, nothing changes."
+msgstr "Ohne eine Shell, die die Tastatur meldet, ändert sich nichts."
+
+#: demo/apps/demo-keyboard.c
+msgid "A bar that rises with the on-screen keyboard"
+msgstr "Eine Leiste, die mit der Bildschirmtastatur steigt"
+
 #: demo/apps/demo-filter-chip.c:33 demo/demo-message-list.c:118
 msgid "Unread"
 msgstr "Ungelesen"
