@@ -61,11 +61,11 @@ struct _PrielKeyboardInset
 {
   GObject parent_instance;
 
-  GtkWindow         *window;
-  gboolean           assume_active;
-  GtkWidget         *bottom;
-  GtkWidget         *scroller;
-  GtkAdjustment     *adjustment; /* the scroller's vadjustment, followed if it is replaced */
+  GtkWindow     *window;
+  gboolean       assume_active;
+  GtkWidget     *bottom;
+  GtkWidget     *scroller;
+  GtkAdjustment *adjustment; /* the scroller's vadjustment, followed if it is replaced */
 
   /* The D-Bus layer */
   GCancellable *cancellable;
