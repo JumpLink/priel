@@ -27,6 +27,9 @@ listview.flush-rows.rich-list > row > context-bin > popoverbin > :not(popover):n
 list.flush-rows.rich-list > row > context-bin > popoverbin > box,
 listview.flush-rows.rich-list > row > context-bin > popoverbin > box { border-spacing: 12px; }
 
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin),
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > :not(popover):not(swipe-bin) { padding: 0 8px; }
+
 /* Form 2: a swipe bin inside. The rules of swipe-bin.css, with the holder in between. */
 list.flush-rows > row > context-bin > popoverbin > swipe-bin,
 listview.flush-rows > row > context-bin > popoverbin > swipe-bin { border-radius: inherit; }
@@ -45,3 +48,9 @@ listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .co
 
 list.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image,
 listview.flush-rows.rich-list > row > context-bin > popoverbin > swipe-bin > .action > image { margin: 0 12px; }
+
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .content,
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .content { padding: 0 8px; }
+
+list.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .action > image,
+listview.navigation-sidebar.flush-rows > row > context-bin > popoverbin > swipe-bin > .action > image { margin: 0 8px; }
