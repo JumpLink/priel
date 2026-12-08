@@ -68,12 +68,18 @@ applied only while the helper's window is active; when it stops being active the
 - **Scroller:** before each inset change its distance from the end of its content is recorded and
   restored on the adjustment's `changed` until its page size has changed, for at most three
   frames. A transcript at its newest message stays there; one scrolled up keeps its distance.
+  The scroller is any widget with a readable `vadjustment` property of type `GtkAdjustment`:
+  `GtkScrolledWindow`, `PrielScrollView` and every `GtkScrollable` (`GtkViewport`,
+  `GtkListView`, …). GTK has no interface the first two share (`GtkScrolledWindow` is not a
+  `GtkScrollable`), so that property is the contract. A replaced adjustment
+  (`notify::vadjustment`) is followed; a widget without one is a programmer error
+  (`g_return_if_fail`).
 - **No bottom widget:** the app reads `inset` and its `notify` and lays out the space itself.
 
 ## API
 
 `PrielKeyboardInset` (GObject, final): `priel_keyboard_inset_new (window)`; properties `window`
-(construct-only, not referenced), `bottom-widget`, `scroller` (`GtkScrolledWindow`), `inset`
+(construct-only, not referenced), `bottom-widget`, `scroller` (`GtkWidget` with a `vadjustment`, above; was `GtkScrolledWindow` before priel#9), `inset`
 (read-only int, changes once per slide) and `available` (read-only). The app keeps a reference
 for the window's life. Binding is asynchronous; every failure leaves the helper inert, logged
 with `g_debug` only.
@@ -84,4 +90,4 @@ with `g_debug` only.
 |---|---|---|
 | `tests/keyboard-inset.c` | core | the curves against `adw_easing_ease`, the edge vectors, show and hide at sampled frame times, a takeover, an overshoot, the overlap grace |
 | `tests/keyboard-inset-bus.c` | core (Linux) | a private bus (`GTestDBus`): no shell is a no-op, an overlap-only shell jumps, a motion shell is followed and a malformed signal ignored |
-| `tests/keyboard-inset-display.c` | display | real widgets on the frame clock: no shell touches nothing; each frame the widget sits at layout + translation, the scroller keeps its height during the slide, one relayout per direction, the scroller stays at its end, unset restores the margin |
+| `tests/keyboard-inset-display.c` | display | real widgets on the frame clock: no shell touches nothing; each frame the widget sits at layout + translation, the scroller keeps its height during the slide, one relayout per direction, the scroller stays at its end, unset restores the margin; the same slide with a `PrielScrollView`; which widgets the `scroller` accepts, and a replaced adjustment |

@@ -75,7 +75,7 @@ map_cb (DemoComposer *self)
     return;
   self->inset = priel_keyboard_inset_new (GTK_WINDOW (root));
   priel_keyboard_inset_set_bottom_widget (self->inset, self->bar);
-  priel_keyboard_inset_set_scroller (self->inset, GTK_SCROLLED_WINDOW (self->scroller));
+  priel_keyboard_inset_set_scroller (self->inset, self->scroller);
 }
 
 static void

@@ -28,9 +28,9 @@ PRIEL_API GtkWidget *priel_keyboard_inset_get_bottom_widget (PrielKeyboardInset 
 PRIEL_API void       priel_keyboard_inset_set_bottom_widget (PrielKeyboardInset *self,
                                                              GtkWidget          *widget);
 
-PRIEL_API GtkScrolledWindow *priel_keyboard_inset_get_scroller (PrielKeyboardInset *self);
-PRIEL_API void               priel_keyboard_inset_set_scroller (PrielKeyboardInset *self,
-                                                                GtkScrolledWindow  *scroller);
+PRIEL_API GtkWidget *priel_keyboard_inset_get_scroller (PrielKeyboardInset *self);
+PRIEL_API void       priel_keyboard_inset_set_scroller (PrielKeyboardInset *self,
+                                                        GtkWidget          *scroller);
 
 PRIEL_API int      priel_keyboard_inset_get_inset (PrielKeyboardInset *self);
 PRIEL_API gboolean priel_keyboard_inset_get_available (PrielKeyboardInset *self);
