@@ -18,3 +18,8 @@ const pane = new Priel.AdaptivePane();
 if (!chip || !pane || chip.label !== "Unread" || pane.presentation !== Priel.AdaptivePanePresentation.SHEET)
     throw new Error("Priel.FilterChip or Priel.AdaptivePane did not construct");
 print("FilterChip and AdaptivePane construct");
+
+const inset = new Priel.KeyboardInset({ window: new Gtk.Window() });
+if (!inset || inset.inset !== 0 || !(inset.window instanceof Gtk.Window))
+    throw new Error("Priel.KeyboardInset did not construct");
+print("KeyboardInset constructs");

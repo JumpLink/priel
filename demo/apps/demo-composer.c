@@ -12,8 +12,10 @@ struct _DemoComposer
 {
   AdwNavigationPage parent_instance;
 
-  GtkWidget *list;
-  GtkWidget *bar;
+  GtkWidget          *list;
+  GtkWidget          *scroller;
+  GtkWidget          *bar;
+  PrielKeyboardInset *inset;
 };
 
 G_DEFINE_FINAL_TYPE (DemoComposer, demo_composer, ADW_TYPE_NAVIGATION_PAGE)
@@ -62,6 +64,20 @@ demo_composer_set_mouse_drag (DemoComposer *self  G_GNUC_UNUSED,
 {
 }
 
+/* The composer moves with the on-screen keyboard where the shell publishes its slides
+ * (VibeOS, for an app with X-Vibeos-Keyboard=overlay); anywhere else this does nothing. */
+static void
+map_cb (DemoComposer *self)
+{
+  GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+
+  if (self->inset || !GTK_IS_WINDOW (root))
+    return;
+  self->inset = priel_keyboard_inset_new (GTK_WINDOW (root));
+  priel_keyboard_inset_set_bottom_widget (self->inset, self->bar);
+  priel_keyboard_inset_set_scroller (self->inset, GTK_SCROLLED_WINDOW (self->scroller));
+}
+
 static void
 demo_composer_init (DemoComposer *self)
 {
@@ -84,6 +100,7 @@ demo_composer_init (DemoComposer *self)
   gtk_widget_set_valign (self->list, GTK_ALIGN_END);
   gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), self->list);
   gtk_widget_set_vexpand (scroller, TRUE);
+  self->scroller = scroller;
 
   self->bar = priel_composer_bar_new ();
   gtk_widget_set_margin_top (self->bar, 6);
@@ -99,11 +116,21 @@ demo_composer_init (DemoComposer *self)
   adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), box);
   adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), toolbar);
+  g_signal_connect (self, "map", G_CALLBACK (map_cb), NULL);
 }
 
 static void
-demo_composer_class_init (DemoComposerClass *klass G_GNUC_UNUSED)
+demo_composer_dispose (GObject *object)
 {
+  g_clear_object (&DEMO_COMPOSER (object)->inset);
+
+  G_OBJECT_CLASS (demo_composer_parent_class)->dispose (object);
+}
+
+static void
+demo_composer_class_init (DemoComposerClass *klass)
+{
+  G_OBJECT_CLASS (klass)->dispose = demo_composer_dispose;
 }
 
 DemoComposer *

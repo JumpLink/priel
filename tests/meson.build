@@ -919,3 +919,40 @@ test('text guard attach',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielKeyboardInset's curve and state machine, fed by hand (docs/design/keyboard-inset.md).
+test('keyboard inset',
+  executable('test-keyboard-inset',
+    'keyboard-inset.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+)
+
+if on_linux
+  # Against a fake vibeos.Shell on a private bus: no shell, overlap only, motion. Needs dbus-daemon.
+  test('keyboard inset bus',
+    executable('test-keyboard-inset-bus',
+      'keyboard-inset-bus.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+    ),
+    suite: 'core',
+    timeout: 120,
+    is_parallel: false,
+  )
+endif
+
+# The transform on the frame clock, the one relayout per slide and the scroller's anchor.
+test('keyboard inset display',
+  executable('test-keyboard-inset-display',
+    'keyboard-inset-display.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
