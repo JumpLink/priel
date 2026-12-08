@@ -11,6 +11,7 @@
 #include "priel-composer-bar.h"
 #include "priel-context-bin.h"
 #include "priel-filter-chip.h"
+#include "priel-keyboard-inset.h"
 #include "priel-macros.h"
 #include "priel-message-entry.h"
 #include "priel-pinned-header.h"
