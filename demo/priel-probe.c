@@ -302,7 +302,49 @@ typedef struct
 {
   PrielProbeReplayDone done;
   gpointer             user_data;
+  GSubprocess         *process;
+  GDataInputStream    *out;
+  int                  refs;
 } ReplayData;
+
+static void
+replay_unref (ReplayData *replay)
+{
+  if (--replay->refs > 0)
+    return;
+  g_object_unref (replay->out);
+  g_object_unref (replay->process);
+  g_free (replay);
+}
+
+/* The injector prints "played" and keeps its touchscreen until its stdin closes. Letting it exit
+ * at once removes the device while events are still queued, and GDK then dispatches a touch
+ * event whose seat is gone: gdk_event_get_seat () is NULL in gtk_main_do_event (). */
+static gboolean
+replay_release_cb (gpointer data)
+{
+  ReplayData    *replay = data;
+  GOutputStream *in = g_subprocess_get_stdin_pipe (replay->process);
+
+  g_output_stream_close (in, NULL, NULL);
+  replay_unref (replay);
+
+  return G_SOURCE_REMOVE;
+}
+
+static void
+replay_played_cb (GObject      *source,
+                  GAsyncResult *result,
+                  gpointer      data)
+{
+  ReplayData      *replay = data;
+  g_autofree char *line = g_data_input_stream_read_line_finish (G_DATA_INPUT_STREAM (source), result, NULL, NULL);
+
+  /* Let the client drain the events first; a failed read releases at once. */
+  replay->refs++;
+  g_timeout_add (line ? 300 : 0, replay_release_cb, replay);
+  replay_unref (replay);
+}
 
 static void
 replay_exited_cb (GObject      *source,
@@ -320,7 +362,7 @@ replay_exited_cb (GObject      *source,
 
   if (replay->done)
     replay->done (replay->user_data);
-  g_free (replay);
+  replay_unref (replay);
 }
 
 gboolean
@@ -330,9 +372,9 @@ priel_probe_replay (const char          *trace,
                     GError             **error)
 {
   g_autofree char *injector = find_injector ();
-  g_autoptr (GSubprocess) process = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, error,
-                                                      injector, trace, NULL);
-  ReplayData *replay;
+  GSubprocess     *process = g_subprocess_new (G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE,
+                                               error, injector, "--hold", trace, NULL);
+  ReplayData      *replay;
 
   if (!process)
     return FALSE;
@@ -340,6 +382,10 @@ priel_probe_replay (const char          *trace,
   replay = g_new0 (ReplayData, 1);
   replay->done = done;
   replay->user_data = user_data;
+  replay->process = process;
+  replay->refs = 2;
+  replay->out = g_data_input_stream_new (g_subprocess_get_stdout_pipe (process));
+  g_data_input_stream_read_line_async (replay->out, G_PRIORITY_DEFAULT, NULL, replay_played_cb, replay);
   g_subprocess_wait_async (process, NULL, replay_exited_cb, replay);
 
   return TRUE;
