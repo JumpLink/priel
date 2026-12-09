@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- open: collapsed, the sidebar shown over the dimmed content -->
+<interface>
+  <object class="AdwOverlaySplitView" id="root">
+    <property name="collapsed">true</property>
+    <property name="show-sidebar">true</property>
+    <property name="sidebar"><object class="GtkLabel"><property name="label">Berths</property></object></property>
+    <property name="content"><object class="GtkLabel"><property name="label">Harbour</property><property name="hexpand">true</property><property name="vexpand">true</property></object></property>
+  </object>
+</interface>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- half-open: collapsed, the open fraction 0.5: the pane half out, dimming at 0.5, the edge shadow -->
+<interface>
+  <object class="GtkOverlay" id="root">
+    <property name="overflow">hidden</property>
+    <property name="child"><object class="GtkLabel"><property name="label">Harbour</property><property name="hexpand">true</property><property name="vexpand">true</property></object></property>
+    <child type="overlay"><object class="AdwBin"><property name="halign">start</property><style><class name="sg-pane"/><class name="background"/><class name="overlay-pane"/></style>
+      <property name="child"><object class="GtkLabel"><property name="label">Berths</property></object></property>
+    </object></child>
+    <child type="overlay"><object class="GtkBox"><property name="halign">fill</property><property name="can-target">false</property><style><class name="sg-dimming"/></style></object></child>
+    <child type="overlay"><object class="GtkBox"><property name="halign">start</property><property name="can-target">false</property><style><class name="sg-shadow"/></style></object></child>
+    <child type="overlay"><object class="GtkBox"><property name="halign">start</property><property name="can-target">false</property><style><class name="sg-border"/></style></object></child>
+  </object>
+</interface>

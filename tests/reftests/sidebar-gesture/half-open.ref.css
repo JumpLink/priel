@@ -1,0 +1,46 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/sidebar-gesture.md, "CSS nodes and stylesheet". What AdwOverlaySplitView allocates at
+ * an open fraction of 0.5 (adw-overlay-split-view.c:657-704) and what its stylesheet draws there
+ * (_drawing.scss:113-144), written out because the fraction has no public setter. */
+.sg-pane { min-width: 280px; }
+.sg-pane:dir(ltr) { margin-left: -140px; }
+.sg-pane:dir(rtl) { margin-right: -140px; }
+
+.sg-dimming { background: var(--shade-color); opacity: 0.5; }
+.sg-dimming:dir(ltr), .sg-shadow:dir(ltr), .sg-border:dir(ltr) { margin-left: 140px; }
+.sg-dimming:dir(rtl), .sg-shadow:dir(rtl), .sg-border:dir(rtl) { margin-right: 140px; }
+
+.sg-shadow { min-width: 56px; }
+.sg-shadow:dir(ltr) {
+  background-image:
+    linear-gradient(to right,
+                    color-mix(in srgb, var(--shade-color) 70%, transparent),
+                    color-mix(in srgb, var(--shade-color) 14%, transparent) 40px,
+                    RGB(from var(--shade-color) r g b / 0) 56px),
+    linear-gradient(to right,
+                    color-mix(in srgb, var(--shade-color) 40%, transparent),
+                    color-mix(in srgb, var(--shade-color) 14%, transparent) 7px,
+                    RGB(from var(--shade-color) r g b / 0) 24px);
+}
+.sg-shadow:dir(rtl) {
+  background-image:
+    linear-gradient(to left,
+                    color-mix(in srgb, var(--shade-color) 70%, transparent),
+                    color-mix(in srgb, var(--shade-color) 14%, transparent) 40px,
+                    RGB(from var(--shade-color) r g b / 0) 56px),
+    linear-gradient(to left,
+                    color-mix(in srgb, var(--shade-color) 40%, transparent),
+                    color-mix(in srgb, var(--shade-color) 14%, transparent) 7px,
+                    RGB(from var(--shade-color) r g b / 0) 24px);
+}
+
+@media (prefers-contrast: more) {
+  .sg-border {
+    min-width: 1px;
+    background: color-mix(in srgb, currentColor var(--border-opacity), transparent);
+  }
+}
