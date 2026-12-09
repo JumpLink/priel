@@ -12,6 +12,8 @@
 #include <math.h>
 #include <priel.h>
 
+#include "ebb-fling.h"
+#include "priel-adwaita-preset.h"
 #include "priel-refresh-view-private.h"
 #include "priel-scroll-view-private.h"
 #include "priel-test-inject.h"
@@ -147,6 +149,31 @@ displacement (Fixture *f)
   return priel_scroll_view_get_displacement (f->view, GTK_ORIENTATION_VERTICAL);
 }
 
+/* The velocity the last release handed to the fling, px/s. The injector stamps its events with the
+ * wall clock, so on a loaded machine the same trace hands over anything from ~480 to ~1700 px/s;
+ * the tests compare the coast with what the curve makes of THIS velocity, never with a fixed
+ * distance. */
+static double
+released_velocity (Fixture *f)
+{
+  double *handed = g_object_get_data (G_OBJECT (f->view), "priel-release-velocity");
+
+  g_assert_nonnull (handed);
+  return fabs (*handed);
+}
+
+static double
+curve_distance (double velocity)
+{
+  EbbScrollPreset preset;
+  EbbFling        fling;
+
+  priel_adwaita_scroll_preset (&preset);
+  ebb_fling_init (&fling, preset.fling_friction, preset.fling_ppi);
+  ebb_fling_start (&fling, velocity);
+  return fabs (ebb_fling_distance (&fling));
+}
+
 static void
 test_drag_scrolls (void)
 {
@@ -161,19 +188,24 @@ test_drag_scrolls (void)
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
+/* 200 px dragged, 16 of them swallowed by the slop. */
+#define DRAGGED 184.0
+
 static void
 test_fling_coasts_after_the_lift (void)
 {
   Fixture f;
+  double  want;
 
   fixture_init (&f, FALSE);
   inject ("fling");
   settle (&f);
-  /* 200 px dragged (184 after the slop), then AOSP's 471.7 px at 1667 px/s. The bound is well under
-   * that sum: the velocity the trace hands over depends on how the frames fall across its move
-   * events, and the OnePlus 6T lands anywhere in 582..622 px where the workstation reaches 656. A
-   * cut coast is ~200 px, so this still catches the one thing the test is for (P72). */
-  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 500);
+  want = curve_distance (released_velocity (&f));
+  g_test_message ("handed %.0f px/s, value %.1f of %.1f + %.1f",
+                  released_velocity (&f), gtk_adjustment_get_value (f.vadj), DRAGGED, want);
+  /* The drag, then the curve's coast for the velocity the release really handed over. A cut coast
+   * is ~16 px (P72), far below this whatever the velocity was. */
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, DRAGGED + want * 0.8);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
@@ -184,30 +216,31 @@ test_fling_coasts_after_the_lift (void)
  * used to read as that outside scroll and cut the coast after two frames: 78 px of 444 on the
  * device, where libspongy coasted 438 (docs/plan/v2/p72-scroll-stutter.md).
  *
- * The two are compared against each other, not against a distance: which child is underneath may
- * not change how far a flick carries. An absolute bound would have to hold the velocity estimate's
- * jitter too -- the same trace hands the device anything from 582 to 622 px, depending on how the
- * frames fall across the move events -- and would be either loose enough to pass the bug or tight
- * enough to fail at random. Before the fix the list view reached 35% of the list box. */
+ * Each coast is compared with the curve's distance for the velocity its own release handed over:
+ * the two runs are timed by the wall clock and hand over different velocities. Before the fix the
+ * list view reached 35% of what the curve allows. */
 static void
 test_fling_coasts_on_a_list_view (void)
 {
   Fixture f;
-  double  list_box, list_view;
+  double  box_coast, view_coast, box_want, view_want;
 
   fixture_init (&f, FALSE);
   inject ("fling");
   settle (&f);
-  list_box = gtk_adjustment_get_value (f.vadj);
+  box_want = curve_distance (released_velocity (&f));
+  box_coast = gtk_adjustment_get_value (f.vadj) - DRAGGED;
   gtk_window_destroy (GTK_WINDOW (f.window));
 
   fixture_init_child (&f, FALSE, make_clamped_list_view ());
   inject ("fling");
   settle (&f);
-  list_view = gtk_adjustment_get_value (f.vadj);
-  g_test_message ("list box %.1f px, list view %.1f px (%.0f%%)",
-                  list_box, list_view, 100.0 * list_view / list_box);
-  g_assert_cmpfloat (list_view, >, list_box * 0.8);
+  view_want = curve_distance (released_velocity (&f));
+  view_coast = gtk_adjustment_get_value (f.vadj) - DRAGGED;
+  g_test_message ("list box %.1f of %.1f px, list view %.1f of %.1f px",
+                  box_coast, box_want, view_coast, view_want);
+  g_assert_cmpfloat (box_coast, >, box_want * 0.8);
+  g_assert_cmpfloat (view_coast, >, view_want * 0.8);
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
@@ -216,20 +249,25 @@ static void
 test_wind_up_does_not_add (void)
 {
   Fixture f;
-  double  single, twice;
+  double  single, twice, v1, v2;
 
   fixture_init (&f, FALSE);
   inject ("fling");
   settle (&f);
   single = gtk_adjustment_get_value (f.vadj);
+  v1 = released_velocity (&f);
   gtk_window_destroy (GTK_WINDOW (f.window));
 
   fixture_init (&f, FALSE);
   inject ("fling-wind-up");
   settle (&f);
   twice = gtk_adjustment_get_value (f.vadj);
-  /* The second flick lands on the coast of the first and stands alone: no flywheel. */
-  g_assert_cmpfloat (twice, <, single * 1.8);
+  v2 = released_velocity (&f);
+  g_test_message ("single %.1f (%.0f px/s), twice %.1f (%.0f px/s)", single, v1, twice, v2);
+  /* The second flick lands on the coast of the first and stands alone: no flywheel. Both drags,
+   * the part of the first coast that ran before the catch (under half of it), and the second flick's
+   * own coast. A flywheel would add the first's velocity to the second's. */
+  g_assert_cmpfloat (twice, <, 2 * DRAGGED + 0.5 * curve_distance (v1) + curve_distance (v2));
   g_assert_cmpfloat (displacement (&f), ==, 0);
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
