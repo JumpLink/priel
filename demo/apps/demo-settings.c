@@ -202,7 +202,8 @@ static int
 network_compare (gconstpointer a,
                  gconstpointer b)
 {
-  const Network *x = *(Network *const *) a, *y = *(Network *const *) b;
+  /* g_ptr_array_sort_values() hands over the elements themselves, not pointers to them. */
+  const Network *x = a, *y = b;
 
   if (x->connected != y->connected)
     return x->connected ? -1 : 1;
