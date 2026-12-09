@@ -1,0 +1,4 @@
+usr/include/priel-0
+usr/lib/*/libpriel-0.so
+usr/lib/*/pkgconfig/priel-0.pc
+usr/share/gir-1.0/Priel-0.gir

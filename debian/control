@@ -1,0 +1,50 @@
+Source: priel
+Section: libs
+Priority: optional
+Maintainer: Pascal Garber <pascal@jumplink.eu>
+Build-Depends:
+ debhelper-compat (= 13),
+ gettext,
+ gir1.2-adw-1 (>= 1.9),
+ gir1.2-gtk-4.0 (>= 4.22),
+ gobject-introspection,
+ libadwaita-1-dev (>= 1.9),
+ libgirepository1.0-dev,
+ libgtk-4-dev (>= 4.22),
+ meson (>= 1.0.0),
+ pkgconf,
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/JumpLink/priel
+
+Package: libpriel-0-0
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: Touch-first Adwaita widgets for GTK 4 (shared library)
+ Priel provides Adwaita widgets that libadwaita does not ship, written in C
+ on GTK 4 for touch screens and phones: swipe actions, pull to refresh,
+ composer bars, adaptive panes and more.
+ .
+ This package contains the shared library and its translations.
+
+Package: gir1.2-priel-0
+Section: introspection
+Architecture: any
+Multi-Arch: same
+Depends: ${gir:Depends}, ${misc:Depends}, ${shlibs:Depends}, libpriel-0-0 (= ${binary:Version})
+Description: Touch-first Adwaita widgets for GTK 4 - GObject introspection
+ Priel provides Adwaita widgets that libadwaita does not ship.
+ .
+ This package contains the GObject introspection typelib for Priel.
+
+Package: libpriel-0-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: ${misc:Depends}, libpriel-0-0 (= ${binary:Version}), gir1.2-priel-0 (= ${binary:Version}), libadwaita-1-dev, libgtk-4-dev
+Description: Touch-first Adwaita widgets for GTK 4 - development files
+ Priel provides Adwaita widgets that libadwaita does not ship.
+ .
+ This package contains the headers, the pkg-config file and the GIR data
+ needed to build against Priel.
