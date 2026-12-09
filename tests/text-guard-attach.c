@@ -28,6 +28,30 @@ long_press_of (GtkWidget *label)
   return found;
 }
 
+/* Presentation is asynchronous and the guard reveals only on a mapped label, so wait on the
+ * conditions with a deadline instead of a fixed number of iterations. */
+static gboolean
+wait_mapped (GtkWidget *label)
+{
+  gint64 deadline = g_get_monotonic_time () + 10 * G_USEC_PER_SEC;
+
+  while (!gtk_widget_get_mapped (label) && g_get_monotonic_time () < deadline)
+    g_main_context_iteration (NULL, FALSE), g_usleep (1000);
+  return gtk_widget_get_mapped (label);
+}
+
+static gboolean
+wait_selected (GtkLabel *label)
+{
+  gint64 deadline = g_get_monotonic_time () + 10 * G_USEC_PER_SEC;
+  int    start, end;
+
+  while (!gtk_label_get_selection_bounds (label, &start, &end) &&
+         g_get_monotonic_time () < deadline)
+    g_main_context_iteration (NULL, FALSE), g_usleep (1000);
+  return gtk_label_get_selection_bounds (label, &start, &end);
+}
+
 static void
 test_attach (void)
 {
@@ -39,6 +63,7 @@ test_attach (void)
   gtk_label_set_selectable (GTK_LABEL (label), TRUE);
   gtk_window_set_child (GTK_WINDOW (window), label);
   gtk_window_present (GTK_WINDOW (window));
+  g_assert_true (wait_mapped (label));
 
   priel_text_guard_attach (GTK_LABEL (label));
   priel_text_guard_attach (GTK_LABEL (label));
@@ -55,8 +80,7 @@ test_attach (void)
   g_signal_emit_by_name (press, "pressed", 1.0, 1.0);
   g_signal_emit_by_name (press, "end", NULL);
   g_assert_false (gtk_label_get_selection_bounds (GTK_LABEL (label), &start, &end));
-  for (int i = 0; i < 20; i++)
-    g_main_context_iteration (NULL, FALSE), g_usleep (5000);
+  g_assert_true (wait_selected (GTK_LABEL (label)));
   g_assert_true (gtk_label_get_selection_bounds (GTK_LABEL (label), &start, &end));
   g_assert_cmpint (start, ==, 0);
   g_assert_cmpint (end, ==, 22);
