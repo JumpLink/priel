@@ -207,6 +207,21 @@ on_activated (PrielComposerBar *bar G_GNUC_UNUSED,
 }
 
 /* The "action button" section's press-and-hold table, row by row. */
+/* The first click gesture on the button is GtkButton's own; the bar's is added after it. */
+static GtkPropagationPhase
+own_click_phase (GtkWidget *button)
+{
+  g_autoptr (GListModel) controllers = gtk_widget_observe_controllers (button);
+
+  for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
+    g_autoptr (GtkEventController) controller = g_list_model_get_item (controllers, i);
+
+    if (GTK_IS_GESTURE_CLICK (controller))
+      return gtk_event_controller_get_propagation_phase (controller);
+  }
+  g_assert_not_reached ();
+}
+
 static void
 test_bar_hold (void)
 {
@@ -232,6 +247,15 @@ test_bar_hold (void)
   priel_composer_bar_set_action (bar, "audio-input-microphone-symbolic", "Hold to talk", PRIEL_COMPOSER_ACTION_ROLE_PLAIN, TRUE);
   g_assert_true (priel_composer_bar_holds (bar));
   g_assert_false (gtk_widget_has_css_class (button, "suggested-action"));
+  /* the button's own click gesture is off while the action holds: it would take the press */
+  g_assert_cmpuint (own_click_phase (button), ==, GTK_PHASE_NONE);
+  priel_composer_bar_set_action_hold (bar, FALSE);
+  g_assert_cmpuint (own_click_phase (button), ==, GTK_PHASE_CAPTURE);
+  priel_composer_bar_set_action_hold (bar, TRUE);
+  priel_composer_bar_reset_action (bar);
+  g_assert_cmpuint (own_click_phase (button), ==, GTK_PHASE_CAPTURE);
+  priel_composer_bar_set_action (bar, "audio-input-microphone-symbolic", "Hold to talk", PRIEL_COMPOSER_ACTION_ROLE_PLAIN, TRUE);
+  g_assert_cmpuint (own_click_phase (button), ==, GTK_PHASE_NONE);
 
   /* the press is reported at once and shows as pressed; the release carries the time held */
   priel_composer_bar_hold_press (bar);

@@ -70,6 +70,7 @@ struct _PrielComposerBar
   PrielComposerActionRole role;
   gboolean                custom_enabled;
   gboolean                action_hold;
+  GtkEventController     *own_click; /* the button's own click gesture, owned by the button */
   gboolean                pressing;
   gint64                  pressed_at;
 };
@@ -227,6 +228,19 @@ priel_composer_bar_holds (PrielComposerBar *self)
   return self->action_hold && self->custom_action;
 }
 
+/* While the action holds, the button's own click gesture is switched off. Left on, it claims the
+ * press as well, which denies this bar's gesture: the press was reported and then cancelled at
+ * once, and the release came out as `clicked`. The keyboard does not go through that gesture. */
+static void
+sync_hold (PrielComposerBar *self)
+{
+  if (self->own_click == NULL)
+    return;
+
+  gtk_event_controller_set_propagation_phase (self->own_click,
+                                              priel_composer_bar_holds (self) ? GTK_PHASE_NONE : GTK_PHASE_CAPTURE);
+}
+
 static void
 hold_pressed_cb (GtkGestureClick *gesture,
                  int n_press      G_GNUC_UNUSED,
@@ -237,7 +251,7 @@ hold_pressed_cb (GtkGestureClick *gesture,
   if (!priel_composer_bar_holds (self) || self->pressing)
     return;
 
-  /* Claimed first: the button's own click gesture is denied, so the pointer never emits `clicked`. */
+  /* Claimed, so nothing further along the propagation takes the press. */
   gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
   priel_composer_bar_hold_press (self);
 }
@@ -527,6 +541,7 @@ priel_composer_bar_init (PrielComposerBar *self)
 
   self->role = PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED;
   apply_action (self, "go-up-symbolic", _ ("Send"));
+  sync_hold (self);
 
   g_signal_connect (self->entry, "changed", G_CALLBACK (entry_changed_cb), self);
   g_signal_connect (self->button, "clicked", G_CALLBACK (button_clicked_cb), self);
@@ -535,6 +550,17 @@ priel_composer_bar_init (PrielComposerBar *self)
   g_signal_connect (controller, "enter", G_CALLBACK (focus_enter_cb), self);
   g_signal_connect (controller, "leave", G_CALLBACK (focus_leave_cb), self);
   gtk_widget_add_controller (text_view_of (self), controller);
+
+  {
+    g_autoptr (GListModel) controllers = gtk_widget_observe_controllers (self->button);
+
+    for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
+      g_autoptr (GtkEventController) own = g_list_model_get_item (controllers, i);
+
+      if (GTK_IS_GESTURE_CLICK (own))
+        self->own_click = own;
+    }
+  }
 
   hold = gtk_gesture_click_new ();
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (hold), GTK_PHASE_CAPTURE);
@@ -663,6 +689,7 @@ priel_composer_bar_set_action (PrielComposerBar       *self,
   self->role = role;
   self->custom_enabled = enabled;
   apply_action (self, icon_name, label);
+  sync_hold (self);
 }
 
 /**
@@ -714,6 +741,7 @@ priel_composer_bar_set_action_hold (PrielComposerBar *self,
     return;
 
   self->action_hold = action_hold;
+  sync_hold (self);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTION_HOLD]);
 }
 

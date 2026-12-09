@@ -179,8 +179,11 @@ place and its classes are the same; only what a pointer or a touch does on it di
 **The bar has no timer and no threshold.** It reports the press the moment it happens, because a
 host that records while the button is held must start on the press; whether `held_ms` was a tap
 is the host's decision on release. A pointer press on a press-and-hold action never emits
-`action-activated`: the bar's gesture claims the press in the capture phase, so the button's own
-click is denied. The default Send is never press-and-hold, whatever `action-hold` says.
+`action-activated`: while the action holds, the button's own click gesture is switched off and
+the bar's gesture is the only one on it. Leaving both on does not work — the button's gesture
+claims the press too, which denies the bar's, so the press is reported and cancelled at once
+(measured with a real pointer on 2026-12-09). The default Send is never press-and-hold, whatever
+`action-hold` says.
 
 `go-up-symbolic` because it exists and has no direction. *Measured:* `send-symbolic`,
 `arrow-up-symbolic` and `paper-plane-symbolic` are not in the icon theme. `mail-send-symbolic` is,
