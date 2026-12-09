@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: Pascal Garber <pascal@jumplink.eu>
 Build-Depends:
  debhelper-compat (= 13),
+ dh-sequence-gir,
  gettext,
  gir1.2-adw-1 (>= 1.9),
  gir1.2-gtk-4.0 (>= 4.22),

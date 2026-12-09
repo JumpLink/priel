@@ -19,3 +19,12 @@ dpkg-buildpackage -us -uc -b
 mkdir -p "$out"
 cp ../*.deb ../*.changes "$out"/
 lintian --fail-on error,warning --display-info "$out"/*.changes
+
+# the typelib loads on a system with only the runtime packages: gir:Depends must pull in GTK's and Adwaita's
+apt-get install -y --no-install-recommends gjs "$out"/libpriel-0-0_*.deb "$out"/gir1.2-priel-0_*.deb
+gjs -m /dev/stdin <<'JS'
+import 'gi://Gtk?version=4.0';
+import Priel from 'gi://Priel?version=0';
+if (Object.keys(Priel).length === 0) throw new Error('gi://Priel is empty');
+print('gi://Priel loads');
+JS
