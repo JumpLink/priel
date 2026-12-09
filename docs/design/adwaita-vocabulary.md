@@ -172,6 +172,23 @@ is at its target after 209 to 281 ms. Animate progress when something waits for 
 - `ADW_SWIPE_BORDER` 32 px: the edge strip of `AdwOverlaySplitView`'s show gesture, touch only.
   With `enable-show-gesture` FALSE and the sidebar closed the split view reports one snap point
   and the tracker denies the sequence.
+- `AdwOverlaySplitView`'s gesture, *measured* for P59 at 360 × 740 (`sidebar-gesture.md`):
+  `enable-show-gesture` and `enable-hide-gesture`, both TRUE, since 1.4
+  (`adw-overlay-split-view.h:66-76`). Touch only in both directions: the swipe area for anything
+  but a drag is empty (`adw-overlay-split-view.c:1270-1277`) and a mouse drag does nothing. The
+  distance is the sidebar's width (280 px), the snap points 0 and 1, so the commit is half the
+  width or a flick. Settle: spring (1, 0.5, 500) with the release velocity over the distance,
+  clamped only towards closed (`:273-292`), about 220 ms to open from 0.53; unchanged under
+  reduced motion, a jump with animations off. The hide area is the sidebar's visible part; a
+  touch on the dimmed content closes at its release through a capture-phase click
+  (`:1141-1146`). A docked sidebar can be swiped away too. The open fraction has no public
+  setter; `adw_swipeable_get_progress` reads it.
+- The split view's dimming is `overlay-split-view > dimming`, `background: var(--shade-color)`
+  at an opacity equal to the open fraction (`_drawing.scss:125-128`, `adw-shadow-helper.c:249`),
+  with a 56 px `> shadow` and, under high contrast, a 1 px `> border`. `--shade-color` is
+  `RGB(0 0 6 / 7%)`, dark `/ 25%` (`_colors.scss:79`, `:141`). The collapsed sidebar's class is
+  `background` up to 1.9 and `overlay-pane` from 1.10, both the window colours
+  (`_sidebars.scss:90-93`).
 - `AdwViewSwitcherSidebar` (1.9) drives an `AdwViewStack`; sections come from
   `AdwViewStackPage:starts-section` and `:section-title`, and `::activated` is the hook for
   closing a collapsed sidebar.
