@@ -110,6 +110,16 @@ test_bar (void)
   error = gtk_test_accessible_check_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, "Stop");
   g_assert_null (error);
 
+  /* a press-and-hold action is named like any other and keeps its keyboard path: it is still a
+   * focusable button, and its activation is the tap signal (composer-widgets, bar-hold) */
+  priel_composer_bar_set_action (bar, "audio-input-microphone-symbolic", "Hold to talk", PRIEL_COMPOSER_ACTION_ROLE_PLAIN, TRUE);
+  priel_composer_bar_set_action_hold (bar, TRUE);
+  g_free (error);
+  error = gtk_test_accessible_check_property (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_PROPERTY_LABEL, "Hold to talk");
+  g_assert_null (error);
+  gtk_test_accessible_assert_role (GTK_ACCESSIBLE (button), GTK_ACCESSIBLE_ROLE_BUTTON);
+  g_assert_true (gtk_widget_get_focusable (button));
+
   priel_announce_set_hook (NULL, NULL);
   g_clear_pointer (&announced.message, g_free);
   gtk_window_destroy (GTK_WINDOW (window));

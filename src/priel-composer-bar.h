@@ -49,6 +49,10 @@ PRIEL_API void priel_composer_bar_set_action (PrielComposerBar       *self,
                                               gboolean                enabled);
 PRIEL_API void priel_composer_bar_reset_action (PrielComposerBar *self);
 
+PRIEL_API gboolean priel_composer_bar_get_action_hold (PrielComposerBar *self);
+PRIEL_API void     priel_composer_bar_set_action_hold (PrielComposerBar *self,
+                                                       gboolean          action_hold);
+
 PRIEL_API const char *priel_composer_bar_get_status (PrielComposerBar *self);
 PRIEL_API void        priel_composer_bar_set_status (PrielComposerBar *self,
                                                      const char       *status);

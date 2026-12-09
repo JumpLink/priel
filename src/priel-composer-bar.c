@@ -23,6 +23,10 @@
  * [method@Priel.ComposerBar.set_action]. Under the row, a status line shows what the bar has to
  * say.
  *
+ * A host's action is a tap by default. With [property@Priel.ComposerBar:action-hold] it is a
+ * press and hold: the bar reports the press, the release with the time held, and a cancelled
+ * press, and the host decides what a short tap and a hold mean.
+ *
  * The bar has no margin of its own: the host places it.
  *
  * # CSS nodes
@@ -33,14 +37,19 @@
  * │   ├── box.start
  * │   ├── message-entry
  * │   ├── box.end
- * │   ╰── button.circular[.suggested-action|.destructive-action]
+ * │   ╰── button.circular.image-button[.suggested-action|.destructive-action]
+ * │       ╰── stack
+ * │           ├── image
+ * │           ╰── image
  * ╰── label.status.caption
  * ```
  *
  * # Accessibility
  *
  * The bar adds no role. The button's accessible name is the action's label. The status line is
- * the entry's description while it has text, and a change to a non-empty text is announced.
+ * the entry's description while it has text, and a change to a non-empty text is announced. A
+ * press-and-hold action is still activated from the keyboard, which emits
+ * [signal@Priel.ComposerBar::action-activated].
  */
 
 struct _PrielComposerBar
@@ -53,21 +62,31 @@ struct _PrielComposerBar
   GtkWidget *entry;
   GtkWidget *button;
   GtkWidget *status;
+  GtkWidget *icons;
+  GtkWidget *icon[2];
+  guint      shown_icon;
 
   gboolean                custom_action;
   PrielComposerActionRole role;
   gboolean                custom_enabled;
+  gboolean                action_hold;
+  gboolean                pressing;
+  gint64                  pressed_at;
 };
 
 enum {
   PROP_0,
   PROP_ENTRY,
   PROP_STATUS,
+  PROP_ACTION_HOLD,
   N_PROPS
 };
 
 enum {
   SIGNAL_ACTION_ACTIVATED,
+  SIGNAL_ACTION_PRESSED,
+  SIGNAL_ACTION_RELEASED,
+  SIGNAL_ACTION_CANCELLED,
   N_SIGNALS
 };
 
@@ -112,12 +131,29 @@ sync_role (PrielComposerBar *self)
     gtk_widget_add_css_class (self->button, "destructive-action");
 }
 
+/* Two images in a stack, so a new icon fades in over the old one. The same name does nothing, so
+ * a host may set its action again on every keystroke. */
+static void
+sync_icon (PrielComposerBar *self,
+           const char       *icon_name)
+{
+  const char *shown = gtk_image_get_icon_name (GTK_IMAGE (self->icon[self->shown_icon]));
+
+  if (g_strcmp0 (shown, icon_name) == 0)
+    return;
+
+  if (shown != NULL)
+    self->shown_icon = 1 - self->shown_icon;
+  gtk_image_set_from_icon_name (GTK_IMAGE (self->icon[self->shown_icon]), icon_name);
+  gtk_stack_set_visible_child (GTK_STACK (self->icons), self->icon[self->shown_icon]);
+}
+
 static void
 apply_action (PrielComposerBar *self,
               const char       *icon_name,
               const char       *label)
 {
-  gtk_button_set_icon_name (GTK_BUTTON (self->button), icon_name);
+  sync_icon (self, icon_name);
   gtk_widget_set_tooltip_text (self->button, label);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->button), GTK_ACCESSIBLE_PROPERTY_LABEL, label, -1);
   sync_role (self);
@@ -139,6 +175,89 @@ button_clicked_cb (GtkButton *button G_GNUC_UNUSED,
     g_signal_emit (self, signals[SIGNAL_ACTION_ACTIVATED], 0);
   else
     priel_message_entry_submit (PRIEL_MESSAGE_ENTRY (self->entry));
+}
+
+/* ---- press and hold ----
+ *
+ * The press is reported at once and never waits for a timer: a host that records while the button
+ * is held starts on the press and decides on the release whether that was a tap. */
+
+static void
+hold_end (PrielComposerBar *self)
+{
+  self->pressing = FALSE;
+  gtk_widget_unset_state_flags (self->button, GTK_STATE_FLAG_ACTIVE);
+}
+
+void
+priel_composer_bar_hold_press (PrielComposerBar *self)
+{
+  self->pressing = TRUE;
+  self->pressed_at = g_get_monotonic_time ();
+  gtk_widget_set_state_flags (self->button, GTK_STATE_FLAG_ACTIVE, FALSE);
+  g_signal_emit (self, signals[SIGNAL_ACTION_PRESSED], 0);
+}
+
+void
+priel_composer_bar_hold_release (PrielComposerBar *self)
+{
+  gint64 held;
+
+  if (!self->pressing)
+    return;
+
+  held = (g_get_monotonic_time () - self->pressed_at) / 1000;
+  hold_end (self);
+  g_signal_emit (self, signals[SIGNAL_ACTION_RELEASED], 0, (int) MIN (held, G_MAXINT));
+}
+
+void
+priel_composer_bar_hold_cancel (PrielComposerBar *self)
+{
+  if (!self->pressing)
+    return;
+
+  hold_end (self);
+  g_signal_emit (self, signals[SIGNAL_ACTION_CANCELLED], 0);
+}
+
+gboolean
+priel_composer_bar_holds (PrielComposerBar *self)
+{
+  return self->action_hold && self->custom_action;
+}
+
+static void
+hold_pressed_cb (GtkGestureClick *gesture,
+                 int n_press      G_GNUC_UNUSED,
+                 double x         G_GNUC_UNUSED,
+                 double y         G_GNUC_UNUSED,
+                 PrielComposerBar *self)
+{
+  if (!priel_composer_bar_holds (self) || self->pressing)
+    return;
+
+  /* Claimed first: the button's own click gesture is denied, so the pointer never emits `clicked`. */
+  gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  priel_composer_bar_hold_press (self);
+}
+
+static void
+hold_released_cb (GtkGestureClick *gesture G_GNUC_UNUSED,
+                  int n_press              G_GNUC_UNUSED,
+                  double x                 G_GNUC_UNUSED,
+                  double y                 G_GNUC_UNUSED,
+                  PrielComposerBar        *self)
+{
+  priel_composer_bar_hold_release (self);
+}
+
+static void
+hold_cancel_cb (GtkGesture *gesture        G_GNUC_UNUSED,
+                GdkEventSequence *sequence G_GNUC_UNUSED,
+                PrielComposerBar          *self)
+{
+  priel_composer_bar_hold_cancel (self);
 }
 
 static void
@@ -209,6 +328,7 @@ dispose (GObject *object)
   g_clear_pointer (&self->row, gtk_widget_unparent);
   g_clear_pointer (&self->status, gtk_widget_unparent);
   self->start = self->end = self->entry = self->button = NULL;
+  self->icons = self->icon[0] = self->icon[1] = NULL;
 
   G_OBJECT_CLASS (priel_composer_bar_parent_class)->dispose (object);
 }
@@ -228,6 +348,9 @@ get_property (GObject    *object,
   case PROP_STATUS:
     g_value_set_string (value, priel_composer_bar_get_status (self));
     break;
+  case PROP_ACTION_HOLD:
+    g_value_set_boolean (value, self->action_hold);
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -244,6 +367,9 @@ set_property (GObject      *object,
   switch (prop_id) {
   case PROP_STATUS:
     priel_composer_bar_set_status (self, g_value_get_string (value));
+    break;
+  case PROP_ACTION_HOLD:
+    priel_composer_bar_set_action_hold (self, g_value_get_boolean (value));
     break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
@@ -279,6 +405,21 @@ priel_composer_bar_class_init (PrielComposerBarClass *klass)
   props[PROP_STATUS] = g_param_spec_string ("status", NULL, NULL, "",
                                             G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
+  /**
+   * PrielComposerBar:action-hold:
+   *
+   * Whether the host's action is a press and hold rather than a tap.
+   *
+   * While it is, a pointer or touch press on the button emits
+   * [signal@Priel.ComposerBar::action-pressed] at once and its end emits
+   * [signal@Priel.ComposerBar::action-released] or
+   * [signal@Priel.ComposerBar::action-cancelled]; the pointer does not emit
+   * [signal@Priel.ComposerBar::action-activated]. The keyboard still does, so the host gives it a
+   * meaning of its own. The default Send is never a press and hold.
+   */
+  props[PROP_ACTION_HOLD] = g_param_spec_boolean ("action-hold", NULL, NULL, FALSE,
+                                                  G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
   g_object_class_install_properties (object_class, N_PROPS, props);
 
   /**
@@ -291,6 +432,37 @@ priel_composer_bar_class_init (PrielComposerBarClass *klass)
   signals[SIGNAL_ACTION_ACTIVATED] = g_signal_new ("action-activated", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST,
                                                    0, NULL, NULL, NULL, G_TYPE_NONE, 0);
 
+  /**
+   * PrielComposerBar::action-pressed:
+   * @self: the bar
+   *
+   * Emitted the moment a press-and-hold action is pressed, before anything is known about how
+   * long it will be held.
+   */
+  signals[SIGNAL_ACTION_PRESSED] = g_signal_new ("action-pressed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST,
+                                                 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+
+  /**
+   * PrielComposerBar::action-released:
+   * @self: the bar
+   * @held_ms: how long the button was held, in milliseconds
+   *
+   * Emitted when a press-and-hold action is let go, wherever the pointer is by then. Whether
+   * @held_ms was a tap is the host's decision.
+   */
+  signals[SIGNAL_ACTION_RELEASED] = g_signal_new ("action-released", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST,
+                                                  0, NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_INT);
+
+  /**
+   * PrielComposerBar::action-cancelled:
+   * @self: the bar
+   *
+   * Emitted when a press that was reported ends without a release, because the windowing system
+   * or another gesture took it.
+   */
+  signals[SIGNAL_ACTION_CANCELLED] = g_signal_new ("action-cancelled", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST,
+                                                   0, NULL, NULL, NULL, G_TYPE_NONE, 0);
+
   gtk_widget_class_set_layout_manager_type (widget_class, GTK_TYPE_BOX_LAYOUT);
   gtk_widget_class_set_css_name (widget_class, "composer-bar");
 }
@@ -300,6 +472,7 @@ priel_composer_bar_init (PrielComposerBar *self)
 {
   GtkEventController *controller;
   GtkGesture         *click;
+  GtkGesture         *hold;
 
   gtk_orientable_set_orientation (GTK_ORIENTABLE (gtk_widget_get_layout_manager (GTK_WIDGET (self))),
                                   GTK_ORIENTATION_VERTICAL);
@@ -331,6 +504,17 @@ priel_composer_bar_init (PrielComposerBar *self)
   gtk_widget_set_valign (self->button, GTK_ALIGN_END);
   gtk_box_append (GTK_BOX (self->row), self->button);
 
+  /* What gtk_button_set_icon_name () builds, with a second image to fade to. */
+  self->icons = gtk_stack_new ();
+  gtk_stack_set_transition_type (GTK_STACK (self->icons), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+  gtk_widget_set_valign (self->icons, GTK_ALIGN_CENTER);
+  for (guint i = 0; i < G_N_ELEMENTS (self->icon); i++) {
+    self->icon[i] = g_object_new (GTK_TYPE_IMAGE, "accessible-role", GTK_ACCESSIBLE_ROLE_PRESENTATION, NULL);
+    gtk_stack_add_child (GTK_STACK (self->icons), self->icon[i]);
+  }
+  gtk_button_set_child (GTK_BUTTON (self->button), self->icons);
+  gtk_widget_add_css_class (self->button, "image-button");
+
   self->status = gtk_label_new ("");
   gtk_widget_add_css_class (self->status, "status");
   gtk_widget_add_css_class (self->status, "caption");
@@ -351,6 +535,13 @@ priel_composer_bar_init (PrielComposerBar *self)
   g_signal_connect (controller, "enter", G_CALLBACK (focus_enter_cb), self);
   g_signal_connect (controller, "leave", G_CALLBACK (focus_leave_cb), self);
   gtk_widget_add_controller (text_view_of (self), controller);
+
+  hold = gtk_gesture_click_new ();
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (hold), GTK_PHASE_CAPTURE);
+  g_signal_connect (hold, "pressed", G_CALLBACK (hold_pressed_cb), self);
+  g_signal_connect (hold, "released", G_CALLBACK (hold_released_cb), self);
+  g_signal_connect (hold, "cancel", G_CALLBACK (hold_cancel_cb), self);
+  gtk_widget_add_controller (self->button, GTK_EVENT_CONTROLLER (hold));
 
   click = gtk_gesture_click_new ();
   g_signal_connect (click, "pressed", G_CALLBACK (pressed_cb), self);
@@ -454,8 +645,8 @@ priel_composer_bar_remove (PrielComposerBar *self,
  * @role: the role of the button
  * @enabled: whether the button is sensitive
  *
- * Swaps the action button's content. The text and the keyboard focus stay. Activating the
- * button emits [signal@Priel.ComposerBar::action-activated].
+ * Swaps the action button's content. The text and the keyboard focus stay, and a new icon fades
+ * in over the old one. Activating the button emits [signal@Priel.ComposerBar::action-activated].
  */
 void
 priel_composer_bar_set_action (PrielComposerBar       *self,
@@ -488,6 +679,42 @@ priel_composer_bar_reset_action (PrielComposerBar *self)
   self->custom_action = FALSE;
   self->role = PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED;
   apply_action (self, "go-up-symbolic", _ ("Send"));
+}
+
+/**
+ * priel_composer_bar_get_action_hold:
+ * @self: a composer bar
+ *
+ * Returns: whether the host's action is a press and hold
+ */
+gboolean
+priel_composer_bar_get_action_hold (PrielComposerBar *self)
+{
+  g_return_val_if_fail (PRIEL_IS_COMPOSER_BAR (self), FALSE);
+
+  return self->action_hold;
+}
+
+/**
+ * priel_composer_bar_set_action_hold:
+ * @self: a composer bar
+ * @action_hold: whether the host's action is a press and hold
+ *
+ * Sets [property@Priel.ComposerBar:action-hold]. A press that is under way still ends with its
+ * release or its cancellation.
+ */
+void
+priel_composer_bar_set_action_hold (PrielComposerBar *self,
+                                    gboolean          action_hold)
+{
+  g_return_if_fail (PRIEL_IS_COMPOSER_BAR (self));
+
+  action_hold = !!action_hold;
+  if (self->action_hold == action_hold)
+    return;
+
+  self->action_hold = action_hold;
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTION_HOLD]);
 }
 
 /**
@@ -559,4 +786,10 @@ GtkWidget *
 priel_composer_bar_get_status_label (PrielComposerBar *self)
 {
   return self->status;
+}
+
+const char *
+priel_composer_bar_get_icon_name (PrielComposerBar *self)
+{
+  return gtk_image_get_icon_name (GTK_IMAGE (self->icon[self->shown_icon]));
 }

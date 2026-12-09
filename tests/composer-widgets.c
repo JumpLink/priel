@@ -167,6 +167,148 @@ test_bar_action (void)
   g_object_unref (widget);
 }
 
+typedef struct
+{
+  guint pressed;
+  guint released;
+  guint cancelled;
+  guint activated;
+  int   held_ms;
+} Held;
+
+static void
+on_pressed (PrielComposerBar *bar G_GNUC_UNUSED,
+            Held                 *h)
+{
+  h->pressed++;
+}
+
+static void
+on_released (PrielComposerBar *bar G_GNUC_UNUSED,
+             int                   held_ms,
+             Held                 *h)
+{
+  h->released++;
+  h->held_ms = held_ms;
+}
+
+static void
+on_cancelled (PrielComposerBar *bar G_GNUC_UNUSED,
+              Held                 *h)
+{
+  h->cancelled++;
+}
+
+static void
+on_activated (PrielComposerBar *bar G_GNUC_UNUSED,
+              Held                 *h)
+{
+  h->activated++;
+}
+
+/* The "action button" section's press-and-hold table, row by row. */
+static void
+test_bar_hold (void)
+{
+  GtkWidget        *widget = g_object_ref_sink (priel_composer_bar_new ());
+  PrielComposerBar *bar = PRIEL_COMPOSER_BAR (widget);
+  GtkWidget        *button = priel_composer_bar_get_button (bar);
+  Held              h = { 0 };
+  gboolean          hold = TRUE;
+
+  g_signal_connect (bar, "action-pressed", G_CALLBACK (on_pressed), &h);
+  g_signal_connect (bar, "action-released", G_CALLBACK (on_released), &h);
+  g_signal_connect (bar, "action-cancelled", G_CALLBACK (on_cancelled), &h);
+  g_signal_connect (bar, "action-activated", G_CALLBACK (on_activated), &h);
+
+  /* off by default, and the default Send never holds */
+  g_assert_false (priel_composer_bar_get_action_hold (bar));
+  g_assert_false (priel_composer_bar_holds (bar));
+  priel_composer_bar_set_action_hold (bar, TRUE);
+  g_object_get (bar, "action-hold", &hold, NULL);
+  g_assert_true (hold);
+  g_assert_false (priel_composer_bar_holds (bar));
+
+  priel_composer_bar_set_action (bar, "audio-input-microphone-symbolic", "Hold to talk", PRIEL_COMPOSER_ACTION_ROLE_PLAIN, TRUE);
+  g_assert_true (priel_composer_bar_holds (bar));
+  g_assert_false (gtk_widget_has_css_class (button, "suggested-action"));
+
+  /* the press is reported at once and shows as pressed; the release carries the time held */
+  priel_composer_bar_hold_press (bar);
+  g_assert_cmpuint (h.pressed, ==, 1);
+  g_assert_cmpuint (h.released, ==, 0);
+  g_assert_true (gtk_widget_get_state_flags (button) & GTK_STATE_FLAG_ACTIVE);
+  g_usleep (30 * 1000);
+  priel_composer_bar_hold_release (bar);
+  g_assert_cmpuint (h.released, ==, 1);
+  g_assert_cmpint (h.held_ms, >=, 30);
+  g_assert_cmpint (h.held_ms, <, 5000);
+  g_assert_false (gtk_widget_get_state_flags (button) & GTK_STATE_FLAG_ACTIVE);
+
+  /* a release or a cancellation without a press is nothing */
+  priel_composer_bar_hold_release (bar);
+  priel_composer_bar_hold_cancel (bar);
+  g_assert_cmpuint (h.released, ==, 1);
+  g_assert_cmpuint (h.cancelled, ==, 0);
+
+  /* a cancelled press is not a release */
+  priel_composer_bar_hold_press (bar);
+  priel_composer_bar_hold_cancel (bar);
+  g_assert_cmpuint (h.pressed, ==, 2);
+  g_assert_cmpuint (h.released, ==, 1);
+  g_assert_cmpuint (h.cancelled, ==, 1);
+  g_assert_false (gtk_widget_get_state_flags (button) & GTK_STATE_FLAG_ACTIVE);
+
+  /* a press under way ends with its release though the action stopped holding meanwhile */
+  priel_composer_bar_hold_press (bar);
+  priel_composer_bar_set_action (bar, "go-up-symbolic", "Send", PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED, TRUE);
+  priel_composer_bar_set_action_hold (bar, FALSE);
+  g_assert_false (priel_composer_bar_holds (bar));
+  priel_composer_bar_hold_release (bar);
+  g_assert_cmpuint (h.released, ==, 2);
+
+  /* the keyboard's activation stays the tap signal, holding or not */
+  g_assert_cmpuint (h.activated, ==, 0);
+  priel_composer_bar_set_action_hold (bar, TRUE);
+  g_signal_emit_by_name (button, "clicked");
+  g_assert_cmpuint (h.activated, ==, 1);
+  g_assert_cmpuint (h.pressed, ==, 3);
+
+  g_object_unref (widget);
+}
+
+/* One button, its icon swapped: the same name leaves the stack alone, another one is shown. */
+static void
+test_bar_icon (void)
+{
+  GtkWidget        *widget = g_object_ref_sink (priel_composer_bar_new ());
+  PrielComposerBar *bar = PRIEL_COMPOSER_BAR (widget);
+  GtkWidget        *button = priel_composer_bar_get_button (bar);
+  GtkWidget        *stack = gtk_button_get_child (GTK_BUTTON (button));
+  GtkWidget        *shown;
+
+  g_assert_true (GTK_IS_STACK (stack));
+  g_assert_true (gtk_widget_has_css_class (button, "image-button"));
+  g_assert_cmpint (gtk_stack_get_transition_type (GTK_STACK (stack)), ==, GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+  g_assert_cmpstr (priel_composer_bar_get_icon_name (bar), ==, "go-up-symbolic");
+  shown = gtk_stack_get_visible_child (GTK_STACK (stack));
+
+  priel_composer_bar_set_action (bar, "go-up-symbolic", "Send now", PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED, TRUE);
+  g_assert_true (gtk_stack_get_visible_child (GTK_STACK (stack)) == shown);
+
+  priel_composer_bar_set_action (bar, "process-stop-symbolic", "Stop", PRIEL_COMPOSER_ACTION_ROLE_DESTRUCTIVE, TRUE);
+  g_assert_true (gtk_stack_get_visible_child (GTK_STACK (stack)) != shown);
+  g_assert_cmpstr (priel_composer_bar_get_icon_name (bar), ==, "process-stop-symbolic");
+  g_assert_cmpstr (gtk_image_get_icon_name (GTK_IMAGE (gtk_stack_get_visible_child (GTK_STACK (stack)))), ==,
+                   "process-stop-symbolic");
+
+  priel_composer_bar_reset_action (bar);
+  g_assert_true (gtk_stack_get_visible_child (GTK_STACK (stack)) == shown);
+  g_assert_cmpstr (priel_composer_bar_get_icon_name (bar), ==, "go-up-symbolic");
+
+  g_object_unref (widget);
+}
+
 static void
 test_bar_slots (void)
 {
@@ -207,6 +349,8 @@ main (int   argc,
   g_test_add_func ("/composer-widgets/defaults", test_lines_and_defaults);
   g_test_add_func ("/composer-widgets/buffer", test_buffer);
   g_test_add_func ("/composer-widgets/bar-action", test_bar_action);
+  g_test_add_func ("/composer-widgets/bar-hold", test_bar_hold);
+  g_test_add_func ("/composer-widgets/bar-icon", test_bar_icon);
   g_test_add_func ("/composer-widgets/bar-slots", test_bar_slots);
   return g_test_run ();
 }

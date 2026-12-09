@@ -162,6 +162,26 @@ exactly while the entry has submittable text, and activating it submits as Enter
 swaps in another action (stop a running reply) gets that action's activation instead, and Enter in
 the entry still submits. The text is untouched by a swap.
 
+### Press and hold
+
+*Added 2026-12-09, owner-directed (Lotsman's voice button: tap switches the voice mode, hold talks).*
+A host's action is a tap, or with `action-hold` a **press and hold**. The button, its size, its
+place and its classes are the same; only what a pointer or a touch does on it differs:
+
+| Input on a press-and-hold action | Result |
+|---|---|
+| pointer or touch goes down on the sensitive button | `action-pressed`, at once; the button shows as pressed (`:active`) |
+| it comes up, on the button or anywhere else | `action-released (held_ms)`, the time between the two in milliseconds |
+| the press is taken away (another gesture, the windowing system) | `action-cancelled`, no release |
+| Space or Enter on the focused button | `action-activated`, as for a tap action |
+| the action stops being press-and-hold while pressed | the press under way still ends with its release or cancellation |
+
+**The bar has no timer and no threshold.** It reports the press the moment it happens, because a
+host that records while the button is held must start on the press; whether `held_ms` was a tap
+is the host's decision on release. A pointer press on a press-and-hold action never emits
+`action-activated`: the bar's gesture claims the press in the capture phase, so the button's own
+click is denied. The default Send is never press-and-hold, whatever `action-hold` says.
+
 `go-up-symbolic` because it exists and has no direction. *Measured:* `send-symbolic`,
 `arrow-up-symbolic` and `paper-plane-symbolic` are not in the icon theme. `mail-send-symbolic` is,
 but it says mail in an app that may not be one, and it points to the end without an `-rtl`
@@ -204,7 +224,7 @@ composer-bar.card[.focused]
 │   ├── box.start                 the host's children
 │   ├── message-entry
 │   ├── box.end                   the host's children
-│   └── button.circular[.suggested-action|.destructive-action]
+│   └── button.circular.image-button[.suggested-action|.destructive-action]
 └── label.status.caption
 
 message-entry
@@ -302,8 +322,8 @@ Ctrl+Page Up and Ctrl+Page Down stay the text view's.
 
 ## Motion
 
-Nothing in the composer is animated by Priel. Every row is either a jump at layout or a
-transition that a stock CSS rule already has.
+Nothing in the composer is animated by Priel with a value of its own. Every row is a jump at
+layout, a transition that a stock CSS rule already has, or a stock `GtkStack` crossfade.
 
 | Trigger | Property | From → to | Driver | Clamp | Reduced motion | Animations off |
 |---|---|---|---|---|---|---|
@@ -314,12 +334,19 @@ transition that a stock CSS rule already has.
 | status text set or emptied | status line visibility | hidden ↔ shown | none, the next layout | – | same | same |
 | text view gains or loses the focus | card outline | none ↔ ring | CSS, 200 ms `$ease-out-quad` (`$focus_transition`) | – | runs | jumps |
 | action swapped or its sensitivity changed | button background and shadow | old role → new role | CSS, 200 ms `$ease-out-quad` (`$button_transition`) | – | runs | jumps |
-| action swapped | icon | old → new | none | – | same | same |
+| action swapped to another icon | icon opacity | old → new | `GtkStack` crossfade, stock 200 ms | – | runs | jumps |
 
 The height jumps because it changes while the person types. An animated height would move the
 line under the caret for 200 ms after every wrap and lay the list above out on every frame. Both
 inputs jump. The status line jumps for the same reason and because a `GtkRevealer` would be the
 only moving part of the bar.
+
+The icon row was "none" until 2026-12-09 (owner-directed): one button that is a voice control
+while the field is empty and Send once it has text changes its meaning under the finger, and a
+jump reads as a second button appearing. The button's child is a `GtkStack` of two `GtkImage`s
+instead of the single image `gtk_button_set_icon_name ()` builds; the class `image-button` is
+added by hand, so the states stay pixel-identical with the stock references. The same icon set
+again does not run it. The stack's duration is GTK's default, so there is no new token.
 
 The two CSS rows follow the vocabulary: a CSS transition keeps running under reduced motion, as
 libadwaita's do, and does not run with animations off.
@@ -342,6 +369,8 @@ Not an API promise: no `PRIEL_AVAILABLE_IN_*` before v1's API gate. P42 needs th
 | bar | start and end slot | append and remove a child |
 | bar | the action | icon name, label, role, enabled; unset means the default Send |
 | bar | signal for the action | the host's action was activated. Not emitted for the default Send, which submits |
+| bar | `action-hold` | FALSE; TRUE makes the host's action a press and hold (added 2026-12-09) |
+| bar | signals `action-pressed`, `action-released (held_ms)`, `action-cancelled` | a press-and-hold action went down, came up after `held_ms`, or was taken away |
 | bar | `status` | the status line's text, empty hides it |
 
 ## Strings
@@ -377,6 +406,10 @@ bar has no other string. A host's action labels and status texts are the host's.
   margins are equal, so nothing needs mirroring there. `go-up-symbolic` has no direction and no
   `-rtl` variant is looked for in vain. Each paragraph of typed text keeps its own direction, as
   in any text view.
+- **Press and hold.** Holding is a pointer and touch gesture, so the keyboard keeps a path of its
+  own: Space or Enter on the button emits `action-activated`, and the host must give every
+  outcome of tap and hold a keyboard way. The label names what the button does now, and the host
+  changes it with the action.
 - **Reduced motion and animations off.** As the motion table says: nothing of Priel's to reduce.
 - **Keyboard only.** Everything is reachable with Tab, the action with Space or Enter on the
   button, and submit with Enter in the text.
