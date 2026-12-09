@@ -8,7 +8,7 @@ directory decides *in which order* and *when a phase is done*.
 |---|---|
 | Written | 2026-11-27 (Opus), from the catalogue Pascal approved the same day |
 | Authority | concept §8.2, the catalogue approved 2026-11-27 ("as proposed"), and §14's lift of "no P1 work before the first verdict" |
-| Target | unchanged — GNOME runtime 51, `gtk4 >= 4.24`, `libadwaita-1 >= 1.10` |
+| Target | GNOME runtime 51; floor `gtk4 >= 4.22`, `libadwaita-1 >= 1.9` since P89 |
 | Consumers | the VibeOS apps, one named per block below. Curlew stays v0's and v1's business |
 | First device | OnePlus 6T, VibeOS 0.1.3 / LineageOS |
 
@@ -182,6 +182,9 @@ then the rule is **every package ends on the 6T with something Pascal can feel o
 or design doc for feel work, one gate run before the merge. P73 turns the demo into a suite of
 phone apps ([p73-app-suite.md](p73-app-suite.md)); the paused media viewer lives on in its Photos
 app, built in the demo first.
+
+On 2026-12-09 [the remaining-work plan](../README.md) found the condition met and resumed P57–P60
+(the viewer specified from Photos'), superseded P64 and P65 by P73, and closed P72.
 
 ## What needs Pascal
 

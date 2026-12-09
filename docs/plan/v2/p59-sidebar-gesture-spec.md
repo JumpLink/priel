@@ -1,6 +1,6 @@
 # P59 — `PrielSidebarGesture`: look and motion, specified
 
-Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
+Status: resumed 2026-12-09 by [the remaining-work plan](../README.md); the spec names the app of the suite that hosts the gesture
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P60
 
 **Goal.** `docs/design/sidebar-gesture.md`, complete enough that P60 chooses nothing — a swipe that

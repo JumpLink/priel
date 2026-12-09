@@ -1,6 +1,6 @@
 # P57 — `PrielMediaViewer`: look and motion, specified
 
-Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
+Status: resumed 2026-12-09 by [the remaining-work plan](../README.md): specified from the Photos app's viewer (P73, P82), an O draft revised by Fable
 Executor: `paid-opus` + Fable · Needs: P50 signed off · Unblocks: P58
 
 **Goal.** `docs/design/media-viewer.md`, complete enough that P58 chooses nothing — a full-screen

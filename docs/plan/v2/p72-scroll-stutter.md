@@ -1,6 +1,6 @@
 # P72 — Why Priel's scroll engine had no momentum
 
-Status: P72 and its follow-up P74 fixed and measured on the device, awaiting Pascal's finger
+Status: done 2026-12-05: P72 and P74 measured on the device, and Pascal confirmed both stutters gone
 Executor: `paid-opus` · Needs: P70 · Unblocks: P66
 
 **Goal.** Pascal, 2026-11-28, on the 6T: Priel "hakt", GTK is smoother but sluggish, libspongy has

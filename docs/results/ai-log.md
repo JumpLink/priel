@@ -56,6 +56,7 @@ found that the gates missed. A defect the gates caught does not belong here.
 | P83 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
 | P84 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
 | P85 | `paid-sonnet` (feel work, no spec) | 0 | none (6T, 2026-12-05) |
+| P86 | `paid-sonnet` (cleanup: the self-test's CRITICALs in `PrielSwipeBin`, rule 2 in the design docs and tests, `po/priel.pot`, release builds ignore `PRIEL_DEVICE_SCALE`); row added 2026-12-09 | 0 | none yet |
 | P89 | `paid-sonnet` (CI on Windows and macOS). Floor lowered to GTK 4.22 / Adw 1.9: Curlew's Intel macOS closure is gtk 4.22.4 / libadwaita 1.9.3 (gjsify `release.yml:573-588`), only `gtk_shortcut_trigger_create_for_menu` needed 4.24 and is guarded. Windows builds with MSYS2 UCRT64 (gcc), not the MSVC-built gvsbuild closure, because `g_autoptr` does not compile with `cl`. Follow-up for P43: ship `libpriel-0` and `Priel-0.typelib` through a package declaring `gjsify.prebuilds` | 0 | none yet |
 | P41 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none yet |
 | P87 | `paid-opus` with Fable (`anthropic/claude-fable-5-2`) | 0 | none (6T, 2026-12-05) |

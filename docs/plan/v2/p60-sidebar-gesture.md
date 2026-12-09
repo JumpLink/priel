@@ -1,6 +1,6 @@
 # P60 — `PrielSidebarGesture`
 
-Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
+Status: resumed 2026-12-09 by [the remaining-work plan](../README.md); the widget lands in the app P59 names, not in a preset
 Executor: `paid-sonnet` · Needs: P50, P59 with a feasible mechanism, P06, P09 · Unblocks: P65
 
 **Goal.** Block A7: the swipe `AdwOverlaySplitView` does not have, in the shape

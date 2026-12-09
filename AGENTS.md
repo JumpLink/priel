@@ -4,7 +4,8 @@ Operating guide for AI agents in **priel**: Adwaita widgets that libadwaita does
 GTK 4, shaped so each one could move upstream by swapping its prefix. Follows the
 [agents.md](https://agents.md/) convention; when this repo is a submodule of **werkstatt**, that
 repo's AGENTS.md carries the workspace rules. The executable plan is
-[docs/plan/v0/](docs/plan/v0/README.md) — read its README and **your phase file**, nothing else.
+[docs/plan/README.md](docs/plan/README.md), which orders every open phase across `v0`–`v3` — read
+it, [v0's README](docs/plan/v0/README.md) for the shared rules, and **your phase file**, nothing else.
 The concept lives in werkstatt (`docs/projects/adwaita-extension-concept.md`) and is the
 authority for scope; [docs/design/adwaita-vocabulary.md](docs/design/adwaita-vocabulary.md) is
 the authority for every value a widget may use.

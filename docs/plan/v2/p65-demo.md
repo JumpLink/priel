@@ -1,6 +1,6 @@
 # P65 — The eight presets built, the screenshots, the metainfo
 
-Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
+Status: superseded 2026-12-09 by P73 ([the remaining-work plan](../README.md)): each build phase puts its widget into an app and the self-test
 Executor: `paid-sonnet` · Needs: P52, P54, P56, P58, P60, P61, P62, P63, P64 · Unblocks: P66
 
 **Goal.** The demo is complete as the revision of `docs/design/demo.md` describes it: presets 7 to

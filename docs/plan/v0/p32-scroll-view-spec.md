@@ -1,6 +1,6 @@
 # P32 — `PrielScrollView`: look and motion, specified
 
-Status: running since 2026-11-27 (decision 0007: go)
+Status: done: signed, and built by P33
 Executor: `paid-opus` + Fable · Needs: decision 0007 with `Status: go` · Unblocks: P33 · Does not block P23
 
 **Goal.** `docs/design/scroll-view.md`, complete enough that P33 chooses nothing. A scroll view

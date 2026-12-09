@@ -1,6 +1,6 @@
 # P58 — `PrielMediaViewer`
 
-Status: paused 2026-11-28 — after P71 and Pascal's verdict on it (see v2 README, "Feel first")
+Status: resumed 2026-12-09 by [the remaining-work plan](../README.md): the Photos app's viewer moves into `src/`, and Photos uses it
 Executor: `paid-sonnet` · Needs: P50, P57, P06, P09, P12 · Unblocks: P65
 
 **Goal.** The viewer VibeOS Software wrote by hand (`software/src/sw-viewer.h`), in the shape

@@ -1,6 +1,6 @@
 # P31 — Scroll feel: VibeOS Software against the Priel demo
 
-Status: open — the stutter half only; 0007 went go for the fling and the end of the content on 2026-11-27
+Status: done 2026-12-05: 0007 went go for the fling and the end on 2026-11-27; the stutter half was answered by P72/P74 and Pascal's verdict
 Executor: **Pascal** (sudo for input-boost, the phone, the rating) and `paid-sonnet` (the A/B
 build, the analysis) · Needs: P22 · Unblocks: nothing since 0007 · Does not block P23
 
