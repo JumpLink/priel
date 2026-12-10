@@ -96,7 +96,34 @@ function relocateDarwin(file, target) {
   edit('-add_rpath', '@loader_path', file);
   edit('-add_rpath', `${brew}/lib`, file);
   run('codesign', ['--force', '--sign', '-', file]);
-  const left = run('otool', ['-L', file]).split('\n').slice(1).map((l) => l.trim().split(' ')[0])
-    .filter((p) => p && !p.startsWith('@') && !p.startsWith('/usr/lib/') && !p.startsWith('/System/'));
-  if (left.length > 0) fail(`${file} still names absolute paths: ${left.join(', ')}`);
+  verifyDarwin(file, own);
+}
+
+// The load test cannot catch a broken relocation: DYLD_LIBRARY_PATH and the Homebrew rpath find the
+// library anyway. So the staged image itself is read back and must be exactly what relocateDarwin
+// promises: its own @rpath id, no dependency on an absolute path (build tree, Cellar), and
+// @loader_path as the first LC_RPATH. /usr/lib and /System stay absolute on purpose.
+function verifyDarwin(file, own) {
+  const problems = [];
+  const id = run('otool', ['-D', file]).split('\n').map((l) => l.trim()).filter(Boolean).at(-1);
+  if (id !== `@rpath/${own}`) problems.push(`install name is ${id}, expected @rpath/${own}`);
+
+  // The first line is the file name; its own id is listed among the dependencies and checked above.
+  const deps = run('otool', ['-L', file]).split('\n').slice(1).map((l) => l.trim().split(' ')[0]).filter(Boolean);
+  for (const dep of deps) {
+    if (dep.startsWith('@') || dep.startsWith('/usr/lib/') || dep.startsWith('/System/')) continue;
+    problems.push(`dependency ${dep} is an absolute path${/\/Cellar\//.test(dep) ? ' into a Homebrew Cellar' : ''}`);
+  }
+
+  const loads = run('otool', ['-l', file]).split('\n');
+  const rpaths = [];
+  for (let i = 0; i < loads.length; i++) {
+    if (!loads[i].includes('cmd LC_RPATH')) continue;
+    const m = /path (.+) \(offset/.exec(loads[i + 2] ?? '');
+    if (m) rpaths.push(m[1]);
+  }
+  if (rpaths[0] !== '@loader_path') problems.push(`first LC_RPATH is ${rpaths[0] ?? '(none)'}, expected @loader_path`);
+  for (const rp of rpaths) if (/\/Cellar\//.test(rp)) problems.push(`LC_RPATH ${rp} is pinned into a Homebrew Cellar`);
+
+  if (problems.length > 0) fail(`relocation of ${file} is broken:\n  ${problems.join('\n  ')}`);
 }
