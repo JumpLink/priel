@@ -51,7 +51,7 @@ Installed-Size: $size
 Depends: $deps
 Section: x11
 Priority: optional
-Homepage: https://github.com/JumpLink/priel
+Homepage: https://github.com/atoll-os/priel
 Description: Touch-first widgets on GTK 4 and libadwaita (demo)
  Priel Demo is a small suite of phone apps (Photos, Clock, Messages,
  Settings, Contacts) built with Priel, a library of touch-first widgets

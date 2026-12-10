@@ -18,40 +18,40 @@
   <screenshots>
     <screenshot type="default">
       <caption>Contacts with swipe actions, pull to refresh and pages you swipe between</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/1-contacts.png</image>
-      <image type="source" xml:lang="de">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/1-contacts.de.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/1-contacts.png</image>
+      <image type="source" xml:lang="de">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/1-contacts.de.png</image>
     </screenshot>
     <screenshot>
       <caption>Press and hold a contact to select several</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/2-selection.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/2-selection.png</image>
     </screenshot>
     <screenshot>
       <caption>The menu of a contact</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/3-context-menu.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/3-context-menu.png</image>
     </screenshot>
     <screenshot>
       <caption>A contact opens its own page</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/4-detail.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/4-detail.png</image>
     </screenshot>
     <screenshot>
       <caption>Clock with alarms you swipe away, a time picker in a bottom sheet, a timer and a stopwatch</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/5-clock.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/5-clock.png</image>
     </screenshot>
     <screenshot>
       <caption>Settings with a page per section, a Wi-Fi list you pull to refresh and a style switch</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/6-settings.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/6-settings.png</image>
     </screenshot>
     <screenshot>
       <caption>Messages: swipe a conversation to archive it, pull down for new ones</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/7-messages.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/7-messages.png</image>
     </screenshot>
     <screenshot>
       <caption>Photos by month, a viewer you swipe between and zoom, and a selection mode</caption>
-      <image type="source">https://raw.githubusercontent.com/JumpLink/priel/main/docs/screenshots/8-photos.png</image>
+      <image type="source">https://raw.githubusercontent.com/atoll-os/priel/main/docs/screenshots/8-photos.png</image>
     </screenshot>
   </screenshots>
-  <url type="homepage">https://github.com/JumpLink/priel</url>
-  <url type="bugtracker">https://github.com/JumpLink/priel/issues</url>
+  <url type="homepage">https://github.com/atoll-os/priel</url>
+  <url type="bugtracker">https://github.com/atoll-os/priel/issues</url>
   <categories>
     <category>GTK</category>
     <category>Development</category>
