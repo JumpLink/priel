@@ -29,8 +29,9 @@ an older README disagree on order or status, this file wins.
 ## Where things stand
 
 Done and accepted on the 6T: v0 P00–P07, P09–P15, P17–P22, P32, P33; v1 P41, P42, P87, P88,
-P89; v2 P50–P56, P61–P63, P67–P86 (P75 not run, by decision). P43 is built and held
-(JumpLink/lotsman#146).
+P89; v2 P50–P56, P61–P63, P67–P86 (P75 not run, by decision). P43 is merged
+(JumpLink/lotsman#146, 2026-12-08); Priel stays optional at runtime there, so only the Flatpak
+uses it until P100.
 
 | Open | Status | Blocked by |
 |---|---|---|
@@ -42,7 +43,7 @@ P89; v2 P50–P56, P61–P63, P67–P86 (P75 not run, by decision). P43 is built
 | P23 gallery review | open | Pascal, G1 |
 | P66 the P1 review | open | 58, 60, then G1 |
 | P25 baselines R and A | open | Pascal, G2 |
-| P43 Lotsman on the composer | built, held | D1, then P100 |
+| P43 Lotsman on the composer | merged 2026-12-08, Flatpak only | P100 for the other payloads |
 | P26–P29 Curlew | open | G1 (16, 23), P100 |
 | P40, P90–P97 Reminder, Curlew, npm | open | P26 |
 | P30 Messaging showcase | proposal | its developer's yes, P29 |
@@ -73,7 +74,7 @@ below has been built on them yet.
 
 | | What | Unblocks |
 |---|---|---|
-| **D1** | yes or no to per-platform native npm packages carrying libpriel (the question on lotsman#146) | P100 → P43, P26 |
+| **D1** | per-platform native npm packages carrying libpriel: **yes** (Pascal, 2026-12-10) | P100 → P43, P26 |
 | **G1** | one device session: P16 (rule 2 of 0001 confirmed or changed), P23, P58 and P60 felt, P98 confirmed, P66 | P26, P110 |
 | **G2** | one device session: P25's runs R and A (needs `sudo` for input-boost), P28 Curlew, P43/P91/P94/P96 in their apps, P29 | v0 done, P97 |
 | any time | filing A7, A8, A9, G12 and the viewer upstream; the list-jump recording if P98 cannot reproduce it | — |
