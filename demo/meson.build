@@ -162,6 +162,41 @@ if inject.found() and find_program('python3').found()
     timeout: 300,
     is_parallel: false,
   )
+  # The sidebar gesture in Messages: V26 to V30 and the measured motion rows (P60). The vectors
+  # are in surface pixels of a phone, so it gets its own 360 x 740 headless-run.
+  sidebar_gesture = executable('test-sidebar-gesture',
+    '../tests/sidebar-gesture.c',
+    demo_window_sources,
+    demo_resources,
+    c_args: demo_c_args + [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    dependencies: demo_test_deps,
+    include_directories: demo_test_inc,
+  )
+  test('sidebar gesture',
+    find_program(meson.project_source_root() / 'dev' / 'headless-run'),
+    args: [ '--size', '360x740', '--', sidebar_gesture.full_path() ],
+    depends: sidebar_gesture,
+    suite: 'display',
+    timeout: 600,
+    is_parallel: false,
+  )
+  # The sidebar of Messages without a touchscreen: name, state, F9, and no pointer or scroll path (P60).
+  a11y_sidebar_gesture = executable('test-a11y-sidebar-gesture',
+    '../tests/a11y-sidebar-gesture.c',
+    demo_window_sources,
+    demo_resources,
+    c_args: demo_c_args + [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    dependencies: demo_test_deps,
+    include_directories: demo_test_inc,
+  )
+  test('a11y sidebar gesture',
+    find_program(meson.project_source_root() / 'dev' / 'headless-run'),
+    args: [ '--size', '360x740', '--', a11y_sidebar_gesture.full_path() ],
+    depends: a11y_sidebar_gesture,
+    suite: 'a11y',
+    timeout: 300,
+    is_parallel: false,
+  )
   # A tile and a card show a press, and a press that becomes a scroll leaves nothing pressed (P82).
   test('demo tile press',
     executable('test-demo-tile-press',
