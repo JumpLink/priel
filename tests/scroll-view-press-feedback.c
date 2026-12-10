@@ -189,6 +189,22 @@ test_rest_then_drag_lights_no_row (void)
   fixture_done (&f);
 }
 
+/* A fast swipe lands on the coast of the one before: the view claims at once, and the row under
+ * the finger must not keep the :active that GTK's implicit grab gave it (Pascal, 6T, 2026-12-10). */
+static void
+test_catch_lights_no_row (void)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  inject ("fling-wind-up");
+  g_assert_cmpfloat (gtk_adjustment_get_value (priel_scroll_view_get_vadjustment (f.view)), >, 250);
+  if (f.lit_frames)
+    g_test_message ("%u of %u frames lit:\n%s", f.lit_frames, f.frames, f.log->str);
+  g_assert_cmpuint (f.lit_frames, ==, 0);
+  fixture_done (&f);
+}
+
 /* A tap ends with no leave from the emulated pointer: the row must not stay hovered after it. */
 static void
 test_tap_leaves_no_hover (void)
@@ -218,6 +234,7 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/press-feedback/drag-lights-no-row", test_drag_lights_no_row);
   g_test_add_func ("/press-feedback/rest-then-drag-lights-no-row", test_rest_then_drag_lights_no_row);
+  g_test_add_func ("/press-feedback/catch-lights-no-row", test_catch_lights_no_row);
   g_test_add_func ("/press-feedback/tap-leaves-no-hover", test_tap_leaves_no_hover);
   return g_test_run ();
 }
