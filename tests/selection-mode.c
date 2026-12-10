@@ -251,6 +251,55 @@ test_check_follows (gconstpointer data)
   fixture_done (&f);
 }
 
+/* Every visible CSS node under a list row is walked on each state change of any row before it
+ * (GTK marks all following siblings invalid), so a check that shows nothing at rest must not keep
+ * its button and the button's check node visible. */
+static guint
+visible_nodes (GtkWidget *w)
+{
+  guint n = 1;
+
+  if (!gtk_widget_get_visible (w))
+    return 0;
+  for (GtkWidget *c = gtk_widget_get_first_child (w); c; c = gtk_widget_get_next_sibling (c))
+    n += visible_nodes (c);
+
+  return n;
+}
+
+static int
+natural_height (GtkWidget *w)
+{
+  int nat;
+
+  gtk_widget_measure (w, GTK_ORIENTATION_VERTICAL, -1, NULL, &nat, NULL, NULL);
+
+  return nat;
+}
+
+static void
+test_resting_check_is_cheap (gconstpointer data)
+{
+  Fixture    f;
+  GtkWidget *check;
+  int        resting;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  check = gtk_widget_get_first_child (gtk_widget_get_first_child (row_of (&f, 2)));
+  g_assert_true (PRIEL_IS_SELECTION_CHECK (check));
+  g_assert_cmpuint (visible_nodes (check), <=, 2);
+  resting = natural_height (check);
+  priel_selection_gesture_set_active (f.gesture, TRUE);
+  spin (400);
+  g_assert_cmpuint (visible_nodes (check), ==, 4);
+  g_assert_cmpint (natural_height (check), ==, resting);
+  priel_selection_gesture_set_active (f.gesture, FALSE);
+  spin (400);
+  g_assert_cmpuint (visible_nodes (check), <=, 2);
+  g_assert_cmpint (natural_height (check), ==, resting);
+  fixture_done (&f);
+}
+
 static void
 test_one_gesture_per_list (void)
 {
@@ -291,6 +340,9 @@ main (int   argc,
     g_free (p);
     p = g_strdup_printf ("/selection-mode/%s/check-follows", k);
     g_test_add_data_func (p, GINT_TO_POINTER (v), (GTestDataFunc) test_check_follows);
+    g_free (p);
+    p = g_strdup_printf ("/selection-mode/%s/resting-check-is-cheap", k);
+    g_test_add_data_func (p, GINT_TO_POINTER (v), (GTestDataFunc) test_resting_check_is_cheap);
     g_free (p);
   }
   g_test_add_func ("/selection-mode/one-gesture-per-list", test_one_gesture_per_list);
