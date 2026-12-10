@@ -21,12 +21,12 @@ missing), under their own `AGENTS.md` and gates.
 
 | Package | Holds |
 |---|---|
-| `@jumplink/priel` | the facade: `gjsify.platforms`, the five as `optionalDependencies`, no binary |
-| `@jumplink/priel-linux-x64` | `prebuilds/linux-x64/{libpriel-0.so.0, Priel-0.typelib}` |
-| `@jumplink/priel-linux-arm64` | `prebuilds/linux-arm64/…` |
-| `@jumplink/priel-darwin-arm64` | `prebuilds/darwin-arm64/{libpriel-0.0.dylib, Priel-0.typelib}` |
-| `@jumplink/priel-darwin-x64` | `prebuilds/darwin-x64/…` |
-| `@jumplink/priel-win32-x64` | `prebuilds/win32-x64/{libpriel-0.dll, Priel-0.typelib}` |
+| `@atoll-os/priel` | the facade: `gjsify.platforms`, the five as `optionalDependencies`, no binary |
+| `@atoll-os/priel-linux-x64` | `prebuilds/linux-x64/{libpriel-0.so.0, Priel-0.typelib}` |
+| `@atoll-os/priel-linux-arm64` | `prebuilds/linux-arm64/…` |
+| `@atoll-os/priel-darwin-arm64` | `prebuilds/darwin-arm64/{libpriel-0.0.dylib, Priel-0.typelib}` |
+| `@atoll-os/priel-darwin-x64` | `prebuilds/darwin-x64/…` |
+| `@atoll-os/priel-win32-x64` | `prebuilds/win32-x64/{libpriel-0.dll, Priel-0.typelib}` |
 
 This is ADR 0017's split verbatim — facade keeps the declaration, siblings carry the bytes
 (`docs/adr/0017-native-package-distribution.md:203-212`) — and the live precedent is the Dock-reopen
@@ -94,7 +94,7 @@ measurement in the gate, not by reading.
 
 | Payload | Carries | Mechanism | gjsify change |
 |---|---|---|---|
-| deb x64 (`release.yml:145-147`) | `libpriel-0.so.0` + `Priel-0.typelib` in `/usr/lib/lotsman-app/gi` | `bundledTypelibs.linux-x64` gains `../node_modules/@jumplink/priel-linux-x64/prebuilds/linux-x64` | none |
+| deb x64 (`release.yml:145-147`) | `libpriel-0.so.0` + `Priel-0.typelib` in `/usr/lib/lotsman-app/gi` | `bundledTypelibs.linux-x64` gains `../node_modules/@atoll-os/priel-linux-x64/prebuilds/linux-x64` | none |
 | rpm x64 | the same two files | the same list entry | none |
 | AppImage x64 | the same two files | the same list entry — one payload, three packers | none |
 | deb arm64 (`:154-159`) | the arm64 `.so` + typelib | `bundledTypelibs.linux-arm64`, after `gjsify install --cpu arm64` | none |
@@ -209,10 +209,10 @@ LOTSMAN_PRIEL_LOG=1 timeout 20 ~/Projekte/werkstatt/scripts/headless-run -- lots
 
 ## What needs Pascal
 
-| | Question |
-|---|---|
-| **Q1** | npm scope: `@jumplink/priel-*` as decided above, or `@gjsify/priel-*`? Decides what `gjsify onboard` and the Trusted Publisher entries are created for, so it is cheap now and expensive after the first publish. |
-| **Q2** | Windows: accept `clang-cl` against the gvsbuild prefix as the route to try (and ship Windows without Priel if it fails the measurement), or skip Windows now and keep the MSYS2 leg as a test-only build? |
-| **Q3** | The deb's `Depends: libadwaita-1-0 (>= 1.9)` makes it uninstallable on Debian trixie and Ubuntu 24.04. Accept that floor, or build a second deb without Priel for those? |
-| **Q4** | Five prebuild legs on every push to Priel, or a release-only workflow triggered by a tag? |
-| **Q5** | The publishes themselves: six new npm packages, then a gjsify release, then a Lotsman release. |
+| | Question | Answer (Pascal, 2026-12-10) |
+|---|---|---|
+| **Q1** | npm scope: `@jumplink/priel-*`, or `@gjsify/priel-*`? Decides what `gjsify onboard` and the Trusted Publisher entries are created for, so it is cheap now and expensive after the first publish. | **`@atoll-os/priel-*`**, under a new `atoll-os` organisation on npm and GitHub (`@atoll` is taken on both). |
+| **Q2** | Windows: accept `clang-cl` against the gvsbuild prefix as the route to try (and ship Windows without Priel if it fails the measurement), or skip Windows now and keep the MSYS2 leg as a test-only build? | Open. Either way the Windows release goes on: Priel is optional at runtime (`priel.ts:4-7`), so a Windows payload without it is the gated fallback of § Gate, not a missing release. |
+| **Q3** | The deb's `Depends: libadwaita-1-0 (>= 1.9)` makes it uninstallable on Debian trixie and Ubuntu 24.04. Accept that floor, or build a second deb without Priel for those? | **Accept the floor**, one deb. |
+| **Q4** | Five prebuild legs on every push to Priel, or a release-only workflow triggered by a tag? | **On a tag, plus `workflow_dispatch`.** |
+| **Q5** | The publishes themselves: six new npm packages, then a gjsify release, then a Lotsman release. | **Approved**, in that order, each after its gate. |
