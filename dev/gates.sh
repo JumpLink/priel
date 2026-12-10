@@ -50,6 +50,7 @@ run_suites() { # run_suites <headless|plain> suite...
 if [ ${#SUITES[@]} -eq 0 ]; then
   run_suites plain core
   run_suites headless display a11y visual
+  node dev/prebuilds/generate-platform-packages.mjs --check
   uvx reuse lint
   clang-format --dry-run --Werror $(git ls-files -co --exclude-standard '*.c' '*.h')
   msgfmt --check --statistics po/de.po -o /dev/null
