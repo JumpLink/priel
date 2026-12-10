@@ -8,7 +8,8 @@ Written 2026-12-09 by `paid-opus` with Fable (plan phase P57). This is not an in
 viewer of the demo's Photos app (P73, P82, `demo/apps/demo-photos.c`) does all of it already, and
 this file is that working behaviour written down, with the values traded for the vocabulary's
 wherever the demo picked its own. Where the two differ the file wins and the difference is listed
-under "Findings" for P58 to fix in the app.
+under "Findings" for P58 to fix in the app. Revised by Fable on 2026-12-10; each row that changed
+says so and says what the draft had.
 
 Values come from [adwaita-vocabulary.md](adwaita-vocabulary.md); the arbitration between paging,
 dismiss, pan and pinch is [touch-arbitration.md](touch-arbitration.md) (P50), rows C22 to C25 and
@@ -31,7 +32,8 @@ dimming libadwaita puts over covered content, and the picture shrinks a little a
 144 px the release gives the picture back to the tile it came from and the viewer closes. Two
 fingers zoom to 4× and one finger then pans, with the vocabulary's band at every limit and the
 navigation spring back from it. A double tap toggles between fit and 2.5×, centred on the tap. The
-chrome — a back button, the counter, a caption — is `.osd` and it is gone while anything moves.
+chrome — a back button, the counter, two zoom buttons, a caption — is `.osd` and it is gone while
+a finger moves the picture.
 There is no blur, no lift, no shadow and no timer.
 
 ## What it is, and how an app presents it
@@ -114,8 +116,8 @@ owner may do with it.
 | Travel during a dismiss | the picture follows the finger on both axes, `dx` and `dy`, 1:1, with no resistance. Only `dy` decides | The hand is carrying the picture; a picture that refuses to go sideways while the finger does feels stuck. P50 enables only the downward direction, so `dy` never goes below 0 |
 | Shrink during a dismiss | the picture scales from 1 to 0.8 as the backdrop fades, `scale = 0.8 + 0.2 × reveal` | `AdwFloatingSheet`'s `MIN_SCALE` is 0.8 (`adw-floating-sheet.c:22`) and it is applied as `MIN_SCALE + (1 − MIN_SCALE) × progress` (`:221`): the scale Adwaita already uses for a surface arriving or leaving. The picture that is going away is getting smaller, which is the one thing a dialog and a photo have in common here |
 | Backdrop | two nodes filling the viewer: `.dimming` at `--shade-color` and `.backdrop` at `--window-bg-color` over it. The backdrop's opacity is `reveal`, the dimming's is 1 while the viewer is open | The fade is between two existing variables and no literal. At rest the window colour is opaque and nothing behind shows; at the commit distance what is left is `--shade-color`, the dimming libadwaita puts over content something else covers (`navigation-view > dimming`, `overlay-split-view > dimming`, the installed stylesheet). So a picture being dragged away reveals the gallery under the same dimming a bottom sheet leaves over it |
-| The reveal fraction | `reveal = 1 − min (1, dy / (3 × band_arm_px))`, so the fade is over 432 px of travel: 0.667 at the commit distance, 0 at 432 px. The preset's `dismiss_fade_px`, a new value | The backdrop must still be visible at the commit distance, because the gesture is not finished and a release there may still be a cancel; and it must be gone before the picture is, or the last thing the eye sees is the backdrop blinking off. Three times the commit distance does both, and it is the commit distance that the hand has learned. *The Photos viewer fades over 0.6 × H, 444 px at 740 — 12 px away, from a fraction of the screen instead* |
-| Commit distance, dismiss | 144 px of downward travel, at every window size and text scale: the preset's `band_arm_px` | The vertical arm distance Priel already has. The refresh view arms a pull at 144 px of finger travel for the same reason, "one number on the thing the person moves" (`refresh-view.md`), and the dismiss is the other vertical drag on a phone. The swipe row's max(72 px, 35 %) is the horizontal tracker's: 35 % of a 740 px screen is 259 px, past where a thumb reaches without the hand regripping. *The Photos viewer uses max(72 px, 20 % of the height), 148 px at 740 — 4 px away, and a fraction that needs a value of its own* |
+| The reveal fraction | `reveal = 1 − min (1, dy / dismiss_fade_px)`, and `dismiss_fade_px` is 288, twice the commit distance: 0.5 at the commit distance, 0 at 288 px. A new preset value | The backdrop must still be there at the commit distance, because a release there may still be a cancel, and the fade must end inside the travel a thumb makes. With no `armed` haptic and no second state, the fade and the shrink are the only sign of how far the dismiss has got, so they have to use the range the hand uses: a thumb that starts in the middle of a 740 px screen runs out of reach before 300 px. Half way at the commit distance is also the one fraction that can be read without a mark: more backdrop than gallery, and a release at rest returns; more gallery than backdrop, and it closes. Past 288 px the picture travels on over the dimmed gallery at 0.8. *The draft faded over 432 px, three times the commit distance, which put the last third of the fade and of the shrink where the row below says a thumb does not reach; revised by Fable, 2026-12-10. The Photos viewer fades over 0.6 × H, 444 px at 740* |
+| Commit distance, dismiss | 144 px of downward travel, at every window size and text scale: the preset's `dismiss_arm_px`, a new field of its own | The picture moves 1:1, so 144 px of finger is 144 px of picture: a fifth of a 740 px screen, a movement of the thumb and not of the hand. The swipe row's max(72 px, 35 %) is the horizontal tracker's and does not carry over: 35 % of 740 px is 259 px, which a thumb reaches only by regripping, and 35 % of the same phone held sideways is 126 px, so one movement would close the viewer in one orientation and not in the other. Thumb reach only gives a ceiling, though. What puts the number at 144 is that the flick rule below already serves every quick dismiss, so the distance is only ever met by a slow drag, and for that it must be far enough that a picture pulled down a little and held by a hand that then changes its mind stays a cancel. 144 is twice the preset's `arm_px`, the doubling the refresh view makes. **It is not read from `band_arm_px`,** although the number is the same: that field is finger travel *under the band*, chosen so that 62 to 72 px of gap uncover a 48 px indicator (`end-of-content.md`, "Arm distance"), and the dismiss has no band and no indicator. Two distances with two reasons in one field would mean the device review cannot tune one without moving the other. *The draft shared the field; revised by Fable, 2026-12-10. The Photos viewer uses max(72 px, 20 % of the height), 148 px at 740 — 4 px away, from a fraction* |
 | Flick, dismiss | the preset's `flick_velocity`: 300 px/s downwards for a touch, 600 scroll units/s for a touchpad. At or above it any travel above 0 commits | The preset, unchanged, as the pager and the row use it |
 | Commit distance, paging | `ebb_is_armed (page, W, preset)`: max(72 px, 35 % of the width), 126 px at 360, and the same flick | `view-pager.md`, "The commit distance", word for word. One horizontal drag means one distance everywhere in Priel, and the viewer is not the place to teach a second |
 | The band at the first and last item | `page` through `ebb_rubber_band (0.55 × x, 1 / W)` for `x` px of travel past the end, the refresh view's curve: 56 px of offset for 120 px of travel at 360 | `end-of-content.md`, "One curve at every end". The pager does not overshoot because it has a switcher that says where you are; the viewer has nothing but the picture, so the end has to be felt |
@@ -149,7 +151,7 @@ margins and 6 px gaps, the first row at y 100.
 | `captioned` | as `rest`, a caption | as `rest` with a second `.osd` pill centred 12 px above the bottom edge, 163 × 25 for "Dune path, 14 July 2026" (*measured*) |
 | `paging` | `page` −120 | the picture at x −120, the next item's leading edge at x 252, 12 px of backdrop between them at x 240 to 251. Chrome off |
 | `paging-at-end` | `page` +56, first item | 120 px of travel towards an item that does not exist, through the band: the picture at x 56 and 56 px of backdrop at the start edge. Chrome off |
-| `dragging-away` | `dy` 144, `reveal` 0.667 | the picture 336 × 224 at (12, 402), scaled 0.9333 about its own centre, which has moved down by 144. The backdrop at 0.667 over the dimming, so the gallery shows through both. Chrome off |
+| `dragging-away` | `dy` 144, `reveal` 0.5 | the picture 324 × 216 at (18, 406), scaled 0.9 about its own centre, which has moved down by 144. The backdrop at 0.5 over the dimming, so the gallery shows through both. Chrome off |
 | `zoomed` | `zoom` 2.5 | the picture 900 × 600 at (−270, 70), the viewer full of it. Chrome off |
 | `zoomed-panned` | `zoom` 2.5, `pan-x` +270 | the same picture at (0, 70): panned to its start-side limit, its leading edge flush with the viewer's. Chrome off |
 | `zoom-band-min` | `zoom` 0.8, the band's lower cap | the picture 288 × 192 at (36, 274), the backdrop all around it. Chrome off |
@@ -230,7 +232,7 @@ backdrop's opacity is set by the widget on the node, not in CSS: it is a driven 
 | Maximum | 4 × the fit size, the preset's `zoom_max` | The survey of the hand-written apps found 4× in VibeOS Software's viewer (`software/src/sw-viewer.h`, the brief of P57), and the demo's Photos viewer took the same (`ZOOM_MAX`, `demo-photos.c:19`). At 4× a picture fitted to 360 px is 1440 px wide, which is more than a phone screen can show of any sensor's output: past it the person is looking at interpolation |
 | Minimum | fit, `zoom` 1 | Below fit there is backdrop where the picture could be, and the gallery is how several pictures are seen. The brief's minimum, unchanged |
 | What the pinch asks for | `z = zoom at the pinch's claim × the gesture's scale`, about the bounding box's centre (`gtk_gesture_get_bounding_box_center`, `gtk/gtkgesture.c:1418`), with the point between the fingers kept under them | `GtkGestureZoom` reports only `scale-delta` (`gtkgesturezoom.h:46`), so the centre has to be asked for separately. Keeping the point under the fingers is the whole of what a pinch means |
-| Past either limit | the vocabulary's band on the **ratio**, not on a distance: above, `4 × (1 + ebb_rubber_band (z / 4 − 1, 4))`, which reaches 5 and no further; below, `1 / (1 + ebb_rubber_band (1 / z − 1, 4))`, which reaches 0.8 | `end-of-content.md`, "One curve at every end", is the curve; the coefficient is the only free number, and 4 makes the band's limit a quarter further in either direction. A quarter is visible without being a second zoom range, and the lower cap it produces, 0.8, is `AdwFloatingSheet`'s `MIN_SCALE` (`adw-floating-sheet.c:22`) — the amount by which Adwaita already shrinks a surface that is on its way out. A band in zoom units instead of ratios would be a quarter of a step at the bottom and a sixteenth at the top for the same finger travel |
+| Past either limit | the vocabulary's band on the **ratio**, not on a distance, with the preset's `rubber_band_c` in front as at every other end and the preset's `zoom_band`, a quarter, as its extent: above, `4 × (1 + ebb_rubber_band (0.55 × (z / 4 − 1), 1 / zoom_band))`, which reaches 5 and no further; below, `1 / (1 + ebb_rubber_band (0.55 × (1 / z − 1), 1 / zoom_band))`, which reaches 0.8. *Computed:* fingers asking for 5 show 4.35 and asking for 8 show 4.69; asking for 0.8 show 0.92 and asking for 0.5 show 0.85 | `end-of-content.md`, "One curve at every end", is `ebb_rubber_band (0.55 × x, 1 / D)`, and this is that curve with `x` the ratio past the limit and `D` a quarter. The 0.55 matters: without it the band's slope at the limit is 1, the picture goes on following the fingers exactly, and the limit is somewhere the hand has passed without feeling it. With it the picture falls behind the fingers from the first moment, as the gap of a refresh view and the last picture of the gallery do. *The draft left the 0.55 out and wrote the extent as a literal; revised by Fable, 2026-12-10.* The extent is the one number here with nothing measured behind it, and a quarter is kept for what it produces: the lower cap, 0.8, is `AdwFloatingSheet`'s `MIN_SCALE` (`adw-floating-sheet.c:22`) and the scale the dismiss ends at, so the smallest a finger can make the picture is the same whichever gesture is doing it, and the upper cap is its reciprocal, which a band in ratios gives for free. A band in zoom units instead of ratios would be a quarter of a step at the bottom and a sixteenth at the top for the same finger travel. It is a preset field so that the device review of P66 can change the feel in one place |
 | Return from the band | the navigation spring (1, 1, 1000), clamp TRUE, velocity 0, at the pinch's end. *Measured:* 260 ms from 4.4 back to 4 | The spring of every settle in Priel. Velocity 0 because a pinch has no release velocity worth projecting: the fingers are converging |
 | The snap to fit | at the pinch's end a zoom within 0.001 of 1 is 1, and the pan is centred | Without it a picture at 1.0004 keeps a pan of a fraction of a pixel and is no longer offloadable, for a difference nobody can see. *The Photos viewer snaps below 1.05, which also snaps a deliberate 1.02 away* |
 | Double tap | toggles: from fit to `zoom_double_tap`, 2.5; from anything above fit back to fit. Centred on the tap, the tapped point kept under the finger | A double tap exists to read what is in the picture, so it should land near the maximum and not in the middle of the range — the geometric middle is 2 — while leaving the pinch something visible above it. 2.5 is the Photos viewer's (`ZOOM_DOUBLE`, `demo-photos.c:20`) |
@@ -256,9 +258,10 @@ Everything in it is `.osd`.
 |---|---|---|
 | Why the zoom buttons are always there, on a phone too | because a pinch is the only other way in, and not every hand makes one | Defect D3 of P50 is owed by this file: a pointer has no pinch. libadwaita has no viewer of its own to copy — there is no viewer widget in `/usr/include/libadwaita-1` — so the decision is made from the HIG's reason, that a gesture may never be the only path to an action. The same reason covers a hand that cannot pinch, which is why the buttons do not disappear on a touchscreen |
 | Visible when | the viewer opens. A single tap toggles it | The first thing wanted after opening is to get back out, and that is the back button. The tap is the universal way to get a picture to itself |
-| Hidden while | anything moves: a claimed gesture, a settle, the hero in either direction | The chrome is over the picture the finger is carrying, and `.osd` over a moving picture is the one thing in the viewer that does not move with it |
-| Back when | the viewer returns to rest, if it was visible before the gesture, and the zoom is fit | It remembers, because a page turn is not a request to change what is on screen. *The Photos viewer forgets, and the chrome has to be tapped back after every swipe* |
-| Zoomed | hidden, and it stays hidden until a tap, however the zoom was reached | At 4× the picture is the whole point and the chrome covers a corner of what is being read. A tap brings it back without leaving the zoom |
+| Hidden while | a gesture owns the touch, through the settle that finishes it, and during the hero in either direction. It hides at the claim | The chrome is over the picture the finger is carrying, and `.osd` over a moving picture is the one thing in the viewer that does not move with it |
+| The zoom actions | `viewer.zoom-in`, `viewer.zoom-out` and `viewer.zoom-reset`, by button, by key or by Ctrl and the wheel, neither hide the chrome nor bring it back: it stays as it was through M15 and after it, whatever the zoom | The buttons are in the chrome. If the settle of M15 hid it, or a zoom above fit kept it hidden, the first press of the zoom-in button would take away the button under the finger, and the four presses from fit to 4× would have four taps between them — for the hand the buttons exist for. A keyboard's focus stands on those buttons too and would lose its place. *The draft hid the chrome while anything moved and whenever the zoom was above fit; revised by Fable, 2026-12-10* |
+| Back when | the viewer returns to rest after a gesture, if it was visible before the gesture and the zoom is fit | It remembers, because a page turn is not a request to change what is on screen. *The Photos viewer forgets, and the chrome has to be tapped back after every swipe* |
+| Zoomed by a pinch or a double tap | hidden, and it stays hidden until a tap | At 4× the picture is the whole point and the chrome covers a corner of what is being read. A tap brings it back without leaving the zoom, and from then on the buttons step the zoom with the chrome in place |
 | Timer | none | A timer that hides what is being read needs a duration, and the only ones Adwaita has are a toast's five seconds and the 200 ms state change — neither is about reading. The brief allows no timer, and this is the reason |
 | Transition | `opacity` 0 ↔ 1 over 200 ms on `cubic-bezier(0.25, 0.46, 0.45, 0.94)`, in CSS | Adwaita's 200 ms state change, the stylesheet's `$ease-out-quad`, the curve of 155 rules. *The Photos viewer animates the property from C over 200 ms with the default easing (`chrome_show`, `demo-photos.c:1425-1434`), so its curve is `ADW_EASE` and not the stylesheet's* |
 | Hit testing | `can-target` FALSE while the chrome is not visible | At opacity 0 a button is still a target, and a tap meant for the picture would press an invisible back button. The Photos viewer does the same (`chrome_show`) |
@@ -306,7 +309,7 @@ settle covers on it.
 | M12 | the pinch ends inside the limits | the progress, to the nearest resting view: a `zoom` within 0.001 of 1 becomes 1 with the pan centred, and a pan outside its limits comes back inside them | current → the rest view | spring, velocity 0 | TRUE | same | jumps | M16 |
 | M13 | the pinch ends in the band | the progress, so `zoom` returns to 4 or to 1 and the pan follows. *Measured:* 260 ms from 4.4 to 4 in pixels, 292 ms as a progress | current → the rest view | spring, velocity 0 | TRUE | same | jumps | M16 |
 | M14 | a double tap | the progress: `zoom` to `zoom_double_tap` or back to 1, about the tapped point, the pan clamped at the end | current → the target view | spring, velocity 0 | TRUE | same | jumps | M16 |
-| M15 | `viewer.zoom-in`, `viewer.zoom-out` or `viewer.zoom-reset`, by key, by button or by Ctrl and the wheel | the progress: `zoom` × or ÷ 1.5, clamped into [1, 4], about the viewer's centre for a key and about the pointer for the wheel | current → the target view | spring, velocity 0 | TRUE | same | jumps | M16 |
+| M15 | `viewer.zoom-in`, `viewer.zoom-out` or `viewer.zoom-reset`, by key, by button or by Ctrl and the wheel | the progress: `zoom` × or ÷ 1.5, clamped into [1, 4], about the viewer's centre for a key and about the pointer for the wheel. The chrome stays as it is | current → the target view | spring, velocity 0 | TRUE | same | jumps | M16 |
 | M16 | a gesture claims while any settle runs | the spring stops where it is and is dropped. The gesture goes on from the view it finds, and that view is its origin | | the finger | — | same | cannot happen: a settle takes no time | — |
 | M17 | the cancel: a touch cancel, or the viewer's direction of text changes during a claimed gesture | the progress to the rest view of the item the gesture began with, velocity 0. No page turn, no close, no haptic, no announcement | current → that rest view | spring, velocity 0 | TRUE | same | jumps | M16 |
 | M18 | the drop: the model changes the item that is showing, or the item is removed, during a gesture or a settle | everything stops within the frame: the spring is dropped, the view is the rest view of whatever is at `position` now, the rest of the touch is ignored. No announcement | | none | — | same | same | — |
@@ -378,7 +381,7 @@ the touch may fire, and `limit` is allowed once per touch and per limit.
 | Event | Where | Why |
 |---|---|---|
 | The `commit` event | once, at the release that dismisses (M9), before the flight begins | The viewer is about to go away, so the confirmation has to come while the hand is still there. The Photos viewer fires exactly this and nothing else (`demo-photos.c`, the `AXIS_DISMISS` branch) |
-| The `limit` event | the first time a pinch reaches `zoom` 4 in a gesture, and the first time it reaches 1, so at most twice in one pinch. Only the pinch, which is the owner | The obvious candidate the brief names. Once per limit per gesture is point 8's rule and it is what stops the buzzing: fingers at a limit jitter across it many times a second, and a hand that squeezes and spreads once gets one tap at each end |
+| The `limit` event | the first time in a pinch that the zoom arrives at 4 from below, and the first time it arrives at 1 from above, so at most twice in one pinch. Only the pinch, which is the owner. A pinch that begins on a limit has not reached it: pinching in from fit goes into the band with no tick, until the zoom has been above fit in that same pinch | The obvious candidate the brief names. Once per limit per gesture is point 8's rule and it is what stops the buzzing: fingers at a limit jitter across it many times a second, and a hand that squeezes and spreads once gets one tap at each end. The limit a pinch begins on is left out because two fingers landing on a picture at fit never ask for exactly 1: the first frames of half of all pinches outwards would dip under it and tick, and the vocabulary has no distance that tells that tremor from intent. The band resists from the first moment and says "no further" there by itself. *The draft fired whenever the zoom reached 1; revised by Fable, 2026-12-10* |
 | The `armed` event | nothing | A swipe row arms because its strip changes to a second state the finger can cross back and forth over without looking. The dismiss has no second state: `reveal` is continuous and the backdrop says where the gesture has got at every moment. A buzz at 144 px would also fire on every long downward drag that the dismiss claimed and the person then abandoned |
 | The `selection` event | nothing | A page turn is not a choice from a set. `view-pager.md` decision 7 gives paging no haptic, and one drag may not mean two things in one toolkit |
 | The `long_press` event | nothing | There is no long press |
@@ -608,9 +611,18 @@ Notes for the cases a table row cannot hold:
   `gtk_list_box_bind_model`'s and `gtk_flow_box_bind_model`'s shape (`gtkflowbox.h:109-113`), and
   the gallery behind the viewer is nearly always a `GtkFlowBox` or a `GtkGridView` bound the same
   way, so the app writes one factory and uses it twice. `model` stays readable as a property so
-  `GtkExpression` and a test can see it. A `GtkListItemFactory` would be the `GtkGridView` shape,
-  but it recycles list items and holds a position, which is three widgets' worth of machinery for
-  three widgets.
+  `GtkExpression` and a test can see it. A `GtkListItemFactory` would be the `GtkGridView` shape
+  and what a libadwaita widget written today would offer: `model` and `factory` as two plain
+  properties, and a viewer written whole in a `.ui` file. It cannot be offered. A factory is run
+  through `gtk_list_item_factory_setup`, `_bind`, `_unbind` and `_teardown`, and those are private
+  to GTK: the installed `gtklistitemfactory.h` declares `gtk_list_item_factory_get_type` and
+  nothing else (*measured*, `:41-42`), and `GtkListItem` is `GDK_DECLARE_INTERNAL_TYPE` with no
+  constructor (`gtklistitem.h:32`). Only GTK's own list widgets can run one, which is why
+  `AdwComboRow` hands its factory to a `GtkListView` inside itself; the viewer has no list widget
+  to hand one to, because it places its three items itself. So the create function is the only
+  public shape there is, and Priel uses public API only. *The draft gave the cost of recycling as
+  the reason; revised by Fable, 2026-12-10.* If GTK makes a factory drivable from outside, a
+  `factory` property goes in beside `bind_model` and nothing here is in its way.
 - **`open` is a call and `open` a read-only property, not a settable one.** Opening takes a
   position, so one setter cannot do it; and `open` set to FALSE would be a close with no way to
   say whether the hero runs. `priel_media_viewer_close` closes with the hero; the viewer never
@@ -654,7 +666,7 @@ animation with its parameters. Tests read the announcement through the hook of
 | Not announced | opening (the item is new and is read as the focus arrives), a cancel (M11, M17), a drop (M18), closing (the focus going back says it), a gesture while it runs | A cancel and a drop changed nothing the person asked for. Announcing every frame of a pinch would be unusable |
 | Keyboard, every gesture | paging: Left, Right, Page Up, Page Down, Home, End. Dismiss: Escape, BackSpace. Zoom: plus, minus, 0, and Ctrl with the wheel. Pan: the arrow keys while zoomed. Double tap: it is `viewer.zoom-in`'s and `viewer.zoom-reset`'s range, reachable by key | No gesture in the viewer is without a key, which is the rule a gesture-only path would break. The full map is "Pointer, touchpad and keyboard" |
 | Accessible actions | all nine widget actions. GTK exports a widget's own actions as accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`) | They are widget actions already. Only enabled actions without a parameter are exported, which is why each takes none |
-| Touch targets | the three buttons are 34 px, which is `%circular_button`'s minimum (`_buttons.scss:314-315`) over `button.osd`'s 32 (`:114-115`), under the 48 px a thumb wants | A larger OSD button would be a new value and would cover more of the picture. The gestures are the touch path and the buttons are the fallback, so this is the one place the viewer takes Adwaita's size over the phone's |
+| Touch targets | the three buttons are 34 px, which is `%circular_button`'s minimum (`_buttons.scss:314-315`) over `button.osd`'s 32 (`:114-115`) | The vocabulary has no minimum size for a touch target and says what stands in for one: "Adwaita's own answer is the 34 px button" (`adwaita-vocabulary.md`, the composer's notes; `composer.md` finding 6, `filter-chip.md` finding 3). So 34 px is not an exception the viewer makes. It is the size of the header bar's back button the same thumb pressed to get here, and a larger OSD button would be a new look value for one widget that covers more of the picture. The HIG's rule is that a gesture is never the only way, and the button existing meets it. *The draft's reason was that the gesture is the touch path and the buttons are the pointer's. That is not so: the zoom buttons stay on a phone for the hand that cannot pinch, and for that hand they and the double tap are the touch path; revised by Fable, 2026-12-10.* Whether 34 px is enough under a thumb at the top corners of a 740 px screen is the device review's, as it is for the composer, and if it is not, the answer is one touch-target value for all of Priel in the vocabulary and not a larger button here |
 | Reduced motion, animations off | the two columns of the motion table | |
 | High contrast, RTL, large text | "Variants" | |
 
@@ -692,8 +704,9 @@ These are outside this file and are in the P57 report:
 - **P58, the files.** `src/priel-media-viewer.{c,h}`, `src/priel-media-viewer-private.h`,
   `src/stylesheet/media-viewer.css` and its line in `src/priel.gresource.xml`,
   `src/priel-media-viewer.c` into `po/POTFILES.in`, and the four new strings into `po/de.po`.
-- **P58, the preset.** Four new fields in `priel_adwaita_preset ()`: `dismiss_fade_px` 432,
-  `zoom_max` 4, `zoom_double_tap` 2.5, `zoom_key_step` 1.5. Nothing existing changes.
+- **P58, the preset.** Six new fields in `priel_adwaita_preset ()`: `dismiss_arm_px` 144,
+  `dismiss_fade_px` 288, `zoom_max` 4, `zoom_double_tap` 2.5, `zoom_key_step` 1.5 and
+  `zoom_band` 0.25. Nothing existing changes, and `band_arm_px` stays the refresh view's alone.
 - **P58, the Photos app.** Eleven deviations, each listed under "Findings", to be fixed by
   switching `DemoCanvas` out for the widget. Its seam (`demo_photos_get_parts`) and the tests of
   `tests/demo-photos-viewer.c` keep their meaning: `viewer_zoom`, `viewer_index`,
@@ -723,14 +736,15 @@ These are outside this file and are in the P57 report:
 - **P64, P65, the demo.** `demo.md` describes the Photos viewer as the app's own canvas. After
   P58 it is this widget, and the scene's description changes with it.
 - **P66, on the device.** The 144 px commit distance on a whole screen with a thumb, the fade
-  over 432 px, the shrink to 0.8, the band at 4× and at fit, one `limit` per limit per pinch, the
-  `commit` at a dismiss, and the 34 px OSD buttons under a thumb.
+  over 288 px, the shrink to 0.8, the band at 4× and at fit and its extent of a quarter, one
+  `limit` per limit per pinch and none for the limit a pinch begins on, the `commit` at a dismiss,
+  and the 34 px OSD buttons under a thumb.
 - **P73, P82, P83.** The Photos app's tile press values (`--priel-press-scale`, `-dim`,
   `-duration`) are the tile's and not the viewer's; the hero reads a tile rect and changes
   nothing about how a tile looks.
 - **The brief of P57.** Its point 3 names the swipe row's max(72 px, 35 %) as the nearest
-  precedent for the dismiss; this file takes the preset's `band_arm_px` 144 instead, with the
-  reason under "Geometry". Its gate renders at `tests/render`'s default of 320 × 120 and the
+  precedent for the dismiss; this file takes 144 px as a preset field of its own,
+  `dismiss_arm_px`, with the reason under "Geometry". Its gate renders at `tests/render`'s default of 320 × 120 and the
   references are measured at 360 × 740, so each reference sets its own size.
 
 ## Findings
@@ -748,12 +762,12 @@ These are outside this file and are in the P57 report:
    an app must put a seek bar in `chrome` ("What it shows").
 6. Graphics offload survives paging and zooming and is given up for the opening and the closing,
    where GTK falls back by itself (same section).
-7. Four new preset values: `dismiss_fade_px` 432, `zoom_max` 4, `zoom_double_tap` 2.5,
-   `zoom_key_step` 1.5. No new CSS variable, no new colour, radius, opacity or duration.
-8. The zoom band is on the ratio and not on a distance, with a coefficient of 4, so its caps are
-   5 and 0.8 ("Zoom").
+7. Six new preset values: `dismiss_arm_px` 144, `dismiss_fade_px` 288, `zoom_max` 4,
+   `zoom_double_tap` 2.5, `zoom_key_step` 1.5, `zoom_band` 0.25. No new CSS variable, no new colour, radius, opacity or duration.
+8. The zoom band is on the ratio and not on a distance, with the preset's 0.55 in front and an
+   extent of a quarter, so its caps are 5 and 0.8 ("Zoom").
 9. The commit distance of the dismiss is 144 px and not the swipe row's max(72 px, 35 %), against
-   the brief's suggestion ("Geometry").
+   the brief's suggestion, and it is a field of its own and not the refresh view's ("Geometry").
 10. The viewer binds eleven keys and nine actions, more than any other Priel widget, because
     every one of its four gestures needs a key path ("Pointer, touchpad and keyboard").
 11. The counter is the viewer's accessible description and not a label a screen reader reads, so
@@ -763,8 +777,8 @@ Where the Photos viewer deviates from this file, for P58 to fix:
 
 | # | Photos does | This file says |
 |---|---|---|
-| 1 | `max (72, H × 0.2)` for the dismiss, 148 px at 740 | `band_arm_px`, 144 px at every size |
-| 2 | the backdrop fades over `H × 0.6`, 444 px | `dismiss_fade_px`, 432 px |
+| 1 | `max (72, H × 0.2)` for the dismiss, 148 px at 740 | `dismiss_arm_px`, 144 px at every size |
+| 2 | the backdrop fades over `H × 0.6`, 444 px | `dismiss_fade_px`, 288 px |
 | 3 | the backdrop is black at alpha `t` | `--window-bg-color` over `--shade-color` |
 | 4 | `page` commits at `W × 0.33`, 119 px at 360 | `ebb_is_armed`, max(72 px, 35 %), 126 px at 360 |
 | 5 | velocities in px/ms (0.5 and 0.6) | the preset's `flick_velocity`, 300 px/s |
@@ -775,8 +789,8 @@ Where the Photos viewer deviates from this file, for P58 to fix:
 | 10 | the chrome animates from C over 200 ms with `ADW_EASE` | a CSS transition on `$ease-out-quad` |
 | 11 | the tap window is 400 ms and the chrome toggle fires after 300 ms | one `gtk-double-click-time` for both |
 
-New rows for `adwaita-vocabulary.md` § Additions, added by this file: `dismiss_fade_px` 432,
-`zoom_max` 4, `zoom_double_tap` 2.5, `zoom_key_step` 1.5.
+New rows for `adwaita-vocabulary.md` § Additions, added by this file: `dismiss_arm_px` 144,
+`dismiss_fade_px` 288, `zoom_max` 4, `zoom_double_tap` 2.5, `zoom_key_step` 1.5, `zoom_band` 0.25.
 
 ## Decisions for sign-off
 
@@ -788,16 +802,16 @@ New rows for `adwaita-vocabulary.md` § Additions, added by this file: `dismiss_
    shared with every other Priel gesture.
 3. **A pan at the picture's horizontal limit becomes a page turn in the same gesture,** 1:1, with
    no second claim. Paging claims again from the next touch once the picture is back at fit.
-4. **The dismiss commits at 144 px,** the preset's `band_arm_px`, or at the preset's flick. The
+4. **The dismiss commits at 144 px,** the preset's `dismiss_arm_px`, or at the preset's flick. The
    picture follows the finger on both axes and shrinks to 0.8, `AdwFloatingSheet`'s `MIN_SCALE`.
-5. **The backdrop fades from `--window-bg-color` to `--shade-color` over 432 px,** three times the
-   commit distance, so it is still there at the commit and gone before the picture is.
+5. **The backdrop fades from `--window-bg-color` to `--shade-color` over 288 px,** twice the
+   commit distance, so it is half way at the commit and finished inside a thumb's travel.
 6. **Zoom from fit to 4×,** double tap to 2.5×, keys and buttons in steps of 1.5. The band is on
-   the ratio with a coefficient of 4, so it reaches 5 and 0.8. The zoom goes back to fit when the
-   item is paged away.
+   the ratio, the vocabulary's curve with its 0.55 and an extent of a quarter, so it resists from
+   the first moment and reaches 5 and 0.8. The zoom goes back to fit when the item is paged away.
 7. **The chrome is a back button, a counter, two zoom buttons and an optional caption and app
-   bar,** all `.osd`. It hides while anything moves and comes back at rest if it was visible. No
-   timer.
+   bar,** all `.osd`. It hides while a gesture moves the picture and comes back at rest if it was
+   visible; the zoom buttons, keys and wheel leave it as it is. No timer.
 8. **Zoom buttons at every size and Ctrl with the wheel,** which closes P50's defect D3. No
    gesture in the viewer is without a key.
 9. **One spring for every settle:** the navigation spring, clamp TRUE, over a progress that lerps
@@ -805,16 +819,17 @@ New rows for `adwaita-vocabulary.md` § Additions, added by this file: `dismiss_
 10. **Reduced motion changes M1 and M9 only:** the picture no longer travels between the tile and
     the screen. Every other motion is a finger or a spring finishing one.
 11. **Two haptics:** `commit` at the release that dismisses, `limit` once per zoom limit per
-    pinch. Nothing at an end, at a page turn or at 144 px.
+    pinch, and none for the limit a pinch begins on. Nothing at an end, at a page turn or at
+    144 px.
 12. **Any widget is an item,** through `bind_model` with a create function, and the item takes no
-    input. A video's offload is the app's to set up, and the viewer promises not to break it.
+    input. A `GtkListItemFactory` cannot be run through public GTK API. A video's offload is the
+    app's to set up, and the viewer promises not to break it.
 13. **The API:** `model` with `bind_model`, `position`, `chrome`, `caption`, read-only `zoom`,
     `allow-mouse-drag`, a tile function, `::closed`, `::double-tapped`, and nine actions. No item
     accessor, no zoom setter, no public distance.
 
-The device review of P66 checks 4, 5, 6 and 11 by feel on the 6T. Decision 4's distance is the
-refresh view's `band_arm_px` as well, so a distance for the dismiss alone would be a second
-vertical arm distance in the preset. Decision 8 is the one place the viewer takes Adwaita's 34 px
-button over the phone's 48 px target, because the gesture is the touch path and the button is the
-pointer's.
+The device review of P66 checks 4, 5, 6 and 11 by feel on the 6T. Decision 4's distance has
+the refresh view's number and not its field, so the review can tune either without moving the
+other. Decision 8's buttons are Adwaita's 34 px because the vocabulary has no touch-target size,
+not because no thumb is expected on them: the review checks them under a thumb as well.
 

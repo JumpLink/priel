@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
 <!-- SPDX-License-Identifier: MIT -->
-<!-- dragging-away: 144 px down, scaled 0.9333, the backdrop at 0.667 over the dimming -->
+<!-- dragging-away: 144 px down, scaled 0.9, the backdrop at 0.5 over the dimming -->
 <!-- Written by gen-ref.py. Edit that, not this. -->
 <interface>
   <object class="GtkOverlay" id="root">

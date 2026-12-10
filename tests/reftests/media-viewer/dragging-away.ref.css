@@ -38,9 +38,9 @@
 /* Three columns of 108 px tiles, 12 px side margins, 6 px gaps, the first row at y 100. */
 .gallery { margin: 100px 12px 0 12px; }
 
-/* 144 px down, scaled 0.9333, the backdrop at 0.667 over the dimming */
-.backdrop { opacity: 0.667; }
+/* 144 px down, scaled 0.9, the backdrop at 0.5 over the dimming */
+.backdrop { opacity: 0.5; }
 .chrome { opacity: 0; }
-.p0 { min-width: 336px; min-height: 224px; margin-top: 402px; }
-.p0:dir(ltr) { margin-left: 12px; }
-.p0:dir(rtl) { margin-right: 12px; }
+.p0 { min-width: 324px; min-height: 216px; margin-top: 406px; }
+.p0:dir(ltr) { margin-left: 18px; }
+.p0:dir(rtl) { margin-right: 18px; }
