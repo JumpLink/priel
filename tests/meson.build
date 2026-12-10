@@ -440,6 +440,18 @@ test('swipe bin hosting',
   is_parallel: false,
 )
 
+# The row's second strip (docs/design/sidebar-gesture.md): the split view's show strip is not the row's.
+test('swipe bin second strip',
+  executable('test-swipe-bin-second-strip',
+    'swipe-bin-second-strip.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 120,
+  is_parallel: false,
+)
+
 # PrielViewPager's motion table M1 to M14 through the test seam (plan P52).
 test('view pager motion',
   executable('test-view-pager-motion',

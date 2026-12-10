@@ -906,6 +906,16 @@ probe_scroll_begin_cb (GtkEventControllerScroll *scroll G_GNUC_UNUSED,
   prepare_directions (self, -1, 0);
 }
 
+void
+priel_swipe_bin_prepare_touch_at (PrielSwipeBin *self,
+                                  double         x,
+                                  double         y)
+{
+  g_return_if_fail (PRIEL_IS_SWIPE_BIN (self));
+
+  prepare_directions (self, x, y);
+}
+
 /* ---- the swipe actions ---- */
 
 static void

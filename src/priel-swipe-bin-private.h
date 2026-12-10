@@ -74,6 +74,10 @@ EbbSwipeTracker *priel_swipe_bin_get_tracker (PrielSwipeBin *self);
 
 /* What the widget does at touch-down, before the tracker is fed: answer which directions may claim. */
 void priel_swipe_bin_prepare_touch (PrielSwipeBin *self);
+/* The same for a touch that lands at X, Y in the bin's coordinates; a negative X is a scroll. */
+void priel_swipe_bin_prepare_touch_at (PrielSwipeBin *self,
+                                       double         x,
+                                       double         y);
 
 GtkWidget *priel_swipe_bin_get_strip (PrielSwipeBin *self);
 GtkWidget *priel_swipe_bin_get_strip_image (PrielSwipeBin *self);
