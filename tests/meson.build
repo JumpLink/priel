@@ -535,6 +535,47 @@ test('a11y view pager',
   is_parallel: false,
 )
 
+# PrielMediaViewer: the motion table M1 to M20 through the seam, and its accessibility (plan P58).
+test('media viewer motion',
+  executable('test-media-viewer-motion',
+    'media-viewer-motion.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+test('a11y media viewer',
+  executable('test-a11y-media-viewer',
+    'a11y-media-viewer.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# PrielMediaViewer on injected touch and touchpad: V50 to V55 and the three extra cases (plan P58).
+if have_inject
+  test('media viewer display',
+    executable('test-media-viewer-display',
+      'media-viewer-display.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [
+        '-DTRACE_DIR="' + meson.project_source_root() / 'bench' / 'traces' + '"',
+        '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
+      ],
+    ),
+    suite: 'display',
+    timeout: 600,
+    is_parallel: false,
+  )
+endif
+
 # PrielContextBin on a list row through injected input (plan P18, docs/design/context-bin.md).
 # One meson test per case, as the audit: a second popup in the same client after a navigation
 # pop takes mutter 51.1 down (meta_wayland_xdg_popup_apply_state).
