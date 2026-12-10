@@ -1,6 +1,6 @@
 # P98 — The list jumps while scrolling
 
-Status: open, not reproduced (2026-12-09): four candidates as traces and Pascal's seven recordings of 2026-11-30 show no jump; waits on a recording of the defect (probe and three traces in the report)
+Status: fixed in code (2026-12-10): reproduced from Pascal's recording -- a list view re-anchors mid-flight on a row whose height it had only estimated, the write lands inside the frame, and the next fling tick wrote the stale origin's curve over it (+522 px in one frame on the 6T); waits on the 6T deploy and Pascal's feel (G1)
 Executor: `paid-sonnet` (or `go`, verified by the orchestrating session) · Needs: — · Unblocks: G1
 
 **Goal.** Pascal, 2026-12-06, on the 6T with the demo on `main` (`7b2758b`): "die Liste springt
