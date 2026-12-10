@@ -557,8 +557,15 @@ tick_cb (GtkWidget         *widget,
     if (!ax->flinging)
       continue;
 
-    if (ax->t0 == 0)
-      ax->t0 = now;
+    /* The release came in after the last frame, so this frame already shows one interval of the
+     * curve. Starting the clock at this frame showed t = 0: a frame standing still between the
+     * finger's last step and the coast's first. */
+    if (ax->t0 == 0) {
+      gint64 interval = 0;
+
+      gdk_frame_clock_get_refresh_info (clock, now, &interval, NULL);
+      ax->t0 = now - (interval > 0 ? interval : G_USEC_PER_SEC / 60);
+    }
     t = (now - ax->t0) / 1000.0;
     ax->elapsed = t;
     target = ax->origin - direction (self, a) * ebb_fling_value_at (&ax->fling, t);
