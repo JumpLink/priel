@@ -58,6 +58,7 @@ struct _DemoChat
   int         bucket; /* 0 today, 1 yesterday, 2 earlier */
   int         rank;
   gboolean    unread;
+  gboolean    archived; /* out of Inbox and Unread, in Archived, until the app ends */
   guint       seed;
   guint       first; /* the index of the oldest message loaded */
   guint       replies;
@@ -268,9 +269,16 @@ struct _DemoMessages
   GtkWidget      *header;
   GtkWidget      *window_title;
   DemoLargeTitle *large_title;
-  guint           refresh_timeout;
-  guint           n_refreshes;
-  guint           arrived;
+
+  GtkWidget *split;
+  GtkWidget *toggle;
+  GtkWidget *sidebar_list;
+  GtkFilter *filter;
+  guint      folder; /* the sidebar's row: 0 Inbox, 1 Unread, 2 Archived */
+
+  guint refresh_timeout;
+  guint n_refreshes;
+  guint arrived;
 
   PrielSelectionGesture *gesture;
 
@@ -729,10 +737,11 @@ archive_chat (DemoMessages *self,
 {
   guint position;
 
-  if (!g_list_store_find (self->store, chat, &position))
+  if (chat->archived || !g_list_store_find (self->store, chat, &position))
     return;
+  chat->archived = TRUE;
   g_ptr_array_add (self->archived, g_object_ref (chat));
-  g_list_store_remove (self->store, position);
+  g_list_model_items_changed (G_LIST_MODEL (self->store), position, 1, 1);
   update_undo_toast (self);
 }
 
@@ -746,8 +755,14 @@ undo_cb (GSimpleAction *action G_GNUC_UNUSED,
 
   if (!undo_toast)
     return;
-  for (guint i = 0; i < self->archived->len; i++)
-    g_list_store_append (self->store, g_ptr_array_index (self->archived, i));
+  for (guint i = 0; i < self->archived->len; i++) {
+    DemoChat *chat = g_ptr_array_index (self->archived, i);
+    guint     position;
+
+    chat->archived = FALSE;
+    if (g_list_store_find (self->store, chat, &position))
+      g_list_model_items_changed (G_LIST_MODEL (self->store), position, 1, 1);
+  }
   g_ptr_array_set_size (self->archived, 0);
   adw_toast_dismiss (undo_toast);
 }
@@ -764,6 +779,7 @@ update_selection (DemoMessages *self)
   gtk_stack_set_visible_child_name (GTK_STACK (self->title_stack), active ? "count" : "title");
   gtk_label_set_label (GTK_LABEL (self->count), n ? text : _ ("Select Conversations"));
   gtk_widget_set_visible (self->cancel_button, active);
+  gtk_widget_set_visible (self->toggle, !active);
   gtk_widget_set_visible (self->archive_button, active);
   gtk_widget_set_sensitive (self->archive_button, n > 0);
 }
@@ -1113,6 +1129,91 @@ refreshing_changed_cb (DemoMessages *self)
 
 /* ---- the page ---- */
 
+/* ---- the sidebar: folders ---- */
+
+static gboolean
+folder_filter_cb (gpointer item,
+                  gpointer data)
+{
+  DemoChat     *chat = item;
+  DemoMessages *self = data;
+
+  switch (self->folder) {
+  case 1:
+    return chat->unread && !chat->archived;
+  case 2:
+    return chat->archived;
+  default:
+    return !chat->archived;
+  }
+}
+
+static void
+folder_selected_cb (GtkListBox *list G_GNUC_UNUSED,
+                    GtkListBoxRow   *row,
+                    DemoMessages    *self)
+{
+  if (!row)
+    return;
+  self->folder = gtk_list_box_row_get_index (row);
+  gtk_filter_changed (self->filter, GTK_FILTER_CHANGE_DIFFERENT);
+}
+
+static void
+folder_activated_cb (GtkListBox *list   G_GNUC_UNUSED,
+                     GtkListBoxRow *row G_GNUC_UNUSED,
+                     DemoMessages      *self)
+{
+  if (adw_overlay_split_view_get_collapsed (ADW_OVERLAY_SPLIT_VIEW (self->split)))
+    adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (self->split), FALSE);
+}
+
+static GtkWidget *
+sidebar_new (DemoMessages *self)
+{
+  const char *const folders[] = { N_ ("Inbox"), N_ ("Unread"), N_ ("Archived") };
+  GtkWidget        *toolbar = adw_toolbar_view_new ();
+  GtkWidget        *header = adw_header_bar_new ();
+  GtkWidget        *scroller = gtk_scrolled_window_new ();
+
+  adw_header_bar_set_show_start_title_buttons (ADW_HEADER_BAR (header), FALSE);
+  adw_header_bar_set_show_end_title_buttons (ADW_HEADER_BAR (header), FALSE);
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), adw_window_title_new (_ ("Messages"), ""));
+
+  self->sidebar_list = gtk_list_box_new ();
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (self->sidebar_list), GTK_SELECTION_SINGLE);
+  gtk_widget_add_css_class (self->sidebar_list, "navigation-sidebar");
+  for (guint i = 0; i < G_N_ELEMENTS (folders); i++) {
+    GtkWidget *label = gtk_label_new (_ (folders[i]));
+
+    gtk_label_set_xalign (GTK_LABEL (label), 0);
+    gtk_list_box_append (GTK_LIST_BOX (self->sidebar_list), label);
+  }
+  gtk_list_box_select_row (GTK_LIST_BOX (self->sidebar_list),
+                           gtk_list_box_get_row_at_index (GTK_LIST_BOX (self->sidebar_list), 0));
+  g_signal_connect (self->sidebar_list, "row-selected", G_CALLBACK (folder_selected_cb), self);
+  g_signal_connect (self->sidebar_list, "row-activated", G_CALLBACK (folder_activated_cb), self);
+
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), self->sidebar_list);
+  adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
+  adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), scroller);
+  return toolbar;
+}
+
+static gboolean
+toggle_sidebar_cb (GtkWidget     *widget,
+                   GVariant *args G_GNUC_UNUSED,
+                   gpointer data  G_GNUC_UNUSED)
+{
+  DemoMessages *self = DEMO_MESSAGES (widget);
+
+  if (gtk_widget_get_mapped (widget))
+    adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (self->split),
+                                             !adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (self->split)));
+  return TRUE;
+}
+
 static void
 build_pages (DemoMessages *self)
 {
@@ -1149,7 +1250,11 @@ demo_messages_init (DemoMessages *self)
   GtkSorter          *sorter = GTK_SORTER (gtk_custom_sorter_new (compare_rank, NULL, NULL));
   GtkSorter          *section_sorter = GTK_SORTER (gtk_custom_sorter_new (compare_bucket, NULL, NULL));
   GtkSortListModel   *sorted;
-  GtkWidget          *toolbar, *header, *window_title;
+  GtkFilterListModel *filtered;
+  GtkWidget          *toolbar, *header, *window_title, *bin;
+  AdwBreakpoint      *breakpoint;
+  GtkEventController *keys;
+  GValue              value = G_VALUE_INIT;
 
   self->archived = g_ptr_array_new_with_free_func (g_object_unref);
   self->actions = g_simple_action_group_new ();
@@ -1166,7 +1271,9 @@ demo_messages_init (DemoMessages *self)
 
     g_list_store_append (self->store, chat);
   }
-  sorted = gtk_sort_list_model_new (g_object_ref (G_LIST_MODEL (self->store)), sorter);
+  self->filter = GTK_FILTER (gtk_custom_filter_new (folder_filter_cb, self, NULL));
+  filtered = gtk_filter_list_model_new (g_object_ref (G_LIST_MODEL (self->store)), g_object_ref (self->filter));
+  sorted = gtk_sort_list_model_new (G_LIST_MODEL (filtered), sorter);
   gtk_sort_list_model_set_section_sorter (sorted, section_sorter);
   g_object_unref (section_sorter);
   self->selection = gtk_multi_selection_new (G_LIST_MODEL (sorted));
@@ -1209,6 +1316,11 @@ demo_messages_init (DemoMessages *self)
   gtk_widget_set_visible (self->cancel_button, FALSE);
   g_signal_connect (self->cancel_button, "clicked", G_CALLBACK (cancel_selection_cb), self);
   adw_header_bar_pack_start (ADW_HEADER_BAR (header), self->cancel_button);
+  self->toggle = gtk_toggle_button_new ();
+  gtk_button_set_icon_name (GTK_BUTTON (self->toggle), "sidebar-show-symbolic");
+  gtk_widget_set_tooltip_text (self->toggle, _ ("Toggle Sidebar"));
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->toggle), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Toggle Sidebar"), -1);
+  adw_header_bar_pack_start (ADW_HEADER_BAR (header), self->toggle);
   self->archive_button = gtk_button_new_from_icon_name ("folder-symbolic");
   gtk_widget_set_tooltip_text (self->archive_button, _ ("Archive"));
   gtk_widget_set_visible (self->archive_button, FALSE);
@@ -1226,7 +1338,33 @@ demo_messages_init (DemoMessages *self)
   gtk_widget_add_css_class (toolbar, "view");
   adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (toolbar), header);
   adw_toolbar_view_set_content (ADW_TOOLBAR_VIEW (toolbar), GTK_WIDGET (self->overlay));
-  adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), toolbar);
+
+  self->split = adw_overlay_split_view_new ();
+  adw_overlay_split_view_set_collapsed (ADW_OVERLAY_SPLIT_VIEW (self->split), TRUE);
+  adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (self->split), FALSE);
+  adw_overlay_split_view_set_content (ADW_OVERLAY_SPLIT_VIEW (self->split), toolbar);
+  adw_overlay_split_view_set_sidebar (ADW_OVERLAY_SPLIT_VIEW (self->split), sidebar_new (self));
+  g_object_bind_property (self->split, "show-sidebar", self->toggle, "active",
+                          G_BINDING_BIDIRECTIONAL | G_BINDING_SYNC_CREATE);
+
+  bin = adw_breakpoint_bin_new ();
+  /* The window's smallest size is 360 × 294; the bin sits in a page, so it asks for less. */
+  gtk_widget_set_size_request (bin, 360, 200);
+  adw_breakpoint_bin_set_child (ADW_BREAKPOINT_BIN (bin), self->split);
+  breakpoint = adw_breakpoint_new (adw_breakpoint_condition_parse ("min-width: 600sp"));
+  g_value_init (&value, G_TYPE_BOOLEAN);
+  g_value_set_boolean (&value, FALSE);
+  adw_breakpoint_add_setter (breakpoint, G_OBJECT (self->split), "collapsed", &value);
+  g_value_unset (&value);
+  adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (bin), breakpoint);
+  adw_navigation_page_set_child (ADW_NAVIGATION_PAGE (self), bin);
+
+  keys = gtk_shortcut_controller_new ();
+  gtk_shortcut_controller_set_scope (GTK_SHORTCUT_CONTROLLER (keys), GTK_SHORTCUT_SCOPE_MANAGED);
+  gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (keys),
+                                        gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_F9, 0),
+                                                          gtk_callback_action_new (toggle_sidebar_cb, NULL, NULL)));
+  gtk_widget_add_controller (GTK_WIDGET (self), keys);
 
   update_selection (self);
   demo_messages_set_mouse_drag (self, FALSE);
@@ -1256,6 +1394,9 @@ demo_messages_dispose (GObject *object)
   g_clear_object (&self->list);
   g_clear_object (&self->refresh_view);
   g_clear_object (&self->selection);
+  if (self->filter)
+    gtk_custom_filter_set_filter_func (GTK_CUSTOM_FILTER (self->filter), NULL, NULL, NULL);
+  g_clear_object (&self->filter);
   g_clear_object (&self->store);
   g_clear_object (&self->actions);
   g_clear_pointer (&self->archived, g_ptr_array_unref);
@@ -1307,6 +1448,9 @@ demo_messages_get_parts (DemoMessages      *self,
   parts->header = self->header;
   parts->title_widget = self->window_title;
   parts->large_title = self->large_title;
+  parts->split = self->split;
+  parts->toggle = self->toggle;
+  parts->sidebar_list = self->sidebar_list;
 }
 
 gboolean

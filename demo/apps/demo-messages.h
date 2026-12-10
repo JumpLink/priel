@@ -41,6 +41,9 @@ typedef struct
   GtkWidget             *header;
   GtkWidget             *title_widget;
   DemoLargeTitle        *large_title;
+  GtkWidget             *split;        /* the AdwOverlaySplitView around the list */
+  GtkWidget             *toggle;       /* the sidebar's toggle button */
+  GtkWidget             *sidebar_list; /* the folders */
 } DemoMessagesParts;
 
 void demo_messages_get_parts (DemoMessages      *self,
