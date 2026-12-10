@@ -38,7 +38,7 @@ spin (guint ms)
 }
 
 static GtkWidget *
-create_item (gpointer item G_GNUC_UNUSED,
+create_item (gpointer item      G_GNUC_UNUSED,
              gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *picture = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -49,16 +49,16 @@ create_item (gpointer item G_GNUC_UNUSED,
 
 static void
 on_closed (PrielMediaViewer *v G_GNUC_UNUSED,
-           gpointer          data)
+           gpointer            data)
 {
   ((Fixture *) data)->closed++;
 }
 
 /* The largest excursion of every axis over the whole run: "has not moved" is a maximum of 0. */
 static gboolean
-on_tick (GtkWidget     *w G_GNUC_UNUSED,
+on_tick (GtkWidget *w     G_GNUC_UNUSED,
          GdkFrameClock *c G_GNUC_UNUSED,
-         gpointer       data)
+         gpointer         data)
 {
   Fixture       *f = data;
   PrielMediaView v;

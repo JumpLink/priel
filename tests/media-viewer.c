@@ -13,7 +13,7 @@
 #include "priel-test-log.h"
 
 static GtkWidget *
-create_item (gpointer item G_GNUC_UNUSED,
+create_item (gpointer item      G_GNUC_UNUSED,
              gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *picture = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -38,7 +38,7 @@ make_store (guint n)
 
 static void
 count_closed (PrielMediaViewer *v G_GNUC_UNUSED,
-              gpointer          data)
+              gpointer            data)
 {
   (*(guint *) data)++;
 }

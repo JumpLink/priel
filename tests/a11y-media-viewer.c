@@ -53,7 +53,7 @@ on_announce (GtkAccessible *accessible, const char *message, GtkAccessibleAnnoun
 }
 
 static GtkWidget *
-create_item (gpointer item G_GNUC_UNUSED,
+create_item (gpointer item      G_GNUC_UNUSED,
              gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *picture = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -357,7 +357,7 @@ test_enabled_state (void)
 }
 
 static GtkWidget *
-find_class (GtkWidget *w,
+find_class (GtkWidget  *w,
             const char *name,
             const char *icon)
 {

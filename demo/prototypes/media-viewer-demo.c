@@ -62,7 +62,7 @@ probe_release_cb (gpointer data G_GNUC_UNUSED)
 }
 
 static GtkWidget *
-create_item (gpointer item G_GNUC_UNUSED,
+create_item (gpointer item      G_GNUC_UNUSED,
              gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *label = gtk_label_new (NULL);
@@ -85,7 +85,7 @@ create_item (gpointer item G_GNUC_UNUSED,
 
 static void
 on_closed (PrielMediaViewer *v G_GNUC_UNUSED,
-           gpointer          data G_GNUC_UNUSED)
+           gpointer data       G_GNUC_UNUSED)
 {
   A.closed++;
 }
@@ -143,7 +143,7 @@ replay_start_cb (gpointer data G_GNUC_UNUSED)
 
 static void
 activate (GApplication *app,
-          gpointer      d G_GNUC_UNUSED)
+          gpointer d    G_GNUC_UNUSED)
 {
   A.store = g_list_store_new (G_TYPE_OBJECT);
   for (int i = 0; i < ITEMS; i++) {
@@ -212,7 +212,7 @@ report (const char *name,
 static void
 run_trace (const char *name,
            const char *what,
-           gboolean  (*check) (void))
+           gboolean (*check) (void))
 {
   char *path = g_build_filename (TRACE_DIR, name, NULL);
 

@@ -783,7 +783,7 @@ viewer_tile_rect (guint            position,
 }
 
 static GtkWidget *
-viewer_create_item (gpointer item,
+viewer_create_item (gpointer      item,
                     gpointer data G_GNUC_UNUSED)
 {
   DemoBigPicture *picture = g_object_new (DEMO_TYPE_BIG_PICTURE, NULL);
@@ -795,7 +795,7 @@ viewer_create_item (gpointer item,
 
 static void
 viewer_closed_cb (PrielMediaViewer *viewer G_GNUC_UNUSED,
-                  DemoPhotos       *self)
+                  DemoPhotos              *self)
 {
   adw_navigation_page_set_can_pop (ADW_NAVIGATION_PAGE (self), TRUE);
 }

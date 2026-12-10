@@ -94,10 +94,10 @@ struct _PrielMediaViewer
   gpointer                         tile_data;
   GDestroyNotify                   tile_free;
 
-  guint     position;
-  gboolean  open;
-  char     *caption;
-  char     *description;
+  guint    position;
+  gboolean open;
+  char    *caption;
+  char    *description;
 
   GtkWidget *dimming;
   GtkWidget *backdrop;
@@ -173,7 +173,7 @@ struct _PrielMediaViewer
   double     pointer_x, pointer_y;
   gboolean   have_pointer;
 
-  double  notified_zoom;
+  double   notified_zoom;
   gboolean zin_enabled, zout_enabled;
 };
 
@@ -522,13 +522,13 @@ hide_chrome (PrielMediaViewer *self)
 }
 
 static void
-chrome_measure (GtkWidget      *widget G_GNUC_UNUSED,
-                GtkOrientation  orientation G_GNUC_UNUSED,
-                int             for_size G_GNUC_UNUSED,
-                int            *minimum,
-                int            *natural,
-                int            *minimum_baseline,
-                int            *natural_baseline)
+chrome_measure (GtkWidget *widget          G_GNUC_UNUSED,
+                GtkOrientation orientation G_GNUC_UNUSED,
+                int for_size               G_GNUC_UNUSED,
+                int                       *minimum,
+                int                       *natural,
+                int                       *minimum_baseline,
+                int                       *natural_baseline)
 {
   *minimum = *natural = 0;
   *minimum_baseline = *natural_baseline = -1;
@@ -552,13 +552,13 @@ child_size (GtkWidget *child,
 
 static void
 place (GtkWidget *chrome G_GNUC_UNUSED,
-       GtkWidget *child,
-       int        x,
-       int        y,
-       int        w,
-       int        h,
-       gboolean   rtl,
-       int        total)
+       GtkWidget        *child,
+       int               x,
+       int               y,
+       int               w,
+       int               h,
+       gboolean          rtl,
+       int               total)
 {
   if (!child || !gtk_widget_should_layout (child))
     return;
@@ -566,10 +566,10 @@ place (GtkWidget *chrome G_GNUC_UNUSED,
 }
 
 static void
-chrome_allocate (GtkWidget *chrome,
-                 int        width,
-                 int        height,
-                 int        baseline G_GNUC_UNUSED)
+chrome_allocate (GtkWidget   *chrome,
+                 int          width,
+                 int          height,
+                 int baseline G_GNUC_UNUSED)
 {
   PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (gtk_widget_get_parent (chrome));
   gboolean          rtl = gtk_widget_get_direction (chrome) == GTK_TEXT_DIR_RTL;
@@ -789,8 +789,8 @@ finish_close (PrielMediaViewer *self)
 static void
 finish_land (PrielMediaViewer *self)
 {
-  int    from = self->land_pos > self->position ? 2 : 0;
-  guint  pos = self->land_pos;
+  int        from = self->land_pos > self->position ? 2 : 0;
+  guint      pos = self->land_pos;
   GtkWidget *keep;
 
   ensure_neighbours (self);
@@ -859,8 +859,8 @@ progress_cb (double   value,
 }
 
 static void
-spring_done_cb (AdwAnimation    *animation G_GNUC_UNUSED,
-                PrielMediaViewer *self)
+spring_done_cb (AdwAnimation *animation G_GNUC_UNUSED,
+                PrielMediaViewer       *self)
 {
   finish_settle (self);
 }
@@ -1021,10 +1021,10 @@ release_paging (PrielMediaViewer *self,
                 double            velocity,
                 EbbDevice         device)
 {
-  double          W = area_w (self), extent = W + PAGE_GAP;
-  int             dir = ebb_settle_direction (self->finger, velocity, W, device, &self->preset);
-  PrielMediaView  to;
-  double          vel = px_velocity (self, velocity, extent, device), pv;
+  double         W = area_w (self), extent = W + PAGE_GAP;
+  int            dir = ebb_settle_direction (self->finger, velocity, W, device, &self->preset);
+  PrielMediaView to;
+  double         vel = px_velocity (self, velocity, extent, device), pv;
 
   if (dir > 0 && self->position == 0)
     dir = 0;
@@ -1402,9 +1402,9 @@ priel_media_viewer_prepare_touch (PrielMediaViewer *self)
 }
 
 static void
-probe_drag_begin_cb (GtkGestureDrag *gesture,
-                     double x G_GNUC_UNUSED,
-                     double y G_GNUC_UNUSED,
+probe_drag_begin_cb (GtkGestureDrag   *gesture,
+                     double x          G_GNUC_UNUSED,
+                     double y          G_GNUC_UNUSED,
                      PrielMediaViewer *self)
 {
   set_quiet (self, gtk_gesture_get_device (GTK_GESTURE (gesture)));
@@ -1421,8 +1421,8 @@ probe_scroll_begin_cb (GtkEventControllerScroll *scroll,
 
 static gboolean
 legacy_cb (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
-           GdkEvent                 *event,
-           PrielMediaViewer         *self)
+           GdkEvent                            *event,
+           PrielMediaViewer                    *self)
 {
   switch (gdk_event_get_event_type (event)) {
   case GDK_TOUCH_BEGIN:
@@ -1451,8 +1451,8 @@ legacy_cb (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
 
 static void
 paging_begin_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                 int               device,
-                 PrielMediaViewer *self)
+                 int                      device,
+                 PrielMediaViewer        *self)
 {
   if (self->owner != PRIEL_MEDIA_OWNER_NONE || self->pinch_active)
     return;
@@ -1463,9 +1463,9 @@ paging_begin_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 paging_update_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                  double            offset,
-                  int device        G_GNUC_UNUSED,
-                  PrielMediaViewer *self)
+                  double                   offset,
+                  int device               G_GNUC_UNUSED,
+                  PrielMediaViewer        *self)
 {
   if (self->owner != PRIEL_MEDIA_OWNER_PAGING)
     return;
@@ -1478,10 +1478,10 @@ paging_update_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 paging_end_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-               double offset     G_GNUC_UNUSED,
-               double            velocity,
-               int               device,
-               PrielMediaViewer *self)
+               double offset            G_GNUC_UNUSED,
+               double                   velocity,
+               int                      device,
+               PrielMediaViewer        *self)
 {
   if (self->owner != PRIEL_MEDIA_OWNER_PAGING)
     return;
@@ -1490,8 +1490,8 @@ paging_end_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 paging_cancel_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                  int device       G_GNUC_UNUSED,
-                  PrielMediaViewer *self)
+                  int device               G_GNUC_UNUSED,
+                  PrielMediaViewer        *self)
 {
   if (self->owner == PRIEL_MEDIA_OWNER_PAGING)
     priel_media_viewer_cancel (self);
@@ -1501,8 +1501,8 @@ paging_cancel_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 dismiss_begin_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                  int               device,
-                  PrielMediaViewer *self)
+                  int                      device,
+                  PrielMediaViewer        *self)
 {
   if (self->owner != PRIEL_MEDIA_OWNER_NONE || self->pinch_active)
     return;
@@ -1513,9 +1513,9 @@ dismiss_begin_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 dismiss_update_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                   double            offset,
-                   int               device,
-                   PrielMediaViewer *self)
+                   double                   offset,
+                   int                      device,
+                   PrielMediaViewer        *self)
 {
   double tx = 0;
 
@@ -1533,10 +1533,10 @@ dismiss_update_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 dismiss_end_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                double offset     G_GNUC_UNUSED,
-                double            velocity,
-                int               device,
-                PrielMediaViewer *self)
+                double offset            G_GNUC_UNUSED,
+                double                   velocity,
+                int                      device,
+                PrielMediaViewer        *self)
 {
   if (self->owner != PRIEL_MEDIA_OWNER_DISMISS)
     return;
@@ -1545,8 +1545,8 @@ dismiss_end_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 
 static void
 dismiss_cancel_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
-                   int device       G_GNUC_UNUSED,
-                   PrielMediaViewer *self)
+                   int device               G_GNUC_UNUSED,
+                   PrielMediaViewer        *self)
 {
   if (self->owner == PRIEL_MEDIA_OWNER_DISMISS)
     priel_media_viewer_cancel (self);
@@ -1555,9 +1555,9 @@ dismiss_cancel_cb (EbbSwipeTracker *tracker G_GNUC_UNUSED,
 /* ---- the pan ---- */
 
 static void
-pan_begin_cb (GtkGestureDrag *gesture,
-              double x G_GNUC_UNUSED,
-              double y G_GNUC_UNUSED,
+pan_begin_cb (GtkGestureDrag   *gesture,
+              double x          G_GNUC_UNUSED,
+              double y          G_GNUC_UNUSED,
               PrielMediaViewer *self)
 {
   GdkDevice *device = gtk_gesture_get_device (GTK_GESTURE (gesture));
@@ -1570,9 +1570,9 @@ pan_begin_cb (GtkGestureDrag *gesture,
 }
 
 static void
-pan_update_cb (GtkGestureDrag *gesture,
-               double          ox,
-               double          oy,
+pan_update_cb (GtkGestureDrag   *gesture,
+               double            ox,
+               double            oy,
                PrielMediaViewer *self)
 {
   guint32 time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (gesture));
@@ -1608,9 +1608,9 @@ pan_update_cb (GtkGestureDrag *gesture,
 }
 
 static void
-pan_end_cb (GtkGestureDrag *gesture,
-            double offset_x G_GNUC_UNUSED,
-            double offset_y G_GNUC_UNUSED,
+pan_end_cb (GtkGestureDrag   *gesture,
+            double offset_x   G_GNUC_UNUSED,
+            double offset_y   G_GNUC_UNUSED,
             PrielMediaViewer *self)
 {
   guint32 time = gtk_event_controller_get_current_event_time (GTK_EVENT_CONTROLLER (gesture));
@@ -1623,9 +1623,9 @@ pan_end_cb (GtkGestureDrag *gesture,
 }
 
 static void
-pan_cancel_cb (GtkGesture *gesture G_GNUC_UNUSED,
+pan_cancel_cb (GtkGesture *gesture        G_GNUC_UNUSED,
                GdkEventSequence *sequence G_GNUC_UNUSED,
-               PrielMediaViewer *self)
+               PrielMediaViewer          *self)
 {
   self->pan_pending = FALSE;
   if (self->owner == PRIEL_MEDIA_OWNER_PAN)
@@ -1635,9 +1635,9 @@ pan_cancel_cb (GtkGesture *gesture G_GNUC_UNUSED,
 /* ---- the pinch ---- */
 
 static void
-zoom_begin_cb (GtkGesture *gesture,
+zoom_begin_cb (GtkGesture                *gesture,
                GdkEventSequence *sequence G_GNUC_UNUSED,
-               PrielMediaViewer *self)
+               PrielMediaViewer          *self)
 {
   double x = area_w (self) / 2, y = area_h (self) / 2;
 
@@ -1653,8 +1653,8 @@ zoom_begin_cb (GtkGesture *gesture,
 }
 
 static void
-zoom_scale_cb (GtkGestureZoom *gesture,
-               double          scale,
+zoom_scale_cb (GtkGestureZoom   *gesture,
+               double            scale,
                PrielMediaViewer *self)
 {
   double x = area_w (self) / 2, y = area_h (self) / 2;
@@ -1664,9 +1664,9 @@ zoom_scale_cb (GtkGestureZoom *gesture,
 }
 
 static void
-zoom_end_cb (GtkGesture *gesture G_GNUC_UNUSED,
+zoom_end_cb (GtkGesture *gesture        G_GNUC_UNUSED,
              GdkEventSequence *sequence G_GNUC_UNUSED,
-             PrielMediaViewer *self)
+             PrielMediaViewer          *self)
 {
   priel_media_viewer_pinch_end (self);
 }
@@ -1693,10 +1693,10 @@ tap_cb (gpointer data)
 }
 
 static void
-click_released_cb (GtkGestureClick *gesture,
-                   int              n_press,
-                   double           x,
-                   double           y,
+click_released_cb (GtkGestureClick  *gesture,
+                   int               n_press,
+                   double            x,
+                   double            y,
                    PrielMediaViewer *self)
 {
   GtkSettings *settings = gtk_widget_get_settings (GTK_WIDGET (self));
@@ -1730,7 +1730,7 @@ click_released_cb (GtkGestureClick *gesture,
 
 static gboolean
 wheel_cb (GtkEventControllerScroll *controller,
-          double dx G_GNUC_UNUSED,
+          double dx                 G_GNUC_UNUSED,
           double                    dy,
           PrielMediaViewer         *self)
 {
@@ -1751,9 +1751,9 @@ wheel_cb (GtkEventControllerScroll *controller,
 
 static void
 motion_cb (GtkEventControllerMotion *controller G_GNUC_UNUSED,
-           double                    x,
-           double                    y,
-           PrielMediaViewer         *self)
+           double                               x,
+           double                               y,
+           PrielMediaViewer                    *self)
 {
   self->pointer_x = x;
   self->pointer_y = y;
@@ -1762,7 +1762,7 @@ motion_cb (GtkEventControllerMotion *controller G_GNUC_UNUSED,
 
 static void
 leave_cb (GtkEventControllerMotion *controller G_GNUC_UNUSED,
-          PrielMediaViewer         *self)
+          PrielMediaViewer                    *self)
 {
   self->have_pointer = FALSE;
 }
@@ -1771,9 +1771,9 @@ leave_cb (GtkEventControllerMotion *controller G_GNUC_UNUSED,
 
 /* The arrows: an item before or after at fit size, a pan of a tenth of the area while zoomed. */
 static gboolean
-arrow_cb (GtkWidget *widget,
-          GVariant  *args,
-          gpointer   user_data G_GNUC_UNUSED)
+arrow_cb (GtkWidget         *widget,
+          GVariant          *args,
+          gpointer user_data G_GNUC_UNUSED)
 {
   PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (widget);
   int               dx = 0, dy = 0;
@@ -1803,8 +1803,8 @@ arrow_cb (GtkWidget *widget,
 }
 
 static void
-action_cb (GtkWidget  *widget,
-           const char *action_name,
+action_cb (GtkWidget          *widget,
+           const char         *action_name,
            GVariant *parameter G_GNUC_UNUSED)
 {
   PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (widget);
@@ -1832,23 +1832,23 @@ action_cb (GtkWidget  *widget,
 /* ---- widget ---- */
 
 static void
-measure (GtkWidget     *widget G_GNUC_UNUSED,
+measure (GtkWidget *widget          G_GNUC_UNUSED,
          GtkOrientation orientation G_GNUC_UNUSED,
-         int            for_size G_GNUC_UNUSED,
-         int           *minimum,
-         int           *natural,
-         int           *minimum_baseline,
-         int           *natural_baseline)
+         int for_size               G_GNUC_UNUSED,
+         int                       *minimum,
+         int                       *natural,
+         int                       *minimum_baseline,
+         int                       *natural_baseline)
 {
   *minimum = *natural = 0;
   *minimum_baseline = *natural_baseline = -1;
 }
 
 static void
-size_allocate (GtkWidget *widget,
-               int        width,
-               int        height,
-               int        baseline G_GNUC_UNUSED)
+size_allocate (GtkWidget   *widget,
+               int          width,
+               int          height,
+               int baseline G_GNUC_UNUSED)
 {
   PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (widget);
 
@@ -1946,7 +1946,7 @@ unmap (GtkWidget *widget)
 }
 
 static void
-direction_changed (GtkWidget       *widget,
+direction_changed (GtkWidget                *widget,
                    GtkTextDirection previous G_GNUC_UNUSED)
 {
   PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (widget);
@@ -1978,7 +1978,7 @@ focus (GtkWidget       *widget,
 }
 
 static void
-items_changed_cb (GListModel       *model G_GNUC_UNUSED,
+items_changed_cb (GListModel *model G_GNUC_UNUSED,
                   guint             position,
                   guint             removed,
                   guint             added,
@@ -2147,8 +2147,8 @@ priel_media_viewer_class_init (PrielMediaViewerClass *klass)
   GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
   static const struct
   {
-    guint           key;
-    const char     *action;
+    guint       key;
+    const char *action;
   } key_actions[] = {
     { GDK_KEY_Page_Up, "viewer.previous" },
     { GDK_KEY_Page_Down, "viewer.next" },

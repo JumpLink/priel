@@ -53,12 +53,12 @@ typedef struct
 } PrielMediaMotion;
 
 /* Opens the viewer at its position without a motion if it is closed, then shows VIEW. */
-void priel_media_viewer_set_view (PrielMediaViewer     *self,
-                                  const PrielMediaView *view);
-void priel_media_viewer_get_view (PrielMediaViewer *self,
-                                  PrielMediaView   *view);
-void priel_media_viewer_set_chrome_visible (PrielMediaViewer *self,
-                                            gboolean          visible);
+void     priel_media_viewer_set_view (PrielMediaViewer     *self,
+                                      const PrielMediaView *view);
+void     priel_media_viewer_get_view (PrielMediaViewer *self,
+                                      PrielMediaView   *view);
+void     priel_media_viewer_set_chrome_visible (PrielMediaViewer *self,
+                                                gboolean          visible);
 gboolean priel_media_viewer_get_chrome_visible (PrielMediaViewer *self);
 /* Forces the tile every item grows out of; NULL forces "no tile". */
 void priel_media_viewer_set_tile_rect (PrielMediaViewer      *self,
@@ -102,11 +102,11 @@ guint priel_media_viewer_get_haptic_count (PrielMediaViewer *self,
 void  priel_media_viewer_get_motion (PrielMediaViewer *self,
                                      PrielMediaMotion *motion);
 /* The widget that shows the item at SLOT: -1 before, 0 the one at position, 1 after. */
-GtkWidget *priel_media_viewer_get_item_widget (PrielMediaViewer *self,
-                                               int               slot);
+GtkWidget       *priel_media_viewer_get_item_widget (PrielMediaViewer *self,
+                                                     int               slot);
 EbbSwipeTracker *priel_media_viewer_get_tracker (PrielMediaViewer *self,
                                                  PrielMediaOwner   owner);
-const char *priel_media_viewer_get_description (PrielMediaViewer *self);
+const char      *priel_media_viewer_get_description (PrielMediaViewer *self);
 /* What the viewer last set as GTK_ACCESSIBLE_PROPERTY_MODAL: GTK has no public reader for it. */
 gboolean priel_media_viewer_get_modal (PrielMediaViewer *self);
 /* Where the current item is drawn and the window it shows through (the whole viewer when nothing

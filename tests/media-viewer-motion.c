@@ -34,7 +34,7 @@ spin (guint ms)
 }
 
 static GtkWidget *
-create_item (gpointer item G_GNUC_UNUSED,
+create_item (gpointer item      G_GNUC_UNUSED,
              gpointer user_data G_GNUC_UNUSED)
 {
   GtkWidget *picture = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
@@ -44,9 +44,9 @@ create_item (gpointer item G_GNUC_UNUSED,
 }
 
 static gboolean
-tile_func (guint            position G_GNUC_UNUSED,
-           graphene_rect_t *rect,
-           gpointer         user_data G_GNUC_UNUSED)
+tile_func (guint position     G_GNUC_UNUSED,
+           graphene_rect_t   *rect,
+           gpointer user_data G_GNUC_UNUSED)
 {
   graphene_rect_init (rect, 12, 100, 108, 108);
   return TRUE;
@@ -54,16 +54,16 @@ tile_func (guint            position G_GNUC_UNUSED,
 
 static void
 on_closed (PrielMediaViewer *v G_GNUC_UNUSED,
-           gpointer          data)
+           gpointer            data)
 {
   ((Fixture *) data)->closed++;
 }
 
 static void
-on_announce (GtkAccessible *a G_GNUC_UNUSED,
-             const char    *m G_GNUC_UNUSED,
+on_announce (GtkAccessible *a                    G_GNUC_UNUSED,
+             const char *m                       G_GNUC_UNUSED,
              GtkAccessibleAnnouncementPriority p G_GNUC_UNUSED,
-             gpointer       data)
+             gpointer                            data)
 {
   ((Fixture *) data)->announced++;
 }
