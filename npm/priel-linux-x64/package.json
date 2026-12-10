@@ -16,10 +16,7 @@
     "platforms": [
       "linux-x64"
     ],
-    "prebuilds": "prebuilds",
-    "glibcRequires": {
-      "linux-x64": "2.35"
-    }
+    "prebuilds": "prebuilds"
   },
   "license": "LGPL-2.1-or-later",
   "repository": {
