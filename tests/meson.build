@@ -536,6 +536,17 @@ test('a11y view pager',
 )
 
 # PrielMediaViewer: the motion table M1 to M20 through the seam, and its accessibility (plan P58).
+test('media viewer',
+  executable('test-media-viewer',
+    'media-viewer.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 120,
+  is_parallel: false,
+)
+
 test('media viewer motion',
   executable('test-media-viewer-motion',
     'media-viewer-motion.c',
