@@ -503,7 +503,7 @@ The class description of `PrielMediaViewer`, as it goes into the header:
 > pinch or a double tap zooms. Every one of them also has a key, and zooming also has the two
 > buttons in the viewer's own chrome, because a gesture is never the only way to reach anything.
 >
-> Set [property@Priel.MediaViewer:tile-func] so that an item can grow out of the thumbnail it was
+> Set [method@Priel.MediaViewer.set_tile_func] so that an item can grow out of the thumbnail it was
 > tapped on and go back into it. Without one the item fades in and out instead.
 >
 > The item takes no input: every touch inside the viewer belongs to the viewer. Put anything the
@@ -665,7 +665,7 @@ animation with its parameters. Tests read the announcement through the hook of
 | Announcement, the zoom changed | "Zoom %d %%", rounded, at M12, M13, M14 and M15 | A zoom has no visible number anywhere, so without it the only feedback is the picture, which is exactly what the person using a screen reader cannot see. At the limits it is how "no further" arrives |
 | Not announced | opening (the item is new and is read as the focus arrives), a cancel (M11, M17), a drop (M18), closing (the focus going back says it), a gesture while it runs | A cancel and a drop changed nothing the person asked for. Announcing every frame of a pinch would be unusable |
 | Keyboard, every gesture | paging: Left, Right, Page Up, Page Down, Home, End. Dismiss: Escape, BackSpace. Zoom: plus, minus, 0, and Ctrl with the wheel. Pan: the arrow keys while zoomed. Double tap: it is `viewer.zoom-in`'s and `viewer.zoom-reset`'s range, reachable by key | No gesture in the viewer is without a key, which is the rule a gesture-only path would break. The full map is "Pointer, touchpad and keyboard" |
-| Accessible actions | all nine widget actions. GTK exports a widget's own actions as accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`) | They are widget actions already. Only enabled actions without a parameter are exported, which is why each takes none |
+| Accessible actions | all eight widget actions. GTK exports a widget's own actions as accessible actions (`add_muxer_actions`, `gtk/a11y/gtkatspiaction.c:844`) | They are widget actions already. Only enabled actions without a parameter are exported, which is why each takes none |
 | Touch targets | the three buttons are 34 px, which is `%circular_button`'s minimum (`_buttons.scss:314-315`) over `button.osd`'s 32 (`:114-115`) | The vocabulary has no minimum size for a touch target and says what stands in for one: "Adwaita's own answer is the 34 px button" (`adwaita-vocabulary.md`, the composer's notes; `composer.md` finding 6, `filter-chip.md` finding 3). So 34 px is not an exception the viewer makes. It is the size of the header bar's back button the same thumb pressed to get here, and a larger OSD button would be a new look value for one widget that covers more of the picture. The HIG's rule is that a gesture is never the only way, and the button existing meets it. *The draft's reason was that the gesture is the touch path and the buttons are the pointer's. That is not so: the zoom buttons stay on a phone for the hand that cannot pinch, and for that hand they and the double tap are the touch path; revised by Fable, 2026-12-10.* Whether 34 px is enough under a thumb at the top corners of a 740 px screen is the device review's, as it is for the composer, and if it is not, the answer is one touch-target value for all of Priel in the vocabulary and not a larger button here |
 | Reduced motion, animations off | the two columns of the motion table | |
 | High contrast, RTL, large text | "Variants" | |
@@ -684,7 +684,7 @@ Strings, gettext domain `priel`:
 P58's a11y tests assert the role and the modal property, the trap and the return of the focus,
 the counter as the description with the chrome hidden, the text and priority of the announcement
 at M8 and after each of the four paging actions, the zoom announcement at each of M12 to M15, the
-absence of an announcement for M11, M17, M18 and the open, the enabled state of all nine actions
+absence of an announcement for M11, M17, M18 and the open, the enabled state of all eight actions
 at the first item, in the middle, at the last and at each zoom limit, and the buttons' 34 px with
 the text scale doubled.
 
@@ -768,7 +768,7 @@ These are outside this file and are in the P57 report:
    extent of a quarter, so its caps are 5 and 0.8 ("Zoom").
 9. The commit distance of the dismiss is 144 px and not the swipe row's max(72 px, 35 %), against
    the brief's suggestion, and it is a field of its own and not the refresh view's ("Geometry").
-10. The viewer binds eleven keys and nine actions, more than any other Priel widget, because
+10. The viewer binds eleven keys and eight actions, more than any other Priel widget, because
     every one of its four gestures needs a key path ("Pointer, touchpad and keyboard").
 11. The counter is the viewer's accessible description and not a label a screen reader reads, so
     the position is available while the chrome is hidden ("Accessibility").
@@ -825,7 +825,7 @@ New rows for `adwaita-vocabulary.md` § Additions, added by this file: `dismiss_
     input. A `GtkListItemFactory` cannot be run through public GTK API. A video's offload is the
     app's to set up, and the viewer promises not to break it.
 13. **The API:** `model` with `bind_model`, `position`, `chrome`, `caption`, read-only `zoom`,
-    `allow-mouse-drag`, a tile function, `::closed`, `::double-tapped`, and nine actions. No item
+    `allow-mouse-drag`, a tile function, `::closed`, `::double-tapped`, and eight actions. No item
     accessor, no zoom setter, no public distance.
 
 The device review of P66 checks 4, 5, 6 and 11 by feel on the 6T. Decision 4's distance has
