@@ -927,6 +927,10 @@ upstream-candidates log. Never a palette colour, a new font or a new radius fami
 | Index strip width 28 px | `--priel-index-strip-width` | a rail for a thumb on the trailing edge, narrower than Adwaita's 34 px button | iOS and Android contact lists (P83) |
 | Index bubble 64 px | `--priel-index-bubble-size` | the letter under the finger, large enough to read past a thumb; an `.osd` `.title-1` label | as above |
 | Index bubble transition 100 ms | `--priel-index-bubble-duration` | half of Adwaita's 200 ms state change, dropped under reduced motion | as above |
+| Dismiss fade distance 432 px | `dismiss_fade_px` | the backdrop of a full-screen viewer fades over three times the dismiss commit distance, so it is still visible where a release may still cancel and gone before the picture leaves the screen; Adwaita has no gesture that reveals what is behind a surface | iOS and Android photo viewers, the demo's Photos viewer (P57) |
+| Zoom maximum 4× fit | `zoom_max` | Adwaita has no zoomable content; past 4× a phone shows interpolation | VibeOS Software's hand-written viewer, `software/src/sw-viewer.h` (the P57 survey), and the demo's Photos viewer, `ZOOM_MAX` (P57) |
+| Double-tap zoom 2.5× fit | `zoom_double_tap` | a double tap exists to read what is in the picture, so it lands near the maximum and not at the geometric middle of the range, leaving the pinch something above it | iOS and Android photo viewers, the Photos viewer's `ZOOM_DOUBLE` (P57) |
+| Zoom key step ×1.5 | `zoom_key_step` | the step of a key, a zoom button and Ctrl with the wheel: small enough to aim with, so four presses cross the range from fit to 4× | GTK's stepped Ctrl bindings, the Photos viewer's keys (P57) |
 
 ## Variants and how to produce them
 
