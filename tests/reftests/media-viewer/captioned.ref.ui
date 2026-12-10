@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- captioned: as rest, with a caption -->
+<!-- Written by gen-ref.py. Edit that, not this. -->
+<interface>
+  <object class="GtkOverlay" id="root">
+    <child>
+      <object class="GtkBox"/>
+    </child>
+    <child type="overlay">
+      <object class="GtkBox">
+        <style><class name="dimming"/></style>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkBox">
+        <style><class name="backdrop"/></style>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkBox">
+        <property name="halign">start</property>
+        <property name="valign">start</property>
+        <style><class name="picture"/><class name="p0"/></style>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="GtkOverlay">
+        <style><class name="chrome"/></style>
+        <child>
+          <object class="GtkBox"/>
+        </child>
+        <child type="overlay">
+          <object class="GtkButton">
+            <property name="icon-name">go-previous-symbolic</property>
+            <property name="halign">start</property>
+            <property name="valign">start</property>
+            <property name="margin-start">12</property>
+            <property name="margin-top">12</property>
+            <style><class name="osd"/><class name="circular"/></style>
+          </object>
+        </child>
+        <child type="overlay">
+          <object class="GtkLabel">
+            <property name="label">3 of 24</property>
+            <property name="halign">center</property>
+            <property name="valign">start</property>
+            <property name="margin-top">16</property>
+            <style><class name="osd"/><class name="counter"/></style>
+          </object>
+        </child>
+        <child type="overlay">
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="halign">end</property>
+            <property name="valign">start</property>
+            <property name="margin-end">12</property>
+            <property name="margin-top">12</property>
+            <child>
+              <object class="GtkButton">
+                <property name="icon-name">zoom-out-symbolic</property>
+                <style><class name="osd"/><class name="circular"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="icon-name">zoom-in-symbolic</property>
+                <style><class name="osd"/><class name="circular"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="overlay">
+          <object class="GtkLabel">
+            <property name="label">Dune path, 14 July 2026</property>
+            <property name="halign">center</property>
+            <property name="valign">end</property>
+            <property name="margin-bottom">12</property>
+            <style><class name="osd"/><class name="caption"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

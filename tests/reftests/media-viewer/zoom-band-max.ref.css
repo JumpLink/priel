@@ -1,0 +1,46 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/media-viewer.md, "States" and "CSS nodes and stylesheet". Written by gen-ref.py.
+ * Here .picture stands in for the app's item, .tile for a thumbnail of the gallery behind the
+ * viewer, and .clip for the clip the widget applies in its own snapshot. */
+
+.dimming { background: var(--shade-color); }
+.backdrop { background: var(--window-bg-color); }
+
+.counter,
+.caption {
+  padding: 4px 12px;
+  border-radius: 9999px;
+}
+
+@media (prefers-contrast: more) {
+  .counter,
+  .caption { box-shadow: 0 0 0 1px currentColor; }
+}
+
+/* The item is a photograph, so it is the same pixels in every variant. The period is in pixels,
+ * so two zoom levels are a different number of stripes and not one gradient stretched. */
+.picture {
+  background-image: repeating-linear-gradient(135deg,
+    rgb(46 92 138) 0px, rgb(46 92 138) 20px, rgb(188 214 239) 20px, rgb(188 214 239) 40px);
+}
+
+.tile {
+  min-width: 108px;
+  min-height: 108px;
+  background-image: repeating-linear-gradient(45deg,
+    rgb(120 102 76) 0px, rgb(120 102 76) 8px, rgb(214 198 160) 8px, rgb(214 198 160) 16px);
+}
+
+/* Three columns of 108 px tiles, 12 px side margins, 6 px gaps, the first row at y 100. */
+.gallery { margin: 100px 12px 0 12px; }
+
+/* zoom 5, the band's upper cap: clipped by the screen */
+.backdrop { opacity: 1; }
+.chrome { opacity: 0; }
+.p0 { min-width: 1800px; min-height: 1200px; margin-top: -230px; }
+.p0:dir(ltr) { margin-left: -720px; }
+.p0:dir(rtl) { margin-right: -720px; }
