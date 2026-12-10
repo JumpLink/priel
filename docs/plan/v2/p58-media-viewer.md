@@ -1,6 +1,6 @@
 # P58 — `PrielMediaViewer`
 
-Status: resumed 2026-12-09 by [the remaining-work plan](../README.md): the Photos app's viewer moves into `src/`, and Photos uses it
+Status: resumed 2026-12-09 by [the remaining-work plan](../README.md): the Photos app's viewer moves into `src/`, and Photos uses it; built on `phase/p58` (`b5159fb`, 2026-12-10), held: its flick handoff gate fails (viewer 4 of 10, pager 7 of 10, interleaved at load 3-4.7). `handed` is steady at 1.00 of the trace; the failures are a low `fv`, partly the estimator's 100 ms window landing on a different number of coalesced events (both demos), partly drag frames of up to 50 ms in viewer runs 08-10 while the pager runs between them stayed at 16.7 ms. Next: profile the viewer's drag frames; the CSVs are not kept
 Executor: `paid-sonnet` · Needs: P50, P57, P06, P09, P12 · Unblocks: P65
 
 **Goal.** The viewer VibeOS Software wrote by hand (`software/src/sw-viewer.h`), in the shape
