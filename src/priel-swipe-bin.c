@@ -378,6 +378,39 @@ in_back_strip (PrielSwipeBin *self,
   return in_view.x < self->preset.edge_strip_px;
 }
 
+/* The second strip (docs/design/sidebar-gesture.md): a collapsed AdwOverlaySplitView opens its
+ * sidebar from a strip along the sidebar's edge, and under decision 0001's rule 2 navigation keeps
+ * that strip. The row leaves the side whose swipe would open the sidebar to a touch that starts
+ * inside it. The rectangle comes from the split view, already mirrored for RTL; a scroll has no
+ * position and is never inside. */
+static gboolean
+in_show_strip (PrielSwipeBin *self,
+               Side           side,
+               double         x,
+               double         y)
+{
+  GtkWidget       *split = gtk_widget_get_ancestor (GTK_WIDGET (self), ADW_TYPE_OVERLAY_SPLIT_VIEW);
+  GdkRectangle     area;
+  graphene_point_t in_split;
+  GtkPackType      position;
+
+  if (x < 0 || !split || !adw_overlay_split_view_get_collapsed (ADW_OVERLAY_SPLIT_VIEW (split)) ||
+      !adw_overlay_split_view_get_enable_show_gesture (ADW_OVERLAY_SPLIT_VIEW (split)) ||
+      adw_swipeable_get_progress (ADW_SWIPEABLE (split)) > 0)
+    return FALSE;
+
+  position = adw_overlay_split_view_get_sidebar_position (ADW_OVERLAY_SPLIT_VIEW (split));
+  if ((position == GTK_PACK_START) != (side == SIDE_START))
+    return FALSE;
+
+  adw_swipeable_get_swipe_area (ADW_SWIPEABLE (split), ADW_NAVIGATION_DIRECTION_FORWARD, TRUE, &area);
+  if (!gtk_widget_compute_point (GTK_WIDGET (self), split, &GRAPHENE_POINT_INIT (x, y), &in_split))
+    return FALSE;
+
+  return in_split.x >= area.x && in_split.x < area.x + area.width &&
+         in_split.y >= area.y && in_split.y < area.y + area.height;
+}
+
 static gboolean
 side_openable (PrielSwipeBin *self,
                Side           side)
@@ -874,8 +907,8 @@ prepare_directions (PrielSwipeBin *self,
 
   switch (self->phase) {
   case PRIEL_SWIPE_PHASE_REST:
-    start = side_openable (self, SIDE_START) && !in_back_strip (self, x, y);
-    end = side_openable (self, SIDE_END);
+    start = side_openable (self, SIDE_START) && !in_back_strip (self, x, y) && !in_show_strip (self, SIDE_START, x, y);
+    end = side_openable (self, SIDE_END) && !in_show_strip (self, SIDE_END, x, y);
     break;
   case PRIEL_SWIPE_PHASE_CANCEL:
     start = end = TRUE;
