@@ -1052,8 +1052,32 @@ value_changed_cb (GtkAdjustment   *adj,
    * the drag's base away under the finger. Keyboard, focus, the scrollbar and an assistive tool
    * all reach the adjustment from a dispatched event or action, which GDK delivers between frames,
    * never inside one (docs/plan/v2/p72-scroll-stutter.md). */
-  if (self->in_frame)
+  if (self->in_frame) {
+    double value = gtk_adjustment_get_value (adj);
+
+    /* What the child rounds away (child_quantise_px and less) stays ignored, as above. More than
+     * that is not rounding: a list view that re-anchors on a row whose height it had only
+     * estimated moves the value for a reason, and that position is the child's to own
+     * (docs/design/scroll-view.md, "What the child rounds away"). Mid-fling the next tick would
+     * write the stale origin's curve and erase the correction on the screen -- whole lists a
+     * screen off where the finger had let go, +522 px in one frame on the OnePlus 6T
+     * (docs/plan/v3/p98-list-jump.md) -- so a flinging axis takes the correction with it: the
+     * origin moves by what the child moved the value, the coast stops that much short, and the
+     * fling keeps running, unlike the same write outside a frame, which stops it
+     * (docs/design/scroll-view.md, "Someone else writes the adjustment"). */
+    for (int a = 0; a < 2; a++) {
+      Axis *ax = &self->axes[a];
+
+      if (ax->adj != adj || !ax->flinging)
+        continue;
+
+      if (fabs (value - ax->want) > self->preset.child_quantise_px) {
+        ax->origin += value - ax->want;
+        ax->want = value;
+      }
+    }
     return;
+  }
 
   for (int a = 0; a < 2; a++) {
     Axis *ax = &self->axes[a];
