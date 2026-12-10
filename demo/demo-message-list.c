@@ -4,6 +4,7 @@
  */
 
 #include "demo-message-list.h"
+#include "demo-swipe-registry.h"
 
 #include <adwaita.h>
 #include <glib/gi18n.h>
@@ -269,6 +270,7 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
     GtkWidget *bin = g_object_new (PRIEL_TYPE_SWIPE_BIN, "start-action", start, "end-action", end,
                                    "allow-mouse-drag", config->mouse_drag, NULL);
 
+    demo_swipe_registry_add (bin);
     priel_swipe_bin_set_child (PRIEL_SWIPE_BIN (bin), outer);
     outer = bin;
   }
