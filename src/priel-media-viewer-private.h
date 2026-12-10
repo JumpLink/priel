@@ -109,6 +109,11 @@ EbbSwipeTracker *priel_media_viewer_get_tracker (PrielMediaViewer *self,
 const char *priel_media_viewer_get_description (PrielMediaViewer *self);
 /* What the viewer last set as GTK_ACCESSIBLE_PROPERTY_MODAL: GTK has no public reader for it. */
 gboolean priel_media_viewer_get_modal (PrielMediaViewer *self);
+/* Where the current item is drawn and the window it shows through (the whole viewer when nothing
+ * clips it), in the viewer's coordinates: what an app's test compares with its tile. */
+void priel_media_viewer_get_item_rects (PrielMediaViewer *self,
+                                        graphene_rect_t  *picture,
+                                        graphene_rect_t  *clip);
 /* What update_actions () last set for the widget action NAME ("viewer.next"): the one place that sets them. */
 gboolean priel_media_viewer_get_action_enabled (PrielMediaViewer *self,
                                                 const char       *name);

@@ -2946,3 +2946,15 @@ priel_media_viewer_get_action_enabled (PrielMediaViewer *self,
       return self->action_enabled[i];
   g_return_val_if_reached (FALSE);
 }
+
+void
+priel_media_viewer_get_item_rects (PrielMediaViewer *self,
+                                   graphene_rect_t  *picture,
+                                   graphene_rect_t  *clip)
+{
+  gboolean has_clip = FALSE;
+
+  slot_rect (self, 1, picture, clip, &has_clip);
+  if (!has_clip)
+    graphene_rect_init (clip, 0, 0, area_w (self), area_h (self));
+}
