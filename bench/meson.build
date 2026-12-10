@@ -25,7 +25,7 @@ fs = import('fs')
 
 py = import('python').find_installation('python3')
 trace_list = run_command(py, '-c',
-  'import glob; print("\\n".join(sorted(p.replace(chr(92), "/") for p in glob.glob("traces/*.trace"))))',
+  'import glob; print("\\n".join(sorted(p.replace(chr(92), "/") for p in glob.glob("traces/*.trace") + glob.glob("traces/media-viewer/*.trace"))))',
   check: true)
 foreach trace : trace_list.stdout().strip().split('\n')
   test('replay ' + fs.stem(trace), bench_replay,

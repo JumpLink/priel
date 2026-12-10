@@ -104,6 +104,39 @@ def main():
     b, _ = segment(t + 60, (140, 400), (220, 400), 240, tid=1)
     write(d, 'catch-settle', S, 'slow short drag, release, a second finger catches the springing row', a + b, displacement=60)
 
+    # PrielMediaViewer (docs/design/touch-arbitration.md V50 to V55, docs/design/media-viewer.md):
+    # the vectors that have no trace yet, and the three display tests the viewer adds.
+    # Their own directory: the tracker corpus plays every trace of the top one as a single horizontal
+    # touch, which an exact tie and a two-finger pinch are not.
+    v = os.path.join(d, 'media-viewer')
+    os.makedirs(v, exist_ok=True)
+    body, _ = segment(0, (300, 400), (60, 400), 600)
+    write(v, 'slow-drag-left', S, 'slow horizontal drag towards the start, 240 px in 600 ms', body, displacement=-240)
+
+    body, _ = segment(0, (180, 300), (180, 540), 400)
+    write(v, 'slow-drag-down', S, 'vertical drag down, 240 px in 400 ms', body, axis='vertical', displacement=240)
+
+    body, _ = segment(0, (100, 300), (260, 460), 400)
+    write(v, 'diagonal-tie', S, 'diagonal drag, 160 right and 160 down: an exact tie', body, displacement=160)
+
+    body, _ = segment(0, (60, 400), (260, 400), 500)
+    write(v, 'slow-drag-200', S, 'slow horizontal drag, 200 px in 500 ms', body, displacement=200)
+
+    # Two fingers apart: from (140, 400) and (220, 400) to (80, 400) and (280, 400) in 300 ms.
+    a, _ = segment(0, (140, 400), (80, 400), 300, tid=0)
+    b, _ = segment(0, (220, 400), (280, 400), 300, tid=1)
+    merged = sorted(a + b, key=lambda l: int(l.split()[0]))
+    write(v, 'pinch-apart', S, 'two fingers apart, 60 px each, in 300 ms', merged, displacement=-60)
+
+    # A dismiss released at 100 px, slow enough for no flick, and two fingers landing 50 ms later,
+    # while the viewer springs back: the pinch claims and the settle is dropped.
+    a, t = segment(0, (180, 300), (180, 400), 400, tid=0)
+    b, _ = segment(t + 50, (140, 500), (80, 500), 300, tid=1)
+    c, _ = segment(t + 50, (220, 500), (280, 500), 300, tid=2)
+    merged = sorted(a + b + c, key=lambda l: int(l.split()[0]))
+    write(v, 'dismiss-then-pinch', S, 'dismiss released at 100 px, two fingers land 50 ms later', merged,
+          axis='vertical', displacement=100)
+
     # Boundary pairs of the commit decision (see AGENTS.md): px at width 100 and 400, px/s at release.
     for width, px in ((100, 71), (100, 72), (400, 139), (400, 140)):
         body, _ = segment(0, (10, 300), (10 + px, 300), 400)
