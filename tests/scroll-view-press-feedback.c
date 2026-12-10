@@ -205,6 +205,22 @@ test_catch_lights_no_row (void)
   fixture_done (&f);
 }
 
+/* A long fling recycles the rows: the one the emulated pointer entered is unmapped, GTK picks the
+ * row now under the stored point and hovers it, and it rides the scroll after the finger is gone. */
+static void
+test_fling_lights_no_hover (void)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  inject ("fling");
+  g_assert_cmpfloat (gtk_adjustment_get_value (priel_scroll_view_get_vadjustment (f.view)), >, 250);
+  if (f.lit_frames)
+    g_test_message ("%u of %u frames lit:\n%s", f.lit_frames, f.frames, f.log->str);
+  g_assert_cmpuint (f.lit_frames, ==, 0);
+  fixture_done (&f);
+}
+
 /* A tap ends with no leave from the emulated pointer: the row must not stay hovered after it. */
 static void
 test_tap_leaves_no_hover (void)
@@ -235,6 +251,7 @@ main (int   argc,
   g_test_add_func ("/press-feedback/drag-lights-no-row", test_drag_lights_no_row);
   g_test_add_func ("/press-feedback/rest-then-drag-lights-no-row", test_rest_then_drag_lights_no_row);
   g_test_add_func ("/press-feedback/catch-lights-no-row", test_catch_lights_no_row);
+  g_test_add_func ("/press-feedback/fling-lights-no-hover", test_fling_lights_no_hover);
   g_test_add_func ("/press-feedback/tap-leaves-no-hover", test_tap_leaves_no_hover);
   return g_test_run ();
 }
