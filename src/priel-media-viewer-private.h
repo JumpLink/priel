@@ -107,5 +107,10 @@ GtkWidget *priel_media_viewer_get_item_widget (PrielMediaViewer *self,
 EbbSwipeTracker *priel_media_viewer_get_tracker (PrielMediaViewer *self,
                                                  PrielMediaOwner   owner);
 const char *priel_media_viewer_get_description (PrielMediaViewer *self);
+/* What the viewer last set as GTK_ACCESSIBLE_PROPERTY_MODAL: GTK has no public reader for it. */
+gboolean priel_media_viewer_get_modal (PrielMediaViewer *self);
+/* What update_actions () last set for the widget action NAME ("viewer.next"): the one place that sets them. */
+gboolean priel_media_viewer_get_action_enabled (PrielMediaViewer *self,
+                                                const char       *name);
 
 G_END_DECLS

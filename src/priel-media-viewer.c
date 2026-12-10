@@ -115,6 +115,8 @@ struct _PrielMediaViewer
   graphene_rect_t tile;
   gboolean        have_tile;
   gboolean        fading;
+  gboolean        modal;
+  gboolean        action_enabled[8];
   double          backdrop_alpha;
   double          fade_from;
 
@@ -699,14 +701,25 @@ update_actions (PrielMediaViewer *self)
   self->zin_enabled = self->v.zoom < self->preset.zoom_max - VIEW_EPSILON;
   self->zout_enabled = self->v.zoom > 1 + VIEW_EPSILON;
 
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.close", TRUE);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.previous", open && self->position > 0);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.first", open && self->position > 0);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.next", open && self->position + 1 < n);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.last", open && self->position + 1 < n);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.zoom-in", open && self->zin_enabled);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.zoom-out", open && self->zout_enabled);
-  gtk_widget_action_set_enabled (GTK_WIDGET (self), "viewer.zoom-reset", open && self->zout_enabled);
+  const struct
+  {
+    const char *name;
+    gboolean    enabled;
+  } states[] = {
+    { "viewer.close", TRUE },
+    { "viewer.previous", open && self->position > 0 },
+    { "viewer.first", open && self->position > 0 },
+    { "viewer.next", open && self->position + 1 < n },
+    { "viewer.last", open && self->position + 1 < n },
+    { "viewer.zoom-in", open && self->zin_enabled },
+    { "viewer.zoom-out", open && self->zout_enabled },
+    { "viewer.zoom-reset", open && self->zout_enabled },
+  };
+
+  for (guint i = 0; i < G_N_ELEMENTS (states); i++) {
+    gtk_widget_action_set_enabled (GTK_WIDGET (self), states[i].name, states[i].enabled);
+    self->action_enabled[i] = states[i].enabled;
+  }
 }
 
 static void
@@ -760,6 +773,7 @@ finish_close (PrielMediaViewer *self)
   set_chrome_state (self, FALSE);
   gtk_widget_set_can_target (GTK_WIDGET (self), FALSE);
   self->v = (PrielMediaView){ 0, 0, 0, 0, 0, 1, 0, 0 };
+  self->modal = FALSE;
   gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_MODAL, FALSE, -1);
   update_actions (self);
   apply_view (self);
@@ -1375,6 +1389,9 @@ priel_media_viewer_get_claimable (PrielMediaViewer *self,
 void
 priel_media_viewer_prepare_touch (PrielMediaViewer *self)
 {
+  /* A new touch or scroll is a new gesture: M18's ignore of the rest of the old one ends. */
+  if (!self->pinch_active)
+    self->ignore_drag = FALSE;
   gboolean after = priel_media_viewer_get_claimable (self, PRIEL_MEDIA_OWNER_PAGING, 1);
   gboolean before = priel_media_viewer_get_claimable (self, PRIEL_MEDIA_OWNER_PAGING, -1);
 
@@ -1391,8 +1408,6 @@ probe_drag_begin_cb (GtkGestureDrag *gesture,
                      PrielMediaViewer *self)
 {
   set_quiet (self, gtk_gesture_get_device (GTK_GESTURE (gesture)));
-  if (!self->pinch_active)
-    self->ignore_drag = FALSE;
   priel_media_viewer_prepare_touch (self);
 }
 
@@ -2372,16 +2387,6 @@ priel_media_viewer_init (PrielMediaViewer *self)
   g_signal_connect (self->legacy, "event", G_CALLBACK (legacy_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), self->legacy);
 
-  /* The vertical tracker first: on an exact tie the vertical one wins. */
-  self->dismiss = ebb_swipe_tracker_new (GTK_WIDGET (self), GTK_ORIENTATION_VERTICAL, &self->dismiss_preset);
-  ebb_swipe_tracker_set_mouse_enabled (self->dismiss, FALSE);
-  ebb_swipe_tracker_set_direction_enabled (self->dismiss, EBB_SWIPE_POSITIVE, FALSE);
-  ebb_swipe_tracker_set_direction_enabled (self->dismiss, EBB_SWIPE_NEGATIVE, FALSE);
-  g_signal_connect (self->dismiss, "begin", G_CALLBACK (dismiss_begin_cb), self);
-  g_signal_connect (self->dismiss, "update", G_CALLBACK (dismiss_update_cb), self);
-  g_signal_connect (self->dismiss, "end", G_CALLBACK (dismiss_end_cb), self);
-  g_signal_connect (self->dismiss, "cancel", G_CALLBACK (dismiss_cancel_cb), self);
-
   self->paging = ebb_swipe_tracker_new (GTK_WIDGET (self), GTK_ORIENTATION_HORIZONTAL, &self->preset);
   ebb_swipe_tracker_set_mouse_enabled (self->paging, FALSE);
   ebb_swipe_tracker_set_direction_enabled (self->paging, EBB_SWIPE_POSITIVE, FALSE);
@@ -2391,6 +2396,17 @@ priel_media_viewer_init (PrielMediaViewer *self)
   g_signal_connect (self->paging, "update", G_CALLBACK (paging_update_cb), self);
   g_signal_connect (self->paging, "end", G_CALLBACK (paging_end_cb), self);
   g_signal_connect (self->paging, "cancel", G_CALLBACK (paging_cancel_cb), self);
+
+  /* The vertical tracker is made second: GTK offers an event to the controller added last first,
+   * and on an exact tie the vertical one wins. */
+  self->dismiss = ebb_swipe_tracker_new (GTK_WIDGET (self), GTK_ORIENTATION_VERTICAL, &self->dismiss_preset);
+  ebb_swipe_tracker_set_mouse_enabled (self->dismiss, FALSE);
+  ebb_swipe_tracker_set_direction_enabled (self->dismiss, EBB_SWIPE_POSITIVE, FALSE);
+  ebb_swipe_tracker_set_direction_enabled (self->dismiss, EBB_SWIPE_NEGATIVE, FALSE);
+  g_signal_connect (self->dismiss, "begin", G_CALLBACK (dismiss_begin_cb), self);
+  g_signal_connect (self->dismiss, "update", G_CALLBACK (dismiss_update_cb), self);
+  g_signal_connect (self->dismiss, "end", G_CALLBACK (dismiss_end_cb), self);
+  g_signal_connect (self->dismiss, "cancel", G_CALLBACK (dismiss_cancel_cb), self);
 
   self->pan_drag = gtk_gesture_drag_new ();
   g_signal_connect (self->pan_drag, "drag-begin", G_CALLBACK (pan_begin_cb), self);
@@ -2553,6 +2569,7 @@ begin_open (PrielMediaViewer *self,
   self->v = (PrielMediaView){ 0, 0, 0, 0, 0, 1, 0, 0 };
   self->chrome_before = TRUE;
   set_chrome_state (self, FALSE);
+  self->modal = TRUE;
   gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_MODAL, TRUE, -1);
 
   if (!self->have_tile || reduced_motion (self)) {
@@ -2909,4 +2926,23 @@ const char *
 priel_media_viewer_get_description (PrielMediaViewer *self)
 {
   return self->description;
+}
+
+gboolean
+priel_media_viewer_get_modal (PrielMediaViewer *self)
+{
+  return self->modal;
+}
+
+gboolean
+priel_media_viewer_get_action_enabled (PrielMediaViewer *self,
+                                       const char       *name)
+{
+  static const char *const names[] = { "viewer.close", "viewer.previous", "viewer.first", "viewer.next",
+                                       "viewer.last", "viewer.zoom-in", "viewer.zoom-out", "viewer.zoom-reset" };
+
+  for (guint i = 0; i < G_N_ELEMENTS (names); i++)
+    if (g_str_equal (names[i], name))
+      return self->action_enabled[i];
+  g_return_val_if_reached (FALSE);
 }
