@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- hero: half-way out of the first tile -->
+<!-- Written by gen-ui.py. Edit that, not this. -->
+<interface>
+  <object class="GtkOverlay" id="root">
+    <child>
+      <object class="GtkBox"/>
+    </child>
+    <child type="overlay">
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="valign">start</property>
+        <property name="spacing">6</property>
+        <style><class name="gallery"/></style>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="spacing">6</property>
+            <property name="homogeneous">true</property>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          <child>
+            <object class="GtkBox">
+              <style><class name="tile"/></style>
+            </object>
+          </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child type="overlay">
+      <object class="PrielMediaViewer" id="viewer"/>
+    </child>
+  </object>
+</interface>

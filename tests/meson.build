@@ -363,6 +363,26 @@ foreach state : [ 'rest', 'dragging', 'dragging-previous', 'landed', 'skipping',
   endforeach
 endforeach
 
+# PrielMediaViewer in every row of its state table against its stock-widget reference
+# (plan P58, docs/design/media-viewer.md "States"): exact, in LTR and RTL.
+media_viewer_reftest = executable('media-viewer-reftest',
+  'media-viewer-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+media_viewer_dir = meson.current_source_dir() / 'reftests' / 'media-viewer'
+foreach state : [ 'rest', 'chrome-hidden', 'captioned', 'paging', 'paging-at-end', 'dragging-away', 'zoomed',
+                  'zoomed-panned', 'zoom-band-min', 'zoom-band-max', 'hero' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest media-viewer: ' + state + ' ' + dir, media_viewer_reftest,
+      args: [ media_viewer_dir / state + '.ui', meson.current_build_dir() / 'media-viewer-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
 # PrielSwipeBin on injected touch (plan P14): the arm distance, one pixel short, the list.
 if have_inject
   test('swipe bin display',

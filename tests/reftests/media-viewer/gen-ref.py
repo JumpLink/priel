@@ -130,6 +130,7 @@ CHROME = '''    <child type="overlay">
             <child>
               <object class="GtkButton">
                 <property name="icon-name">zoom-out-symbolic</property>
+                <property name="sensitive">false</property>
                 <style><class name="osd"/><class name="circular"/></style>
               </object>
             </child>

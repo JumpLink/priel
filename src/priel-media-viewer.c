@@ -68,6 +68,9 @@
 /* AdwFloatingSheet's MIN_SCALE: the scale of a picture that is leaving. */
 #define DISMISS_MIN_SCALE 0.8
 
+/* Far below a pixel: it keeps a half from falling either way on a float's last digit. */
+#define ROUND_SLACK 1e-9
+
 /* The spring's own epsilon: below it two views are the same view. */
 #define VIEW_EPSILON 0.001
 
@@ -112,6 +115,7 @@ struct _PrielMediaViewer
   graphene_rect_t tile;
   gboolean        have_tile;
   gboolean        fading;
+  double          backdrop_alpha;
   double          fade_from;
 
   gboolean chrome_visible;
@@ -423,7 +427,8 @@ slot_rect (PrielMediaViewer *self,
   double          W = area_w (self), H = area_h (self);
   graphene_rect_t fit;
   double          w, h, cx, cy, page = self->v.page;
-  double          sign = is_rtl (self) ? -1 : 1;
+  gboolean        rtl = is_rtl (self);
+  double          sign = rtl ? -1 : 1;
 
   if (has_clip)
     *has_clip = FALSE;
@@ -468,7 +473,15 @@ slot_rect (PrielMediaViewer *self,
     cy += self->v.dy;
   }
 
-  graphene_rect_init (rect, round (cx - w / 2), round (cy - h / 2), MAX (1, round (w)), MAX (1, round (h)));
+  /* Whole pixels, with a half going to the start side in the logical direction, so that a picture
+   * in RTL is the mirror image of the same picture in LTR. */
+  w = MAX (1, round (w));
+  h = MAX (1, round (h));
+  {
+    double lx = floor ((rtl ? W - cx : cx) - w / 2 + 0.5 - ROUND_SLACK);
+
+    graphene_rect_init (rect, rtl ? W - lx - w : lx, floor (cy - h / 2 + 0.5 - ROUND_SLACK), w, h);
+  }
 }
 
 /* ---- the chrome ---- */
@@ -569,7 +582,7 @@ chrome_allocate (GtkWidget *chrome,
   place (chrome, self->zoom_out, width - CHROME_MARGIN - zw - CHROME_GAP - zw, CHROME_MARGIN + (row - zh) / 2, zw, zh, rtl, width);
 
   child_size (self->counter, width, &cw, &ch);
-  place (chrome, self->counter, (width - cw) / 2, CHROME_MARGIN + (row - ch) / 2, cw, ch, rtl, width);
+  place (chrome, self->counter, (width - cw + 1) / 2, CHROME_MARGIN + (row - ch) / 2, cw, ch, FALSE, width);
 
   if (self->app_chrome && gtk_widget_should_layout (self->app_chrome)) {
     int aw = MAX (1, width - 2 * CHROME_MARGIN), ah;
@@ -583,7 +596,9 @@ chrome_allocate (GtkWidget *chrome,
     int kw, kh;
 
     child_size (self->caption_label, MAX (1, width - 2 * CHROME_MARGIN), &kw, &kh);
-    place (chrome, self->caption_label, (width - kw) / 2, bottom - kh, kw, kh, rtl, width);
+    /* Centred is centred in both directions, and a half pixel goes to the end side as in GtkWidget's
+     * own halign. */
+    place (chrome, self->caption_label, (width - kw + 1) / 2, bottom - kh, kw, kh, FALSE, width);
   }
 }
 
@@ -594,8 +609,7 @@ apply_view (PrielMediaViewer *self)
 {
   double opacity = 1;
 
-  gtk_widget_set_opacity (self->backdrop, CLAMP (self->v.reveal, 0, 1));
-  gtk_widget_set_opacity (self->dimming, 1);
+  self->backdrop_alpha = CLAMP (self->v.reveal, 0, 1);
 
   if (self->fading && self->fade_from > 0)
     opacity = CLAMP (self->v.reveal / self->fade_from, 0, 1);
@@ -1852,7 +1866,11 @@ snapshot (GtkWidget   *widget,
     return;
 
   gtk_widget_snapshot_child (widget, self->dimming, snapshot);
+  /* Pushed here and not through gtk_widget_set_opacity (), which keeps eight bits: the reveal is a
+   * driven value and has to reach the screen as it is. */
+  gtk_snapshot_push_opacity (snapshot, self->backdrop_alpha);
   gtk_widget_snapshot_child (widget, self->backdrop, snapshot);
+  gtk_snapshot_pop (snapshot);
 
   for (int slot = 0; slot < 3; slot++) {
     graphene_rect_t rect, clip;
@@ -2261,7 +2279,7 @@ priel_media_viewer_class_init (PrielMediaViewerClass *klass)
 static GtkWidget *
 private_node (const char *css_class)
 {
-  GtkWidget *widget = g_object_new (GTK_TYPE_WIDGET, NULL);
+  GtkWidget *widget = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
 
   gtk_widget_add_css_class (widget, css_class);
   gtk_widget_set_can_target (widget, FALSE);
@@ -2309,7 +2327,8 @@ priel_media_viewer_init (PrielMediaViewer *self)
   gtk_widget_set_parent (self->backdrop, GTK_WIDGET (self));
 
   layout = gtk_custom_layout_new (NULL, chrome_measure, chrome_allocate);
-  self->chrome = g_object_new (GTK_TYPE_WIDGET, "layout-manager", layout, NULL);
+  self->chrome = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_layout_manager (self->chrome, layout);
   gtk_widget_add_css_class (self->chrome, "chrome");
   gtk_widget_set_can_target (self->chrome, FALSE);
   gtk_widget_set_parent (self->chrome, GTK_WIDGET (self));
@@ -2516,37 +2535,21 @@ priel_media_viewer_set_tile_func (PrielMediaViewer        *self,
   self->tile_free = user_data_free_func;
 }
 
-/**
- * priel_media_viewer_open:
- * @self: a viewer
- * @position: the item to show
- *
- * Opens the viewer on an item, growing it out of its tile if there is one.
- */
-void
-priel_media_viewer_open (PrielMediaViewer *self,
-                         guint             position)
+/* The state of an open viewer that has not begun to move: nothing shows yet, the item waits at the
+ * start of its grow or its fade. */
+static void
+begin_open (PrielMediaViewer *self,
+            guint             position,
+            gboolean          from_func)
 {
-  PrielMediaView to = { 0, 0, 0, 1, 1, 1, 0, 0 };
-  GtkRoot       *root;
-
-  g_return_if_fail (PRIEL_IS_MEDIA_VIEWER (self));
-  g_return_if_fail (self->model != NULL);
-
-  if (position >= n_items (self)) {
-    g_warning ("PrielMediaViewer: position %u is out of range", position);
-    return;
-  }
-  if (self->open) {
-    priel_media_viewer_set_position (self, position);
-    return;
-  }
+  GtkRoot *root;
 
   gtk_widget_set_visible (GTK_WIDGET (self), TRUE);
   self->open = TRUE;
   gtk_widget_set_can_target (GTK_WIDGET (self), TRUE);
   show_position (self, position);
-  refresh_tile (self);
+  if (from_func)
+    refresh_tile (self);
   self->v = (PrielMediaView){ 0, 0, 0, 0, 0, 1, 0, 0 };
   self->chrome_before = TRUE;
   set_chrome_state (self, FALSE);
@@ -2564,7 +2567,34 @@ priel_media_viewer_open (PrielMediaViewer *self,
   if (root && gtk_root_get_focus (root) && !gtk_widget_is_ancestor (gtk_root_get_focus (root), GTK_WIDGET (self)))
     g_set_weak_pointer (&self->prev_focus, gtk_root_get_focus (root));
   gtk_widget_grab_focus (GTK_WIDGET (self));
+}
 
+/**
+ * priel_media_viewer_open:
+ * @self: a viewer
+ * @position: the item to show
+ *
+ * Opens the viewer on an item, growing it out of its tile if there is one.
+ */
+void
+priel_media_viewer_open (PrielMediaViewer *self,
+                         guint             position)
+{
+  PrielMediaView to = { 0, 0, 0, 1, 1, 1, 0, 0 };
+
+  g_return_if_fail (PRIEL_IS_MEDIA_VIEWER (self));
+  g_return_if_fail (self->model != NULL);
+
+  if (position >= n_items (self)) {
+    g_warning ("PrielMediaViewer: position %u is out of range", position);
+    return;
+  }
+  if (self->open) {
+    priel_media_viewer_set_position (self, position);
+    return;
+  }
+
+  begin_open (self, position, TRUE);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_OPEN]);
   start_settle (self, &to, SETTLE_OPEN, 0);
 }
@@ -2799,6 +2829,11 @@ priel_media_viewer_set_view (PrielMediaViewer     *self,
                              const PrielMediaView *view)
 {
   stop_animation (self);
+  if (!self->open) {
+    begin_open (self, self->position, FALSE);
+    stop_animation (self);
+    self->fading = FALSE;
+  }
   self->v = *view;
   clear_neighbours (self);
   apply_view (self);

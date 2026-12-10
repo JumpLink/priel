@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* The item and the tile of the app, as gen-ref.py has them. Written by gen-ui.py. */
+.picture {
+  background-image: repeating-linear-gradient(135deg,
+    rgb(46 92 138) 0px, rgb(46 92 138) 20px, rgb(188 214 239) 20px, rgb(188 214 239) 40px);
+}
+
+.tile {
+  min-width: 108px;
+  min-height: 108px;
+  background-image: repeating-linear-gradient(45deg,
+    rgb(120 102 76) 0px, rgb(120 102 76) 8px, rgb(214 198 160) 8px, rgb(214 198 160) 16px);
+}
+
+.gallery { margin: 100px 12px 0 12px; }

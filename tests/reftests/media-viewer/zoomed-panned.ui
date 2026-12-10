@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- zoomed-panned: zoom 2.5, panned to its start-side limit -->
+<!-- Written by gen-ui.py. Edit that, not this. -->
+<interface>
+  <object class="GtkOverlay" id="root">
+    <child>
+      <object class="GtkBox"/>
+    </child>
+    <child type="overlay">
+      <object class="PrielMediaViewer" id="viewer"/>
+    </child>
+  </object>
+</interface>
