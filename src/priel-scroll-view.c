@@ -680,6 +680,8 @@ unhover (PrielScrollView *self,
          GtkWidget       *widget)
 {
   self->hover_visits++;
+  if (!(gtk_widget_get_state_flags (widget) & GTK_STATE_FLAG_PRELIGHT))
+    return;
   gtk_widget_unset_state_flags (widget, GTK_STATE_FLAG_PRELIGHT);
   for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
     unhover (self, c);
