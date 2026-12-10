@@ -786,6 +786,24 @@ press_begin (PrielScrollView *self,
   self->press_delay_id = g_timeout_add ((guint) self->preset.press_delay_ms, G_SOURCE_FUNC (press_delay_cb), self);
 }
 
+/* A touch the view claims at once, on a coast it catches, never reaches press_begin. GTK's implicit
+ * grab has set :active on the row under the finger all the same (gtkwindow.c, set_widget_active_state),
+ * and nothing else would take it off. */
+static void
+press_strip (PrielScrollView *self,
+             double           x,
+             double           y)
+{
+  GtkWidget *w = gtk_widget_pick (GTK_WIDGET (self), x, y, GTK_PICK_DEFAULT);
+
+  if (self->press_flash_id) {
+    g_clear_handle_id (&self->press_flash_id, g_source_remove);
+    press_chain (self, FALSE);
+  }
+  for (; w && w != GTK_WIDGET (self); w = gtk_widget_get_parent (w))
+    gtk_widget_unset_state_flags (w, GTK_STATE_FLAG_ACTIVE);
+}
+
 /* The view claims: a list that scrolls shows no pressed row. */
 static void
 press_claim (PrielScrollView *self)
@@ -924,6 +942,7 @@ drag_begin_cb (GtkGestureDrag  *gesture,
     gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
     self->drag_state = DRAG_CLAIMED;
     press_cancel (self);
+    press_strip (self, x, y);
     return;
   }
 
