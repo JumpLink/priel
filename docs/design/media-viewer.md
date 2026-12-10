@@ -833,3 +833,5 @@ the refresh view's number and not its field, so the review can tune either witho
 other. Decision 8's buttons are Adwaita's 34 px because the vocabulary has no touch-target size,
 not because no thumb is expected on them: the review checks them under a thumb as well.
 
+
+Signed off: 2026-12-10 (orchestrating session, by delegation per 0008: all thirteen as recommended after the Fable revision; decisions 4, 5, 6, 8 and 11 go to the device review in P66)
