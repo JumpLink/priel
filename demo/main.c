@@ -914,7 +914,15 @@ run_feel_cases (PrielDemoWindow *window)
   priel_scroll_view_start_fling (PRIEL_SCROLL_VIEW (scroller), GTK_ORIENTATION_VERTICAL, -4000);
   spin (30);
   caught = flick_release_velocity (scroller);
-  check (alone > 0 && caught < 1.3 * alone && caught > 0.7 * alone, "a flick on a running fling is its own velocity");
+  {
+    gboolean own = alone > 0 && caught < 1.3 * alone && caught > 0.7 * alone;
+
+    /* The two values are the diagnosis: which hand collapsed, and by how much (P99d). */
+    if (!own)
+      g_printerr ("feel: the flick at rest hands %.1f px/s, the one on the running fling %.1f px/s\n",
+                  alone, caught);
+    check (own, "a flick on a running fling is its own velocity");
+  }
 
   /* An over-pull moves the content and returns to 0. */
   gtk_adjustment_set_value (adjustment, 0);
