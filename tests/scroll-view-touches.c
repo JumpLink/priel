@@ -245,6 +245,64 @@ test_fling_coasts_on_a_list_view (void)
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
+typedef struct
+{
+  Fixture *f;
+  GArray  *values;
+  GArray  *motions;
+} Frames;
+
+static void
+record_frame (GdkFrameClock *clock G_GNUC_UNUSED,
+              Frames              *frames)
+{
+  double value = gtk_adjustment_get_value (frames->f->vadj);
+  int    motion = priel_scroll_view_get_motion (frames->f->view, GTK_ORIENTATION_VERTICAL);
+
+  g_array_append_val (frames->values, value);
+  g_array_append_val (frames->motions, motion);
+}
+
+/* The coast starts where the finger left: the frame after the lift already moves by what the curve
+ * covers in one frame. The curve's clock used to start at that frame's own time, so it showed t = 0,
+ * the content stood still for a frame between a 27 px step of the finger and a 27 px step of the
+ * coast, and Pascal felt the hitch on the 6T (2026-12-10). The first frames of a coast are its
+ * fastest: at the slowest velocity the injector hands over (~480 px/s) a frame is ~8 px. */
+static void
+test_fling_moves_on_the_first_frame (void)
+{
+  Fixture        f;
+  Frames         frames;
+  GdkFrameClock *clock;
+  gulong         id;
+  guint          first = 0;
+
+  fixture_init (&f, FALSE);
+  frames.f = &f;
+  frames.values = g_array_new (FALSE, FALSE, sizeof (double));
+  frames.motions = g_array_new (FALSE, FALSE, sizeof (int));
+  clock = gtk_widget_get_frame_clock (f.window);
+  id = g_signal_connect (clock, "after-paint", G_CALLBACK (record_frame), &frames);
+  inject ("fling");
+  settle (&f);
+  g_signal_handler_disconnect (clock, id);
+
+  for (guint i = 1; i < frames.motions->len && !first; i++)
+    if (g_array_index (frames.motions, int, i) == PRIEL_SCROLL_MOTION_FLING)
+      first = i;
+  g_assert_cmpuint (first, >, 0);
+  g_assert_cmpuint (first + 3, <, frames.values->len);
+  for (guint i = first; i < first + 3; i++) {
+    double step = g_array_index (frames.values, double, i) - g_array_index (frames.values, double, i - 1);
+
+    g_test_message ("coast frame %u: %+.1f px (handed %.0f px/s)", i - first, step, released_velocity (&f));
+    g_assert_cmpfloat (step, >, 4);
+  }
+  g_array_unref (frames.values);
+  g_array_unref (frames.motions);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
 static void
 test_wind_up_does_not_add (void)
 {
@@ -354,6 +412,7 @@ main (int   argc,
   g_test_add_func ("/scroll-view/drag-scrolls", test_drag_scrolls);
   g_test_add_func ("/scroll-view/fling-coasts-after-the-lift", test_fling_coasts_after_the_lift);
   g_test_add_func ("/scroll-view/fling-coasts-on-a-list-view", test_fling_coasts_on_a_list_view);
+  g_test_add_func ("/scroll-view/fling-moves-on-the-first-frame", test_fling_moves_on_the_first_frame);
   g_test_add_func ("/scroll-view/wind-up-stands-alone", test_wind_up_does_not_add);
   g_test_add_func ("/scroll-view/sideways-is-not-the-views", test_sideways_is_not_the_views);
   g_test_add_func ("/scroll-view/pull-at-top-arms-the-refresh", test_pull_at_top_arms_the_refresh);
