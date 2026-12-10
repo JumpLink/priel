@@ -6,11 +6,12 @@
 /* The presets of docs/design/demo.md: the demo window built for each of `--scene` 0 to 6 holds
  * exactly the widgets of its row, at rest, with a message pushed and with Things to Try open, and
  * flipping every switch of Preferences keeps it so. A widget that is switched off is not built,
- * so the stock presets hold no Priel widget at all. */
+ * so the stock presets hold no Priel widget at all. Every swipe bin is one the probe can read. */
 
 #include <adwaita.h>
 #include <priel.h>
 
+#include "demo-swipe-registry.h"
 #include "priel-demo-window.h"
 #include "priel-test-log.h"
 
@@ -34,6 +35,13 @@ count (GtkWidget *widget,
 }
 
 static void
+count_registered (gpointer bin G_GNUC_UNUSED,
+                  gpointer     data)
+{
+  (*(guint *) data)++;
+}
+
+static void
 spin (guint ms)
 {
   gint64 end = g_get_monotonic_time () + ms * 1000;
@@ -48,11 +56,13 @@ check (PrielDemoWindow *window,
 {
   PrielDemoSwitches sw;
   Counts            counts = { 0 };
+  guint             registered = 0;
   g_autofree char  *message = NULL;
 
   spin (400);
   priel_demo_window_get_switches (window, &sw);
   count (GTK_WIDGET (window), &counts);
+  demo_swipe_registry_foreach (GTK_WIDGET (window), count_registered, &registered);
   message = g_strdup_printf ("%s: swipe %u context %u refresh %u", what, counts.swipe, counts.context,
                              counts.refresh);
   g_test_message ("%s", message);
@@ -66,6 +76,9 @@ check (PrielDemoWindow *window,
   else
     g_assert_cmpuint (counts.context, ==, 0);
   g_assert_cmpuint (counts.refresh, ==, sw.pull ? 1 : 0);
+  /* The probe reads the swipe offset from the registered bins, not the tree: a bin the demo builds
+   * without registering it is a swipe the measurement never sees. */
+  g_assert_cmpuint (registered, ==, counts.swipe);
   g_assert_cmpuint (priel_demo_window_get_n_messages (window), ==, sw.long_list ? 1000 : 12);
 }
 
