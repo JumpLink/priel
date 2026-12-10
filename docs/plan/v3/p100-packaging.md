@@ -1,6 +1,8 @@
 # P100 — libpriel in every Lotsman payload
 
-Status: open — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes). Nothing built
+Status: open — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes), Q1–Q5
+answered (§ What needs Pascal): Windows is deferred, so this phase builds five packages (facade + four platforms), not six.
+Nothing built
 Executor: `paid-sonnet` · Needs: D1 · Unblocks: P43, P26
 
 **Goal.** `gi://Priel?version=0` resolves in every Lotsman artifact, not only the Flatpak. Priel
@@ -21,12 +23,12 @@ missing), under their own `AGENTS.md` and gates.
 
 | Package | Holds |
 |---|---|
-| `@atoll-os/priel` | the facade: `gjsify.platforms`, the five as `optionalDependencies`, no binary |
+| `@atoll-os/priel` | the facade: `gjsify.platforms`, the platform packages as `optionalDependencies` (four until Q2 is picked up), no binary |
 | `@atoll-os/priel-linux-x64` | `prebuilds/linux-x64/{libpriel-0.so.0, Priel-0.typelib}` |
 | `@atoll-os/priel-linux-arm64` | `prebuilds/linux-arm64/…` |
 | `@atoll-os/priel-darwin-arm64` | `prebuilds/darwin-arm64/{libpriel-0.0.dylib, Priel-0.typelib}` |
 | `@atoll-os/priel-darwin-x64` | `prebuilds/darwin-x64/…` |
-| `@atoll-os/priel-win32-x64` | `prebuilds/win32-x64/{libpriel-0.dll, Priel-0.typelib}` |
+| `@atoll-os/priel-win32-x64` | `prebuilds/win32-x64/{libpriel-0.dll, Priel-0.typelib}` — **deferred (Q2)**, not built in this phase |
 
 This is ADR 0017's split verbatim — facade keeps the declaration, siblings carry the bytes
 (`docs/adr/0017-native-package-distribution.md:203-212`) — and the live precedent is the Dock-reopen
@@ -53,7 +55,7 @@ Staging goes through `stage-prebuild.mjs`, not `cp`.
   (`ci.yml:44-46`); macOS 15 is gjsify's declared floor (ADR 0074). Homebrew gtk4/libadwaita is
   the same source `@gjsify/gtk-runtime-darwin-*` takes its closure from (`ci.yml:51`), which is
   what makes the two link-compatible.
-- **win32-x64** — see § 3.
+- **win32-x64** — deferred (Q2); when it is picked up, see § 3.
 
 ### 2. How the typelib finds its library
 
@@ -99,7 +101,7 @@ measurement in the gate, not by reading.
 | AppImage x64 | the same two files | the same list entry — one payload, three packers | none |
 | deb arm64 (`:154-159`) | the arm64 `.so` + typelib | `bundledTypelibs.linux-arm64`, after `gjsify install --cpu arm64` | none |
 | macOS zip ×2 (`:190-202`) | `libpriel-0.0.dylib` + typelib **inside** the closure | a third slot beside `resolveQuartzBridge` | **yes** |
-| Windows zip + MSI (`:206-211`) | `libpriel-0.dll` + typelib inside the closure | the same slot | **yes** |
+| Windows zip + MSI (`:206-211`) | nothing in this phase (Q2): ships without Priel; later `libpriel-0.dll` + typelib inside the closure | the same slot, later | not now |
 
 The Linux rows need no gjsify work because `resolveBundledTypelibs` already takes `<os>-<arch>`
 keys that add to their `<os>` key (`utils/ship/discover.ts:232-264` on `main`; the local
@@ -162,12 +164,12 @@ No commit crosses a submodule boundary, and every publish is Pascal's step
    ends in a **real load test** (`dlopen(RTLD_NOW)` plus one `gi://Priel` import under the target's
    own runtime); gjsify's rule, and the reason a typelib without its library is worse than none
    (`gjsify/docs/prebuilds.md:45`). Commit in the submodule.
-2. **Pascal:** `gjsify onboard` for the six names, then the first publish. A new npm name needs
+2. **Pascal:** `gjsify onboard` for the five names (no win32 yet, Q2), then the first publish. A new npm name needs
    onboarding before the release that ships it (`commands/onboard.ts:1-25`).
 3. **gjsify** — the closure-companion seam from § 3, with its spec, committed and released in the
    gjsify submodule. Pascal publishes.
 4. **lotsman** — `app/package.json` (`bundledTypelibs.linux-*`, the new companion declaration,
-   `depends`), the six `gjsify install --os/--cpu` steps in `release.yml`, and the per-artifact
+   `depends`), the five `gjsify install --os/--cpu` steps in `release.yml`, and the per-artifact
    asserts of § Gate. Commit in the submodule.
 5. **werkstatt** — bump the priel, gjsify and lotsman pointers, last, in that order.
 
@@ -188,7 +190,8 @@ rpm -qlp     lotsman-app-${V}-1.x86_64.rpm | grep -E '/gi/(libpriel|Priel-0)'
 ./lotsman-app-${V}-1.x86_64.AppImage --appimage-extract >/dev/null && \
   ls squashfs-root/usr/lib/lotsman-app/gi/ | grep -E 'libpriel|Priel-0'
 unzip -l Lotsman-darwin-arm64.zip | grep -E 'gtk/(lib/libpriel-0\.0\.dylib|girepository-1\.0/Priel-0\.typelib)'
-unzip -l Lotsman-win32-x64.zip    | grep -E 'gtk/(bin/libpriel-0\.dll|girepository-1\.0/Priel-0\.typelib)'
+# Windows (Q2): no Priel in this phase; the zip must NOT carry it, and the app must still start
+! unzip -l Lotsman-win32-x64.zip  | grep -E 'libpriel|Priel-0\.typelib'
 
 # loaded — on the OS that runs it (ADR 0024 § A1: assembly is not host-bound, verification is)
 sudo apt install ./lotsman-app_${V}-1_amd64.deb
@@ -201,8 +204,8 @@ LOTSMAN_PRIEL_LOG=1 timeout 20 ~/Projekte/werkstatt/scripts/headless-run -- lots
 - **macOS ×2:** on `macos-latest` / `macos-15-intel`,
   `LOTSMAN_PRIEL_LOG=1 Lotsman.app/Contents/MacOS/lotsman-app`, same grep; headless is not
   available, so the run is windowed under a timeout.
-- **Windows:** on `windows-latest`, `set LOTSMAN_PRIEL_LOG=1` then `lotsman-app.cmd`, same grep. If
-  Q2 lands on "no Priel on Windows", this row asserts `priel: absent` **and** that the app starts
+- **Windows:** on `windows-latest`, `set LOTSMAN_PRIEL_LOG=1` then `lotsman-app.cmd`, same grep. Q2
+  landed on "no Priel on Windows" for now, so this row asserts `priel: absent` **and** that the app starts
   and the composer works — the fallback is gated, not merely allowed.
 - The report carries the measured gvsbuild gtk4/libadwaita versions and the clang-cl result, pass
   or fail, and names which payloads ship Priel and which do not.
@@ -212,7 +215,7 @@ LOTSMAN_PRIEL_LOG=1 timeout 20 ~/Projekte/werkstatt/scripts/headless-run -- lots
 | | Question | Answer (Pascal, 2026-12-10) |
 |---|---|---|
 | **Q1** | npm scope: `@jumplink/priel-*`, or `@gjsify/priel-*`? Decides what `gjsify onboard` and the Trusted Publisher entries are created for, so it is cheap now and expensive after the first publish. | **`@atoll-os/priel-*`**, under a new `atoll-os` organisation on npm and GitHub (`@atoll` is taken on both). |
-| **Q2** | Windows: accept `clang-cl` against the gvsbuild prefix as the route to try (and ship Windows without Priel if it fails the measurement), or skip Windows now and keep the MSYS2 leg as a test-only build? | Open. Either way the Windows release goes on: Priel is optional at runtime (`priel.ts:4-7`), so a Windows payload without it is the gated fallback of § Gate, not a missing release. |
+| **Q2** | Windows: accept `clang-cl` against the gvsbuild prefix as the route to try (and ship Windows without Priel if it fails the measurement), or skip Windows now and keep the MSYS2 leg as a test-only build? | **Skip Windows now**, retrofit later. Priel is optional at runtime (`priel.ts:4-7`), so the Windows payload ships without it under the gated fallback of § Gate (`priel: absent`, the app starts, the composer works); `@atoll-os/priel-win32-x64` is not built or published in this phase, and the MSYS2 leg stays a test-only build. |
 | **Q3** | The deb's `Depends: libadwaita-1-0 (>= 1.9)` makes it uninstallable on Debian trixie and Ubuntu 24.04. Accept that floor, or build a second deb without Priel for those? | **Accept the floor**, one deb. |
 | **Q4** | Five prebuild legs on every push to Priel, or a release-only workflow triggered by a tag? | **On a tag, plus `workflow_dispatch`.** |
 | **Q5** | The publishes themselves: six new npm packages, then a gjsify release, then a Lotsman release. | **Approved**, in that order, each after its gate. |
