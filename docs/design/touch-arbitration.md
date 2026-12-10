@@ -407,10 +407,10 @@ and the same decision at release, and no haptic.
 |---|---|---|---|---|---|---|
 | Wheel, discrete steps | yes, by the stock path. Any step stops a fling and zeroes the displacement (`src/priel-scroll-view.c:936-944`) | yes, a run that began at the top (point 6) | only where nothing under the pointer scrolls along the wheel's axis, and only if P51 gives the pager a property for it, as `AdwCarousel:allow-scroll-wheel` | never | never | never |
 | Two-finger scroll, mostly vertical | yes | yes, if it began at the top | never | never | never | never |
-| Two-finger scroll, sideways by the tracker's own ratio (`adwaita-vocabulary.md` § "Swipe tracker") | a sideways scroller under the pointer first (C7) | never | as a touch | as a touch (`swipe-bin.md` § "The gesture") | as a touch, stock | never opens it, because the stock show gesture is touch only (`adwaita-vocabulary.md:168`). Closing is as stock does it, which P59 measures |
+| Two-finger scroll, sideways by the tracker's own ratio (`adwaita-vocabulary.md` § "Swipe tracker") | a sideways scroller under the pointer first (C7) | never | as a touch | as a touch (`swipe-bin.md` § "The gesture") | as a touch, stock | never. The stock gesture is touch only and the scroll's swipe area is empty (`sidebar-gesture.md`, "Pointer, wheel and touchpad") |
 | The kinetic tail of a touchpad scroll | yes | never | never | never | never | never |
 | Primary-button drag, `allow-mouse-drag` FALSE, the default | never | never | never | never | never | never |
-| Primary-button drag, `allow-mouse-drag` TRUE on that widget | as a touch (`src/priel-scroll-view.c:1676-1677`) | as a touch (`src/priel-refresh-view.c:1233`) | as a touch, if P51 gives the pager the property | as a touch (`src/priel-swipe-bin.c:1419`) | `AdwNavigationView`'s own setting | as a touch, if P59 gives the gesture the property |
+| Primary-button drag, `allow-mouse-drag` TRUE on that widget | as a touch (`src/priel-scroll-view.c:1676-1677`) | as a touch (`src/priel-refresh-view.c:1233`) | as a touch, if P51 gives the pager the property | as a touch (`src/priel-swipe-bin.c:1419`) | `AdwNavigationView`'s own setting | never: the split view's tracker is private and its `allow-mouse-drag` is FALSE, so there is no property to give (`sidebar-gesture.md`, finding 4) |
 | Middle-button drag | never | never | never | never | never | never |
 | Secondary click | no | no | no | no | no | no. It opens the context menu on the press (`context-bin.md` § "Input") |
 | Primary button held still | nothing. The long-press family is touch only | | | | | |
@@ -732,9 +732,11 @@ written under.
     sidebar gesture, for a touch that starts inside the gesture's swipe area. Recommended then,
     because rule 1 says that navigation outranks row actions and the sidebar is navigation. Under
     rule 2, which is in force, the strip exists only on a page that can pop, so on a root page the
-    row keeps its start side everywhere; whether the sidebar gesture's area should be a second
-    strip is not decided. The alternative leaves the edge
-    swipe to the row and opens the sidebar only off rows with a start action.
+    row keeps its start side everywhere; the sidebar gesture's area is a second strip (answered by P59 and built in P60,
+    `sidebar-gesture.md`, "The second strip, exactly"): the row leaves the side that points at a
+    collapsed, closed sidebar to a touch that starts in the split view's swipe area, and keeps
+    everything else. The alternative leaves the edge swipe to the row and opens the sidebar only
+    off rows with a start action.
 16. **The pager's ends.** The pager does not overshoot at its first and last page. Recommended,
     because an overshoot would claim a drag that the back swipe can act on, and an overshoot that
     depended on the tree above would make one pager behave in two ways. The alternative, as

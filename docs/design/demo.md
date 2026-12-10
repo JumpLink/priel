@@ -573,6 +573,19 @@ not cheap for either, and each has a stand-in.
 | One switch per side of the swipe | Two more rows for a comparison nobody makes | |
 | Dark, high contrast, text size, right to left | The system's, the Inspector's and Adaptive Preview's | |
 
+## Messages and its sidebar
+
+Messages, the conversations app of the suite, is the host of the sidebar gesture
+([sidebar-gesture.md](sidebar-gesture.md), "Host app"): the one app whose rows carry a start and an
+end action, so the edge swipe, the row swipe and the back swipe meet in one tree. The page holds an
+`AdwBreakpointBin` with an `AdwOverlaySplitView`; the sidebar lists the folders Inbox, Unread and
+Archived on a `navigation-sidebar` list, and choosing one filters the conversations and closes the
+sidebar while it is collapsed. Archiving a conversation moves it to Archived until the app ends.
+The split view is collapsed below 600sp and docked above. A toggle button with the icon
+`sidebar-show-symbolic`, named "Toggle Sidebar" (German "Seitenleiste umschalten"), and F9 are
+the path without a touchscreen; the gesture properties stay at their defaults. The leading 32 px of
+the page open the sidebar, and the back swipe starts beyond them.
+
 ## Presets and states
 
 `--scene=<n>` and `--state=<name>` stay, with the same numbers and names. `dev/screenshot.sh`, the
