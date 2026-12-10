@@ -57,6 +57,22 @@ def load(path):
     return rows
 
 
+def event_slope(samples, window_ms):
+    """px/s, least squares over the (event ms, position) pairs within window_ms of the last one."""
+    if len(samples) < 3:
+        return None
+    last = samples[-1][0]
+    pts = [q for q in samples if last - q[0] <= window_ms]
+    if len(pts) < 3:
+        return None
+    mt = sum(t for t, _ in pts) / len(pts)
+    mp = sum(p for _, p in pts) / len(pts)
+    sxx = sum((t - mt) ** 2 for t, _ in pts)
+    if sxx <= 0:
+        return None
+    return sum((t - mt) * (p - mp) for t, p in pts) / sxx * 1000.0
+
+
 def metrics(rows):
     m = {'frames': [float(len(rows))]}
     # A touch moves on one axis: the one it travelled further on. The scroll scenes move on y, a
@@ -78,25 +94,35 @@ def metrics(rows):
     m['touch_to_present'] = [r['present'] - r['event_ms'] for r in rows
                              if r['present'] and r['event_ms'] is not None]
     track, handoff, jump = [], [], []
-    down, prev, last_move, touch = False, None, None, []
+    down, prev, last_move, touch, samples = False, None, None, [], []
     for i, r in enumerate(rows):
         if r['claim'] is not None:
             jump.append(r['claim'])
         if r['event'] == 'begin':
             down, prev, touch = True, r, [r]
+            samples = []
+            if r['event_ms'] is not None and r['p'] is not None:
+                samples.append((r['event_ms'], r['p']))
             continue
         if r['event'] == 'end' and down:
             down = False
             if last_move and r['handed'] is not None:
-                # Frames coalesce events, so two frames give a noisy speed: use the slope over the
-                # last ~100 ms of the touch, as the widget's own estimator does over 150 ms.
-                end = last_move[1]
-                start = next((x for x in reversed(touch) if end['t'] - x['t'] >= 100), touch[0])
-                fdt = end['t'] - start['t']
-                if fdt > 0:
-                    fv = (end['p'] - start['p']) / fdt * 1000.0
-                    if abs(fv) > 1e-6:
-                        handoff.append(abs(r['handed'] / fv))
+                # The finger's speed is the least-squares slope of position over the GDK event
+                # timestamps of the last 100 ms of the touch, the pairs the widget's own estimator
+                # fits. The frame time is not the time of the position a frame shows: a frame shows
+                # the latest event, which arrived 0 to 8 ms before it, and the replay's events
+                # arrive in bursts, so a slope over frame times read 1328 to 1599 px/s for a
+                # 1666.7 px/s trace, the same widget and the same frames' worth of motion. The
+                # release event itself is no sample: it repeats the last position, later.
+                fv = event_slope(samples, 100)
+                if fv is None:
+                    # Fewer than three events in the window: the first frame 100 ms before the end.
+                    end = last_move[1]
+                    start = next((x for x in reversed(touch) if end['t'] - x['t'] >= 100), touch[0])
+                    fdt = end['t'] - start['t']
+                    fv = (end['p'] - start['p']) / fdt * 1000.0 if fdt > 0 else 0
+                if abs(fv) > 1e-6:
+                    handoff.append(abs(r['handed'] / fv))
             elif last_move and i + 1 < len(rows):
                 a, b = rows[i + 1], r
                 dt = a['t'] - b['t']
@@ -108,6 +134,8 @@ def metrics(rows):
                         handoff.append(abs(cv / fv))
             last_move = None
             continue
+        if down and r['event'] == 'update' and r['event_ms'] is not None and r['p'] is not None:
+            samples.append((r['event_ms'], r['p']))
         if down and r['p'] is not None and prev and prev['p'] is not None \
                 and r['value'] is not None and prev['value'] is not None:
             track.append(abs((r['value'] - prev['value']) + (r['p'] - prev['p'])))
