@@ -10,11 +10,11 @@
 G_BEGIN_DECLS
 
 /* The test seam. */
-GtkWidget *priel_composer_bar_get_button (PrielComposerBar *self);
-GtkWidget *priel_composer_bar_get_row (PrielComposerBar *self);
-GtkWidget *priel_composer_bar_get_start_box (PrielComposerBar *self);
-GtkWidget *priel_composer_bar_get_end_box (PrielComposerBar *self);
-GtkWidget *priel_composer_bar_get_status_label (PrielComposerBar *self);
+GtkWidget  *priel_composer_bar_get_button (PrielComposerBar *self);
+GtkWidget  *priel_composer_bar_get_row (PrielComposerBar *self);
+GtkWidget  *priel_composer_bar_get_start_box (PrielComposerBar *self);
+GtkWidget  *priel_composer_bar_get_end_box (PrielComposerBar *self);
+GtkWidget  *priel_composer_bar_get_status_label (PrielComposerBar *self);
 const char *priel_composer_bar_get_icon_name (PrielComposerBar *self);
 
 /* What the hold gesture calls: `holds` is its test before it claims a press. */

@@ -243,10 +243,10 @@ sync_hold (PrielComposerBar *self)
 }
 
 static void
-hold_pressed_cb (GtkGestureClick *gesture,
-                 int n_press      G_GNUC_UNUSED,
-                 double x         G_GNUC_UNUSED,
-                 double y         G_GNUC_UNUSED,
+hold_pressed_cb (GtkGestureClick  *gesture,
+                 int n_press       G_GNUC_UNUSED,
+                 double x          G_GNUC_UNUSED,
+                 double y          G_GNUC_UNUSED,
                  PrielComposerBar *self)
 {
   if (!priel_composer_bar_holds (self) || self->pressing)
