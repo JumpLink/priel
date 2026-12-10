@@ -117,7 +117,7 @@ class Injector:
         self.rd('NotifyKeyboardKeysym', '(ub)', 0xffe1, False)
         self.spin(0.1)
 
-    def play(self, samples):
+    def play(self, samples, keep=False):
         """Replay at the trace's own timestamps; returns the monotonic send times in ms."""
         first, last = {}, {}
         for i, (_, _, _, tid) in enumerate(samples):
@@ -132,7 +132,10 @@ class Injector:
             if i == first[tid] and i != last[tid]:
                 self.down(tid, x, y)
             elif i == last[tid] and i != first[tid]:
-                self.up(tid)
+                if keep:  # the finger stays on the glass until the injector exits
+                    self.motion(tid, x, y)
+                else:
+                    self.up(tid)
             elif i != first[tid]:
                 self.motion(tid, x, y)
             else:  # a single-line touch is a tap
@@ -356,11 +359,11 @@ def main():
     hold = args[0] == '--hold'
     if hold:
         args = args[1:]
-    _, samples = parse_trace(args[0])
+    header, samples = parse_trace(args[0])
     inj = Injector()
     inj.prime()
     inj.spin(0.3)
-    inj.play(samples)
+    inj.play(samples, keep='keep-down' in header)
     if hold:
         print('played', flush=True)
         sys.stdin.read()
