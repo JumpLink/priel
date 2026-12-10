@@ -203,24 +203,29 @@ test_interrupt (void)
   fixture_done (&f);
 }
 
-/* A tile that has left the screen: the picture shrinks and fades where it is, and the viewer closes. */
+/* A tile that has left the screen (media-viewer.md, M9): the picture stays where it is while it
+ * fades, and the viewer closes. */
 static void
 test_tile_gone (void)
 {
   Fixture         f;
-  DemoPhotosParts parts;
-  graphene_rect_t full;
+  DemoPhotosParts parts, before;
 
   fixture_init (&f, TRUE, FALSE);
   demo_photos_open_viewer (f.page, TILE);
   settle (&f);
-  demo_photos_get_parts (f.page, &parts);
-  viewer_rect (parts.viewer, &full);
-  gtk_adjustment_set_value (parts.vadjustment, gtk_adjustment_get_upper (parts.vadjustment));
+  demo_photos_get_parts (f.page, &before);
+  gtk_adjustment_set_value (before.vadjustment, gtk_adjustment_get_upper (before.vadjustment));
   spin (300);
   g_assert_null (demo_photos_get_tile (f.page, TILE));
   demo_photos_close_viewer (f.page);
-  g_assert_true (wait_for_clip_between (&f, 0, full.size.width));
+  spin (60);
+  demo_photos_get_parts (f.page, &parts);
+  if (!parts.viewer_settled) {
+    g_assert_cmpfloat (fabsf (parts.picture.origin.x + parts.picture.size.width / 2 - (before.picture.origin.x + before.picture.size.width / 2)), <, EPS);
+    g_assert_cmpfloat (fabsf (parts.picture.origin.y + parts.picture.size.height / 2 - (before.picture.origin.y + before.picture.size.height / 2)), <, EPS);
+    g_assert_cmpfloat (parts.picture.size.width, <=, before.picture.size.width + EPS);
+  }
   settle (&f);
   demo_photos_get_parts (f.page, &parts);
   g_assert_false (parts.viewer_open);

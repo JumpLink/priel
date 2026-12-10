@@ -15,6 +15,7 @@
 #include "apps/demo-photos.h"
 #include "demo-haptics.h"
 #include "priel-demo-window.h"
+#include "priel-media-viewer-private.h"
 #include "priel-test-inject.h"
 #include "priel-test-log.h"
 
@@ -22,7 +23,21 @@ typedef struct
 {
   PrielDemoWindow *window;
   guint            before[EBB_HAPTIC_N_EVENTS];
+  /* The Photos viewer counts its own ticks; its count is read with the demo's. */
+  PrielMediaViewer *viewer;
 } Fixture;
+
+static guint
+count_of (Fixture       *f,
+          EbbHapticEvent event)
+{
+  guint n = demo_haptics_get_count (event);
+
+  if (f->viewer)
+    n += priel_media_viewer_get_haptic_count (f->viewer, event);
+
+  return n;
+}
 
 static void
 spin (guint ms)
@@ -34,7 +49,7 @@ static void
 mark (Fixture *f)
 {
   for (int e = 0; e < EBB_HAPTIC_N_EVENTS; e++)
-    f->before[e] = demo_haptics_get_count (e);
+    f->before[e] = count_of (f, e);
 }
 
 /* How many ticks of EVENT since mark (), and whether any other event went out. */
@@ -46,10 +61,10 @@ ticks (Fixture       *f,
 
   for (int e = 0; e < EBB_HAPTIC_N_EVENTS; e++)
     if (e != (int) event)
-      others += demo_haptics_get_count (e) - f->before[e];
+      others += count_of (f, e) - f->before[e];
   g_assert_cmpuint (others, ==, 0);
 
-  return demo_haptics_get_count (event) - f->before[event];
+  return count_of (f, event) - f->before[event];
 }
 
 static GtkWidget *
@@ -58,6 +73,7 @@ fixture_init (Fixture    *f,
 {
   GtkWidget *page;
 
+  f->viewer = NULL;
   f->window = priel_demo_window_new (NULL, 0, NULL);
   gtk_window_fullscreen (GTK_WINDOW (f->window));
   gtk_window_present (GTK_WINDOW (f->window));
@@ -243,6 +259,7 @@ test_viewer (gconstpointer data)
   spin (1200);
   demo_photos_get_parts (page, &parts);
   g_assert_true (parts.viewer_open);
+  f.viewer = PRIEL_MEDIA_VIEWER (parts.viewer);
   mark (&f);
 
   switch (which) {
