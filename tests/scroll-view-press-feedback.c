@@ -12,6 +12,7 @@
 #include <adwaita.h>
 #include <priel.h>
 
+#include "priel-scroll-view-private.h"
 #include "priel-test-inject.h"
 #include "priel-test-log.h"
 
@@ -241,6 +242,38 @@ test_tap_leaves_no_hover (void)
   fixture_done (&f);
 }
 
+static guint
+count_widgets (GtkWidget *widget)
+{
+  guint n = 1;
+
+  for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
+    n += count_widgets (c);
+  return n;
+}
+
+/* Taking the hover off a touch looks along the chain GTK hovered, not at every widget of the content: a
+ * list that holds each row as a widget has thousands, and the walk cost ~12 ms in the frame that held the
+ * touch on a OnePlus 6T (Pascal, 2026-12-10). A touch and its lift each clear once. */
+static void
+test_touch_clear_follows_the_hover_chain (void)
+{
+  Fixture          f;
+  g_autofree char *path = g_build_filename (g_get_tmp_dir (), "priel-press-feedback-clear.trace", NULL);
+  g_autofree char *trace = g_strdup_printf ("# surface 360x740\n0 180 600\n");
+  guint            widgets;
+
+  fixture_init (&f);
+  widgets = count_widgets (GTK_WIDGET (f.list));
+  g_assert_true (g_file_set_contents (path, trace, -1, NULL));
+  priel_test_inject_trace (path, 1000);
+  g_test_message ("content of %u widgets, %u visited by the clears", widgets, priel_scroll_view_get_hover_visits (f.view));
+  g_assert_cmpuint (widgets, >, 100);
+  g_assert_cmpuint (priel_scroll_view_get_hover_visits (f.view), >, 0);
+  g_assert_cmpuint (priel_scroll_view_get_hover_visits (f.view), <, widgets / 4);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -253,5 +286,6 @@ main (int   argc,
   g_test_add_func ("/press-feedback/catch-lights-no-row", test_catch_lights_no_row);
   g_test_add_func ("/press-feedback/fling-lights-no-hover", test_fling_lights_no_hover);
   g_test_add_func ("/press-feedback/tap-leaves-no-hover", test_tap_leaves_no_hover);
+  g_test_add_func ("/press-feedback/touch-clear-follows-the-hover-chain", test_touch_clear_follows_the_hover_chain);
   return g_test_run ();
 }

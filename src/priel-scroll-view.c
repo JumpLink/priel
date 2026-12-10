@@ -117,6 +117,7 @@ struct _PrielScrollView
   gboolean            in_frame;
   gboolean            touch_pointer;
   gboolean            hover_stale;
+  guint               hover_visits;
   guint               tick_id;
   double              last_event_ms;
   double              last_pos[2];
@@ -668,13 +669,20 @@ anything_moving (PrielScrollView *self)
  * arrived, so the row under the finger gets :hover and keeps it through the scroll and after it,
  * until the next pointer motion. The enter comes before the touch does, so nothing in this widget
  * can stop it; the flag is taken off the content as the touch begins and again as it ends. A mouse
- * keeps its hover: only a touchscreen sequence clears. */
+ * keeps its hover: only a touchscreen sequence clears.
+ *
+ * GTK crosses the pointer into the whole chain from the toplevel down to the widget under it, so
+ * a widget without :hover has no hovered descendant and the walk stops there: it follows the one
+ * chain, not the content. A list that holds every row as a widget has thousands, and walking all
+ * of them cost ~12 ms on a OnePlus 6T in the frame that held the touch, and again on release. */
 static void
-unhover (GtkWidget *widget)
+unhover (PrielScrollView *self,
+         GtkWidget       *widget)
 {
+  self->hover_visits++;
   gtk_widget_unset_state_flags (widget, GTK_STATE_FLAG_PRELIGHT);
   for (GtkWidget *c = gtk_widget_get_first_child (widget); c; c = gtk_widget_get_next_sibling (c))
-    unhover (c);
+    unhover (self, c);
 }
 
 static void
@@ -686,7 +694,7 @@ touch_hover_clear (PrielScrollView *self,
   if (!self->child || !device || gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN)
     return;
   self->touch_pointer = TRUE;
-  unhover (self->child);
+  unhover (self, self->child);
 }
 
 /* The emulated pointer is never told the touch is over, so GTK keeps it as the pointer focus. When
@@ -1390,7 +1398,7 @@ frame_entered_cb (GdkFrameClock *clock G_GNUC_UNUSED,
   if (self->hover_stale) {
     self->hover_stale = FALSE;
     if (self->touch_pointer && self->child)
-      unhover (self->child);
+      unhover (self, self->child);
   }
 }
 
@@ -2183,6 +2191,14 @@ priel_scroll_view_get_fling_velocity (PrielScrollView *self,
   if (!ax->flinging)
     return 0;
   return ebb_fling_velocity_at (&ax->fling, ax->elapsed);
+}
+
+guint
+priel_scroll_view_get_hover_visits (PrielScrollView *self)
+{
+  g_return_val_if_fail (PRIEL_IS_SCROLL_VIEW (self), 0);
+
+  return self->hover_visits;
 }
 
 gboolean

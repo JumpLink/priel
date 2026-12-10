@@ -55,6 +55,8 @@ double priel_scroll_view_get_fling_velocity (PrielScrollView *self,
                                              GtkOrientation   orientation);
 /* Whether the press feedback of the touched row is held back. */
 gboolean priel_scroll_view_get_press_held (PrielScrollView *self);
+/* Widgets the touch-hover clear has looked at since the view was made, over every touch. */
+guint priel_scroll_view_get_hover_visits (PrielScrollView *self);
 
 GtkWidget *priel_scroll_view_get_window (PrielScrollView *self);
 
