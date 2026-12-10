@@ -195,6 +195,175 @@ make_snapping_child (double grid)
   return GTK_WIDGET (self);
 }
 
+/* A scrollable child that does to the value what a GtkListView does when a row's height turns
+ * out different from the estimate it scrolled on: shift the value once, by more than the
+ * quantise, from inside its own layout. The snapping child models the write the view may
+ * ignore; this one models the write it may not, because the engine's next tick writes the
+ * stale origin again and undoes the shift on the screen -- the list jump of
+ * docs/plan/v3/p98-list-jump.md, +522 painted px in one frame on the OnePlus 6T. A real list
+ * view only re-anchors like that under a mis-estimated height (the 6T's trace, not this
+ * workstation's), which is why the symptom needs a child that does it on demand. */
+#define TEST_TYPE_REANCHOR (test_reanchor_get_type ())
+
+G_DECLARE_FINAL_TYPE (TestReanchor, test_reanchor, TEST, REANCHOR, GtkWidget)
+
+struct _TestReanchor
+{
+  GtkWidget parent_instance;
+
+  GtkAdjustment      *hadj;
+  GtkAdjustment      *vadj;
+  GtkScrollablePolicy hpolicy;
+  GtkScrollablePolicy vpolicy;
+  double              at;
+  double              by;
+  gboolean            done;
+};
+
+G_DEFINE_FINAL_TYPE_WITH_CODE (TestReanchor, test_reanchor, GTK_TYPE_WIDGET, G_IMPLEMENT_INTERFACE (GTK_TYPE_SCROLLABLE, NULL))
+
+enum {
+  REANCHOR_PROP_0,
+  REANCHOR_PROP_HADJUSTMENT,
+  REANCHOR_PROP_VADJUSTMENT,
+  REANCHOR_PROP_HSCROLL_POLICY,
+  REANCHOR_PROP_VSCROLL_POLICY,
+};
+
+static void
+test_reanchor_size_allocate (GtkWidget   *widget,
+                             int          width,
+                             int          height,
+                             int baseline G_GNUC_UNUSED)
+{
+  TestReanchor *self = TEST_REANCHOR (widget);
+
+  if (self->vadj != NULL) {
+    double value = gtk_adjustment_get_value (self->vadj);
+
+    if (!self->done && value >= self->at) {
+      self->done = TRUE;
+      value += self->by;
+    }
+    gtk_adjustment_configure (self->vadj, value, 0, SNAP_CONTENT, height / 10.0, height * 0.9, height);
+  }
+  if (self->hadj != NULL)
+    gtk_adjustment_configure (self->hadj, 0, 0, width, width / 10.0, width * 0.9, width);
+}
+
+static void
+test_reanchor_set_adjustment (TestReanchor   *self,
+                              GtkAdjustment **slot,
+                              GtkAdjustment  *adj)
+{
+  if (*slot == adj)
+    return;
+  if (*slot != NULL)
+    g_signal_handlers_disconnect_by_func (*slot, gtk_widget_queue_allocate, self);
+  g_set_object (slot, adj);
+  /* As with the snapping child: the write has to come from a layout, so every value the child
+   * is given has to produce one. */
+  if (adj != NULL)
+    g_signal_connect_swapped (adj, "value-changed", G_CALLBACK (gtk_widget_queue_allocate), self);
+  gtk_widget_queue_allocate (GTK_WIDGET (self));
+}
+
+static void
+test_reanchor_set_property (GObject      *object,
+                            guint         prop_id,
+                            const GValue *value,
+                            GParamSpec   *pspec)
+{
+  TestReanchor *self = TEST_REANCHOR (object);
+
+  switch (prop_id) {
+  case REANCHOR_PROP_HADJUSTMENT:
+    test_reanchor_set_adjustment (self, &self->hadj, g_value_get_object (value));
+    break;
+  case REANCHOR_PROP_VADJUSTMENT:
+    test_reanchor_set_adjustment (self, &self->vadj, g_value_get_object (value));
+    break;
+  case REANCHOR_PROP_HSCROLL_POLICY:
+    self->hpolicy = g_value_get_enum (value);
+    break;
+  case REANCHOR_PROP_VSCROLL_POLICY:
+    self->vpolicy = g_value_get_enum (value);
+    break;
+  default:
+    G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+  }
+}
+
+static void
+test_reanchor_get_property (GObject    *object,
+                            guint       prop_id,
+                            GValue     *value,
+                            GParamSpec *pspec)
+{
+  TestReanchor *self = TEST_REANCHOR (object);
+
+  switch (prop_id) {
+  case REANCHOR_PROP_HADJUSTMENT:
+    g_value_set_object (value, self->hadj);
+    break;
+  case REANCHOR_PROP_VADJUSTMENT:
+    g_value_set_object (value, self->vadj);
+    break;
+  case REANCHOR_PROP_HSCROLL_POLICY:
+    g_value_set_enum (value, self->hpolicy);
+    break;
+  case REANCHOR_PROP_VSCROLL_POLICY:
+    g_value_set_enum (value, self->vpolicy);
+    break;
+  default:
+    G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+  }
+}
+
+static void
+test_reanchor_dispose (GObject *object)
+{
+  TestReanchor *self = TEST_REANCHOR (object);
+
+  test_reanchor_set_adjustment (self, &self->hadj, NULL);
+  test_reanchor_set_adjustment (self, &self->vadj, NULL);
+  G_OBJECT_CLASS (test_reanchor_parent_class)->dispose (object);
+}
+
+static void
+test_reanchor_class_init (TestReanchorClass *klass)
+{
+  GObjectClass *object_class = G_OBJECT_CLASS (klass);
+
+  object_class->dispose = test_reanchor_dispose;
+  object_class->set_property = test_reanchor_set_property;
+  object_class->get_property = test_reanchor_get_property;
+  GTK_WIDGET_CLASS (klass)->size_allocate = test_reanchor_size_allocate;
+
+  g_object_class_override_property (object_class, REANCHOR_PROP_HADJUSTMENT, "hadjustment");
+  g_object_class_override_property (object_class, REANCHOR_PROP_VADJUSTMENT, "vadjustment");
+  g_object_class_override_property (object_class, REANCHOR_PROP_HSCROLL_POLICY, "hscroll-policy");
+  g_object_class_override_property (object_class, REANCHOR_PROP_VSCROLL_POLICY, "vscroll-policy");
+}
+
+static void
+test_reanchor_init (TestReanchor *self)
+{
+  self->done = FALSE;
+}
+
+/* at: the value at which it re-anchors; by: how far it shifts the value, px. */
+static GtkWidget *
+make_reanchor_child (double at,
+                     double by)
+{
+  TestReanchor *self = g_object_new (TEST_TYPE_REANCHOR, NULL);
+
+  self->at = at;
+  self->by = by;
+  return GTK_WIDGET (self);
+}
+
 static GtkWidget *
 make_list_box (void)
 {
@@ -607,6 +776,57 @@ test_m3_fling_tail_is_finer_than_the_child (void)
   fixture_done (&f);
 }
 
+/* A fling has to take the child's re-anchor with it. The list jump of P98 was a fling whose
+ * child re-anchored mid-flight -- +522 painted px in one frame, whole lists a screen off where
+ * the finger had let go -- because the in-frame write was ignored and every following tick
+ * wrote the curve of the stale origin, so the correction never arrived anywhere. The fling has
+ * to re-base its origin on the child's value instead and stop the correction's distance short,
+ * without stopping the coast: the same write out of a frame still stops the fling
+ * (foreign-write-stops-fling below). */
+static void
+test_m3_fling_follows_a_midflight_reanchor (void)
+{
+  const double    at = 600, by = -48;
+  GtkWidget      *child;
+  Fixture         f;
+  EbbScrollPreset preset;
+  EbbFling        fling;
+  double          from, coast, want;
+
+  child = make_reanchor_child (at, by);
+  fixture_init (&f, child);
+  gtk_adjustment_set_value (f.vadj, 400);
+  spin (100);
+  from = gtk_adjustment_get_value (f.vadj);
+  g_assert_cmpfloat (end_value (&f) - from, >, 1000);
+
+  /* As coasts_the_full_distance: the distance to expect is the curve's own, read from the
+   * preset the view runs on, so this test owns no number of its own. */
+  priel_adwaita_scroll_preset (&preset);
+  ebb_fling_init (&fling, preset.fling_friction, preset.fling_ppi);
+  ebb_fling_start (&fling, 1610);
+  want = fabs (ebb_fling_distance (&fling));
+  g_assert_cmpfloat (from + want, >, at + fabs (by));
+
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -1610);
+  for (int i = 0; i < 300; i++) {
+    spin (10);
+    if (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL) == PRIEL_SCROLL_MOTION_NONE)
+      break;
+  }
+  /* The re-anchor fired mid-flight, or the stop below would say nothing about it. */
+  g_assert_true (TEST_REANCHOR (child)->done);
+
+  coast = gtk_adjustment_get_value (f.vadj) - from;
+  g_test_message ("coast %.1f px of %.1f, %.0f of it the child's re-anchor", coast, want, fabs (by));
+  /* One tick of the curve is spent at time zero, so a frame's worth may be missing -- at either
+   * bound, as in coasts_the_full_distance. A fling that undoes the re-anchor instead coasts the
+   * whole want and misses the upper bound by what the child shifted. */
+  g_assert_cmpfloat (coast, >, want + by - 1610 / 50.0);
+  g_assert_cmpfloat (coast, <, want + by + 1610 / 50.0);
+  fixture_done (&f);
+}
+
 static void
 test_m5_bounce_peak (void)
 {
@@ -783,6 +1003,7 @@ main (int argc, char **argv)
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-varying", test_m3_fling_full_distance_varying);
   g_test_add_func ("/scroll-view-motion/m3-fling-full-distance-snapping", test_m3_fling_full_distance_snapping);
   g_test_add_func ("/scroll-view-motion/m3-fling-tail-finer-than-child", test_m3_fling_tail_is_finer_than_the_child);
+  g_test_add_func ("/scroll-view-motion/m3-fling-follows-a-midflight-reanchor", test_m3_fling_follows_a_midflight_reanchor);
   g_test_add_func ("/scroll-view-motion/m5-bounce-peak", test_m5_bounce_peak);
   g_test_add_func ("/scroll-view-motion/m5-animations-off", test_m5_animations_off);
   g_test_add_func ("/scroll-view-motion/foreign-write-stops-fling", test_foreign_write_stops_fling);
