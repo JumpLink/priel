@@ -11,6 +11,7 @@
 #include "demo-contact.h"
 #include "demo-index-strip.h"
 #include "demo-large-title.h"
+#include "demo-swipe-registry.h"
 #include "priel-pinned-header-private.h"
 #include "priel-scroll-view-private.h"
 
@@ -627,6 +628,7 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
 
   if (config->kind == KIND_ALL) {
     swipe = g_object_new (PRIEL_TYPE_SWIPE_BIN, "start-action", start, "end-action", end, NULL);
+    demo_swipe_registry_add (swipe);
     priel_swipe_bin_set_child (PRIEL_SWIPE_BIN (swipe), content);
     outer = priel_context_bin_new ();
     priel_context_bin_set_child (PRIEL_CONTEXT_BIN (outer), swipe);

@@ -10,6 +10,7 @@
 #include "demo-apps.h"
 #include "demo-contacts.h"
 #include "demo-haptics.h"
+#include "demo-swipe-registry.h"
 #include "demo-home.h"
 #include "demo-message-list.h"
 #include "priel-probe.h"
@@ -649,35 +650,43 @@ list_activate_cb (GtkListView *list G_GNUC_UNUSED,
 /* ---- probe ---- */
 
 static void
-swipe_content_x (GtkWidget *widget,
-                 double    *best)
+swipe_content_x (gpointer bin,
+                 gpointer best)
 {
-  if (PRIEL_IS_SWIPE_BIN (widget)) {
-    GtkWidget       *content = priel_swipe_bin_get_child (PRIEL_SWIPE_BIN (widget));
-    graphene_point_t origin;
+  GtkWidget       *content = priel_swipe_bin_get_child (PRIEL_SWIPE_BIN (bin));
+  graphene_point_t origin;
 
-    if (content && gtk_widget_compute_point (content, widget, &GRAPHENE_POINT_INIT (0, 0), &origin) &&
-        fabs (origin.x) > fabs (*best))
-      *best = origin.x;
-    return;
-  }
-  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child))
-    swipe_content_x (child, best);
+  if (content && gtk_widget_compute_point (content, bin, &GRAPHENE_POINT_INIT (0, 0), &origin) &&
+      fabs (origin.x) > fabs (*(double *) best))
+    *(double *) best = origin.x;
 }
 
+typedef struct
+{
+  const char *key;
+  GtkWidget  *found;
+} FindData;
+
+static void
+swipe_find_data_cb (gpointer bin,
+                    gpointer data)
+{
+  FindData *find = data;
+
+  if (!find->found && g_object_get_data (G_OBJECT (bin), find->key))
+    find->found = bin;
+}
+
+/* The probe asks the registered bins, not the tree: a walk of a Contacts list every frame cost
+ * 5-10 ms on a OnePlus 6T. */
 static GtkWidget *
-swipe_find_data (GtkWidget  *widget,
+swipe_find_data (GtkWidget  *root,
                  const char *key)
 {
-  if (PRIEL_IS_SWIPE_BIN (widget))
-    return g_object_get_data (G_OBJECT (widget), key) ? widget : NULL;
-  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
-    GtkWidget *found = swipe_find_data (child, key);
+  FindData find = { key, NULL };
 
-    if (found)
-      return found;
-  }
-  return NULL;
+  demo_swipe_registry_foreach (root, swipe_find_data_cb, &find);
+  return find.found;
 }
 
 static double
@@ -752,7 +761,7 @@ probe_value_cb (gpointer data)
   double           value, x = 0;
 
   if (self->switches.swipe) {
-    swipe_content_x (page ? page : self->list, &x);
+    demo_swipe_registry_foreach (page ? page : self->list, swipe_content_x, &x);
     if (x != 0)
       return -x;
   }

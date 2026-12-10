@@ -12,6 +12,7 @@
 #include "demo-app-scroller.h"
 #include "demo-haptics.h"
 #include "demo-large-title.h"
+#include "demo-swipe-registry.h"
 
 enum {
   PAGE_ALARMS,
@@ -266,6 +267,7 @@ alarm_card_new (DemoClock *self,
   gtk_list_box_append (GTK_LIST_BOX (list), row);
 
   swipe = g_object_new (PRIEL_TYPE_SWIPE_BIN, "end-action", end, "allow-mouse-drag", self->mouse_drag, NULL);
+  demo_swipe_registry_add (swipe);
   priel_swipe_bin_set_child (PRIEL_SWIPE_BIN (swipe), list);
   g_object_set_data (G_OBJECT (swipe), "alarm", alarm);
 
