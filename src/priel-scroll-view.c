@@ -115,6 +115,8 @@ struct _PrielScrollView
   gboolean            allow_mouse_drag;
   gboolean            writing;
   gboolean            in_frame;
+  gboolean            touch_pointer;
+  gboolean            hover_stale;
   guint               tick_id;
   double              last_event_ms;
   double              last_pos[2];
@@ -676,7 +678,43 @@ touch_hover_clear (PrielScrollView *self,
 
   if (!self->child || !device || gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN)
     return;
+  self->touch_pointer = TRUE;
   unhover (self->child);
+}
+
+/* The emulated pointer is never told the touch is over, so GTK keeps it as the pointer focus. When
+ * the list recycles the row it entered, GTK picks again at the stored point and sends a crossing
+ * (gtkwindow.c, gtk_window_update_pointer_focus_on_state_change): the row now under that point is
+ * hovered in the middle of a fling, and the flag rides the content until the next crossing. The
+ * crossing sets :hover on the whole chain from the toplevel down, this view included and before the
+ * row, so the view only notes that it happened and the frame takes the flag off before anything is
+ * styled or painted. It costs one walk of the content per crossing, and a crossing needs the
+ * focused row to leave the window: once per screenful, never per frame. A mouse moving ends the
+ * mode and keeps its hover. */
+static void
+state_flags_changed (GtkWidget    *widget,
+                     GtkStateFlags old)
+{
+  PrielScrollView *self = PRIEL_SCROLL_VIEW (widget);
+
+  GTK_WIDGET_CLASS (priel_scroll_view_parent_class)->state_flags_changed (widget, old);
+  if (self->touch_pointer && !(old & GTK_STATE_FLAG_PRELIGHT) &&
+      (gtk_widget_get_state_flags (widget) & GTK_STATE_FLAG_PRELIGHT))
+    self->hover_stale = TRUE;
+}
+
+static void
+pointer_motion_cb (GtkEventControllerMotion *controller,
+                   double x                  G_GNUC_UNUSED,
+                   double y                  G_GNUC_UNUSED,
+                   PrielScrollView          *self)
+{
+  GdkEvent  *event = gtk_event_controller_get_current_event (GTK_EVENT_CONTROLLER (controller));
+  GdkDevice *device = gtk_event_controller_get_current_event_device (GTK_EVENT_CONTROLLER (controller));
+
+  if (device && gdk_device_get_source (device) != GDK_SOURCE_TOUCHSCREEN &&
+      !(event && gdk_event_get_pointer_emulated (event)))
+    self->touch_pointer = FALSE;
 }
 
 /* ---- press feedback ---- */
@@ -1323,6 +1361,11 @@ frame_entered_cb (GdkFrameClock *clock G_GNUC_UNUSED,
                   PrielScrollView     *self)
 {
   self->in_frame = TRUE;
+  if (self->hover_stale) {
+    self->hover_stale = FALSE;
+    if (self->touch_pointer && self->child)
+      unhover (self->child);
+  }
 }
 
 static void
@@ -1377,6 +1420,8 @@ unmap (GtkWidget *widget)
 static void
 priel_scroll_view_init (PrielScrollView *self)
 {
+  GtkEventController *motion;
+
   priel_adwaita_scroll_preset (&self->preset);
   g_weak_ref_init (&self->press_widget, NULL);
 
@@ -1423,6 +1468,11 @@ priel_scroll_view_init (PrielScrollView *self)
   gtk_event_controller_set_propagation_phase (self->scroll, GTK_PHASE_CAPTURE);
   g_signal_connect (self->scroll, "scroll", G_CALLBACK (scroll_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), self->scroll);
+
+  motion = gtk_event_controller_motion_new ();
+  gtk_event_controller_set_propagation_phase (motion, GTK_PHASE_CAPTURE);
+  g_signal_connect (motion, "motion", G_CALLBACK (pointer_motion_cb), self);
+  gtk_widget_add_controller (GTK_WIDGET (self), motion);
 }
 
 static void
@@ -1547,6 +1597,7 @@ priel_scroll_view_class_init (PrielScrollViewClass *klass)
   widget_class->realize = realize;
   widget_class->unrealize = unrealize;
   widget_class->unmap = unmap;
+  widget_class->state_flags_changed = state_flags_changed;
 
   /**
    * PrielScrollView:child:
