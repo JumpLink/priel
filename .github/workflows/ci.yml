@@ -33,6 +33,32 @@ jobs:
           for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && break; sleep 0.1; done
           ./dev/gates.sh
 
+  # The Debian packages Atoll's apt archive pins; the release workflow builds the same way.
+  deb:
+    name: Debian packages (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    container:
+      image: debian:sid
+    steps:
+      - name: Install git
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Build and lint
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          ./dev/build-deb.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debs-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/*.deb
+          if-no-files-found: error
+
   # display, a11y and visual need mutter's private compositor and stay Linux-only (the `gates`
   # job). Here: build with introspection and run the `core` suite on the GTK the apps ship.
   macos:
