@@ -2,3 +2,6 @@
 /subprojects/gi-docgen/
 /subprojects/packagecache/
 *.diff.png
+/npm/*/prebuilds/
+/npm/*/LICENSE
+/npm/*/*.tgz
