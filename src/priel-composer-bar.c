@@ -71,6 +71,7 @@ struct _PrielComposerBar
   gboolean                custom_enabled;
   gboolean                action_hold;
   GtkEventController     *own_click; /* the button's own click gesture, owned by the button */
+  GtkPropagationPhase     own_phase; /* the phase GTK gave it, to give back */
   gboolean                pressing;
   gint64                  pressed_at;
 };
@@ -238,7 +239,7 @@ sync_hold (PrielComposerBar *self)
     return;
 
   gtk_event_controller_set_propagation_phase (self->own_click,
-                                              priel_composer_bar_holds (self) ? GTK_PHASE_NONE : GTK_PHASE_CAPTURE);
+                                              priel_composer_bar_holds (self) ? GTK_PHASE_NONE : self->own_phase);
 }
 
 static void
@@ -541,7 +542,6 @@ priel_composer_bar_init (PrielComposerBar *self)
 
   self->role = PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED;
   apply_action (self, "go-up-symbolic", _ ("Send"));
-  sync_hold (self);
 
   g_signal_connect (self->entry, "changed", G_CALLBACK (entry_changed_cb), self);
   g_signal_connect (self->button, "clicked", G_CALLBACK (button_clicked_cb), self);
@@ -557,12 +557,16 @@ priel_composer_bar_init (PrielComposerBar *self)
     for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
       g_autoptr (GtkEventController) own = g_list_model_get_item (controllers, i);
 
-      if (GTK_IS_GESTURE_CLICK (own))
+      if (GTK_IS_GESTURE_CLICK (own)) {
         self->own_click = own;
+        self->own_phase = gtk_event_controller_get_propagation_phase (own);
+      }
     }
   }
 
   hold = gtk_gesture_click_new ();
+  /* Named, so the two click gestures on the button can be told apart whatever order GTK lists them in. */
+  gtk_event_controller_set_static_name (GTK_EVENT_CONTROLLER (hold), "priel-composer-hold");
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (hold), GTK_PHASE_CAPTURE);
   g_signal_connect (hold, "pressed", G_CALLBACK (hold_pressed_cb), self);
   g_signal_connect (hold, "released", G_CALLBACK (hold_released_cb), self);
@@ -706,6 +710,8 @@ priel_composer_bar_reset_action (PrielComposerBar *self)
   self->custom_action = FALSE;
   self->role = PRIEL_COMPOSER_ACTION_ROLE_SUGGESTED;
   apply_action (self, "go-up-symbolic", _ ("Send"));
+  /* The default Send never holds: give the button its own click gesture back. */
+  sync_hold (self);
 }
 
 /**

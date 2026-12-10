@@ -207,7 +207,7 @@ on_activated (PrielComposerBar *bar G_GNUC_UNUSED,
 }
 
 /* The "action button" section's press-and-hold table, row by row. */
-/* The first click gesture on the button is GtkButton's own; the bar's is added after it. */
+/* GtkButton's own click gesture: the one that is not the bar's, which carries a name. */
 static GtkPropagationPhase
 own_click_phase (GtkWidget *button)
 {
@@ -216,7 +216,8 @@ own_click_phase (GtkWidget *button)
   for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
     g_autoptr (GtkEventController) controller = g_list_model_get_item (controllers, i);
 
-    if (GTK_IS_GESTURE_CLICK (controller))
+    if (GTK_IS_GESTURE_CLICK (controller) &&
+        g_strcmp0 (gtk_event_controller_get_name (controller), "priel-composer-hold") != 0)
       return gtk_event_controller_get_propagation_phase (controller);
   }
   g_assert_not_reached ();
