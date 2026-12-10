@@ -834,6 +834,36 @@ foreach state : [ 'closed', 'inline', 'inline-long' ]
   endforeach
 endforeach
 
+# The four states of docs/design/sidebar-gesture.md against their references, at 360 x 740 in
+# LTR and RTL (the variants come from dev/variants.sh). half-open holds a finger through
+# bench/inject and tolerates one level per channel; the other three compare exactly.
+if have_inject
+  sidebar_gesture_reftest = executable('sidebar-gesture-reftest',
+    'sidebar-gesture-reftest.c',
+    link_with: render_lib,
+    c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    dependencies: test_deps,
+    include_directories: test_inc,
+  )
+  sidebar_gesture_dir = meson.current_source_dir() / 'reftests' / 'sidebar-gesture'
+  foreach state : [ 'closed', 'open', 'docked', 'half-open' ]
+    foreach dir : [ 'ltr', 'rtl' ]
+      held = state == 'half-open'
+      test_ui = sidebar_gesture_dir / (held ? 'closed' : state) + '.ref.ui'
+      test('reftest sidebar-gesture: ' + state + ' ' + dir,
+        find_program(meson.project_source_root() / 'dev' / 'headless-run'),
+        args: [ '--size', '360x740', '--', sidebar_gesture_reftest.full_path(),
+                test_ui, sidebar_gesture_dir / state + '.ref.ui',
+                meson.current_build_dir() / 'sidebar-gesture-' + state + '-' + dir + '.diff.png', dir ] + (held ? [ 'held' ] : []),
+        depends: sidebar_gesture_reftest,
+        suite: 'visual',
+        timeout: 120,
+        is_parallel: false,
+      )
+    endforeach
+  endforeach
+endif
+
 # The key table of docs/design/filter-chip.md as vectors.
 test('filter-chip rules',
   executable('test-filter-chip-rules',
