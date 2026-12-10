@@ -735,6 +735,32 @@ run_messages_cases (PrielDemoWindow *window)
   demo_messages_get_parts (DEMO_MESSAGES (page), &parts);
   n = g_list_model_get_n_items (parts.model);
 
+  /* The sidebar: the toggle opens it, a tap on the dim closes it, the edge swipe opens it and the
+   * page stays, a drag on it closes it. */
+  gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (parts.toggle), TRUE);
+  spin (700);
+  check (adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (parts.split)), "messages sidebar: the toggle opens it");
+  trace = trace_new ();
+  g_string_append_printf (trace, "0 340 400\n");
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (700);
+  check (!adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (parts.split)), "messages sidebar: a tap on the dim closes it");
+  trace = trace_new ();
+  trace_line (trace, 10, 400, 210, 400, 300, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (900);
+  check (adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (parts.split)) &&
+             g_strcmp0 (visible_tag (nav), "messages") == 0,
+         "messages sidebar: the edge swipe opens it and the page stays");
+  trace = trace_new ();
+  trace_line (trace, 250, 400, 40, 400, 300, 0);
+  play (trace);
+  g_string_free (trace, TRUE);
+  spin (900);
+  check (!adw_overlay_split_view_get_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (parts.split)), "messages sidebar: a drag on it closes it");
+
   /* Swipe to archive, then undo. */
   if (row_point (GTK_WIDGET (window), parts.list, &x, &y)) {
     trace = trace_new ();
