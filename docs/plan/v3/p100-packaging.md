@@ -2,7 +2,7 @@
 
 Status: open — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes), Q1–Q5
 answered (§ What needs Pascal): Windows is deferred, so this phase builds five packages (facade + four platforms), not six.
-Nothing built
+Step 1 (priel) built on `feat/p100-prebuilds`, 2026-12-11: generator, staging, load test and the `prebuilds` workflow; linux-x64 load-tested locally, the other three legs and the macOS relocation run only on CI. Steps 2–5 open
 Executor: `paid-sonnet` · Needs: D1 · Unblocks: P43, P26
 
 **Goal.** `gi://Priel?version=0` resolves in every Lotsman artifact, not only the Flatpak. Priel
