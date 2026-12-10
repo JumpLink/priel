@@ -100,7 +100,7 @@ row in the ai-log.
 | [60](v2/p60-sidebar-gesture.md) | `PrielSidebarGesture`, built, in its host app | S | 59 |
 | [57](v2/p57-media-viewer-spec.md) | `PrielMediaViewer` spec, from Photos' viewer | O, F | 59 signed (the F slot) |
 | [58](v2/p58-media-viewer.md) | `PrielMediaViewer`, built; Photos uses it | S | 57 |
-| 100 | libpriel and its typelib in every Lotsman payload (deb, rpm, AppImage, arm64 deb, macOS, Windows); the work sits in gjsify and lotsman, per werkstatt's "fix at the core" | S | D1 |
+| [100](v3/p100-packaging.md) | libpriel and its typelib in every Lotsman payload (deb, rpm, AppImage, arm64 deb, macOS, Windows); the work sits in gjsify and lotsman, per werkstatt's "fix at the core" | S | D1 |
 
 **G1** follows wave 2. **Wave 3** follows G1 and P100:
 
