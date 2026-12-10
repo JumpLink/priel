@@ -1,6 +1,6 @@
 # P98 — The list jumps while scrolling
 
-Status: open
+Status: open, not reproduced (2026-12-09): four candidates as traces and Pascal's seven recordings of 2026-11-30 show no jump; waits on a recording of the defect (probe and three traces in the report)
 Executor: `paid-sonnet` (or `go`, verified by the orchestrating session) · Needs: — · Unblocks: G1
 
 **Goal.** Pascal, 2026-12-06, on the 6T with the demo on `main` (`7b2758b`): "die Liste springt
