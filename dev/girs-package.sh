@@ -24,9 +24,9 @@ pkg="$OUT/priel-0/package.json"
 # The generator points every package at gjsify/types, which holds only GNOME's libraries.
 node -e '
   const fs = require("fs"), p = process.argv[1], j = JSON.parse(fs.readFileSync(p, "utf8"));
-  j.repository = { type: "git", url: "git+https://github.com/JumpLink/priel.git" };
-  j.bugs = { url: "https://github.com/JumpLink/priel/issues" };
-  j.homepage = "https://github.com/JumpLink/priel#readme";
+  j.repository = { type: "git", url: "git+https://github.com/atoll-os/priel.git" };
+  j.bugs = { url: "https://github.com/atoll-os/priel/issues" };
+  j.homepage = "https://github.com/atoll-os/priel#readme";
   fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
 ' "$pkg"
 grep -q "\"version\": \"$V\"" "$pkg" || { echo "girs-package: version is not $V" >&2; exit 1; }

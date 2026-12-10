@@ -1,7 +1,7 @@
 # `PrielKeyboardInset`, specified
 
 A per-window helper that moves the bottom bar (a composer) with the on-screen keyboard where the
-shell says how the keys move, and does nothing anywhere else. Issue JumpLink/priel#2; the shell
+shell says how the keys move, and does nothing anywhere else. Issue atoll-os/priel#2; the shell
 side is VibeOS's `vibeos.Shell` (pulpoff/vibeos#58, werkstatt
 `docs/projects/vibeos-fork.md`, "The on-screen keyboard makes room").
 
