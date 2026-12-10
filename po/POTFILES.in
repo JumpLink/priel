@@ -22,6 +22,7 @@ demo/priel-demo-window.ui
 src/priel-adaptive-pane.c
 src/priel-composer-bar.c
 src/priel-filter-chip.c
+src/priel-media-viewer.c
 src/priel-message-entry.c
 src/priel-refresh-view.c
 src/priel-selection-gesture.c

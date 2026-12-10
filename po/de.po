@@ -977,6 +977,23 @@ msgstr "Rückgängig"
 msgid "%u of %u"
 msgstr "%u von %u"
 
+#: src/priel-media-viewer.c
+msgid "Media viewer"
+msgstr "Medienbetrachter"
+
+#: src/priel-media-viewer.c
+msgid "Zoom In"
+msgstr "Vergrößern"
+
+#: src/priel-media-viewer.c
+msgid "Zoom Out"
+msgstr "Verkleinern"
+
+#: src/priel-media-viewer.c
+#, c-format
+msgid "Zoom %d %%"
+msgstr "Zoom %d %%"
+
 #: demo/apps/demo-photos.c:1652 demo/apps/demo-photos.c:1726
 #: demo/apps/demo-photos.c:1789 demo/demo-apps.c:33
 msgid "Photos"

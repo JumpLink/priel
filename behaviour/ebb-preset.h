@@ -32,6 +32,18 @@ typedef struct
   double rubber_band_c;
   double band_arm_px;
 
+  /* The full-screen media viewer (docs/design/media-viewer.md). Downward travel that commits a
+   * dismiss, px, and the travel over which its backdrop fades, px. */
+  double dismiss_arm_px;
+  double dismiss_fade_px;
+
+  /* Its zoom: the largest, the target of a double tap, the factor of a key or button step, and the
+   * extent of the band past either limit, all as ratios of the fit size. */
+  double zoom_max;
+  double zoom_double_tap;
+  double zoom_key_step;
+  double zoom_band;
+
   /* Speed at or above which the direction of the velocity decides, px/s, per device class. */
   double flick_velocity[EBB_N_DEVICES];
 

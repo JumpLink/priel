@@ -13,6 +13,7 @@
 #include "priel-filter-chip.h"
 #include "priel-keyboard-inset.h"
 #include "priel-macros.h"
+#include "priel-media-viewer.h"
 #include "priel-message-entry.h"
 #include "priel-pinned-header.h"
 #include "priel-refresh-view.h"

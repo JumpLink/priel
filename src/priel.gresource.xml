@@ -6,6 +6,7 @@
     <file>stylesheet/composer.css</file>
     <file>stylesheet/filter-chip.css</file>
     <file>stylesheet/context-bin.css</file>
+    <file>stylesheet/media-viewer.css</file>
     <file>stylesheet/pinned-header.css</file>
     <file>stylesheet/refresh-view.css</file>
     <file>stylesheet/scroll-view.css</file>
