@@ -67,7 +67,7 @@ priel_adwaita_scroll_preset (EbbScrollPreset *preset)
     .velocity_window_ms = 100,
     .velocity_idle_gap_ms = 40,
     .velocity_from_release = false,
-    .press_delay_ms = 100,
+    .press_delay_ms = 150,
     .press_flash_ms = 64,
     .child_quantise_px = 2,
     /* Adwaita has no large title. Half of a 32 px title line: long enough to read as a fade, short

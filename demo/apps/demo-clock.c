@@ -463,7 +463,7 @@ add_confirm_cb (GSimpleAction *action G_GNUC_UNUSED,
 static GtkWidget *
 sheet_new (DemoClock *self)
 {
-  GtkWidget *box, *title, *pickers, *colon, *button;
+  GtkWidget *box, *title, *pickers, *colon, *button, *scroller;
 
   box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 18);
   gtk_widget_set_margin_top (box, 6);
@@ -505,7 +505,14 @@ sheet_new (DemoClock *self)
   gtk_widget_set_halign (button, GTK_ALIGN_CENTER);
   gtk_box_append (GTK_BOX (box), button);
 
-  return box;
+  /* The bottom sheet counts the sheet's minimum height even while it is closed: unscrolled, the
+   * pickers made the whole page 399 px high, taller than a phone in landscape. */
+  scroller = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (scroller), TRUE);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), box);
+
+  return scroller;
 }
 
 static GtkWidget *

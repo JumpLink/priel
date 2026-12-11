@@ -899,7 +899,7 @@ upstream-candidates log. Never a palette colour, a new font or a new radius fami
 
 | Value | Where | Why | Source |
 |---|---|---|---|
-| Fling curve, friction 0.015, velocity estimate, press delay 100 ms and flash 64 ms | scroll preset | Adwaita scrolls with GTK's kinetic scrolling, which does not stick under the finger | Android, see "Scrolling (read for P32)" |
+| Fling curve, friction 0.015, velocity estimate, press delay 150 ms and flash 64 ms | scroll preset | Adwaita scrolls with GTK's kinetic scrolling, which does not stick under the finger | Android, see "Scrolling (read for P32)"; the press delay is iOS's content-touch delay, since Android's 100 ms tap timeout lit rows on the 6T (a finger rests ~130 ms before it moves) |
 | End-of-list spring: damping ratio 0.98, stiffness 608, mass 1 | `edge_spring_ratio`, `edge_spring_stiffness` | the navigation spring (1, 1, 1000) snaps back too hard for a list end | libspongy, Android's natural frequency 24.657 (P78) |
 | Back-swipe strip 32 px | `edge_strip_px` | a row swipe and the back swipe need a boundary | Android and iOS, decision 0001 rule 2 |
 | Tile press scale 0.96 | `--priel-press-scale`, rule `.priel-tile:active` | a picture tile has no background to tint and no Adwaita press, so a thumb gets no sign the tile took the touch; dropped under reduced motion | iOS and Android press feedback, behaviour only (P82) |

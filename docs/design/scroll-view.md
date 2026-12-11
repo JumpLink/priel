@@ -520,7 +520,7 @@ typedef struct {
   bool                 velocity_from_release; /* false */
   double               edge_spring_ratio;     /* 0.98 */
   double               edge_spring_stiffness; /* 608 */
-  double               press_delay_ms;        /* 100 */
+  double               press_delay_ms;        /* 150 */
   double               press_flash_ms;        /* 64 */
 } EbbScrollPreset;
 ```
