@@ -72,7 +72,20 @@ sync_open (PrielSelectionCheck *self)
 {
   gboolean open = self->gesture && priel_selection_gesture_get_active (self->gesture);
 
+  if (open)
+    gtk_widget_set_visible (self->button, TRUE);
   gtk_revealer_set_reveal_child (GTK_REVEALER (self->revealer), open);
+}
+
+/* A closed check keeps no visible button: GTK revalidates every visible CSS node of every row after
+ * a changed one, and the button with its check node is two of the four a resting row would carry. */
+static void
+child_revealed_cb (GtkRevealer         *revealer,
+                   GParamSpec *pspec    G_GNUC_UNUSED,
+                   PrielSelectionCheck *self)
+{
+  if (!gtk_revealer_get_reveal_child (revealer) && !gtk_revealer_get_child_revealed (revealer))
+    gtk_widget_set_visible (self->button, FALSE);
 }
 
 static void
@@ -172,6 +185,7 @@ unroot (GtkWidget *widget)
   self->list = NULL;
   self->row_handler = 0;
   gtk_revealer_set_reveal_child (GTK_REVEALER (self->revealer), FALSE);
+  gtk_widget_set_visible (self->button, FALSE);
 
   GTK_WIDGET_CLASS (priel_selection_check_parent_class)->unroot (widget);
 }
@@ -216,7 +230,9 @@ priel_selection_check_init (PrielSelectionCheck *self)
   gtk_widget_add_css_class (self->button, "selection-mode");
   gtk_accessible_update_state (GTK_ACCESSIBLE (self->button), GTK_ACCESSIBLE_STATE_HIDDEN, TRUE, -1);
 
+  gtk_widget_set_visible (self->button, FALSE);
   gtk_revealer_set_child (GTK_REVEALER (self->revealer), self->button);
+  g_signal_connect (self->revealer, "notify::child-revealed", G_CALLBACK (child_revealed_cb), self);
   gtk_widget_set_parent (self->revealer, GTK_WIDGET (self));
 }
 
