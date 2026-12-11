@@ -16,6 +16,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync
 import { basename, join, resolve } from 'node:path';
 import { ROOT, TARGETS, TYPELIB, platformDir, platformManifest, json, readVersion } from './targets.mjs';
 
+const DARWIN_FLOOR = '15.0';
+
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
   const i = args.indexOf(name);
@@ -124,6 +126,13 @@ function verifyDarwin(file, own) {
   }
   if (rpaths[0] !== '@loader_path') problems.push(`first LC_RPATH is ${rpaths[0] ?? '(none)'}, expected @loader_path`);
   for (const rp of rpaths) if (/\/Cellar\//.test(rp)) problems.push(`LC_RPATH ${rp} is pinned into a Homebrew Cellar`);
+
+  // A build on a newer runner stamps that OS as the minimum, and the image then refuses to load
+  // below it; the floor is gjsify's (ADR 0074).
+  const minos = loads.map((l) => /^\s*minos (\d+(?:\.\d+)*)/.exec(l)?.[1]).find(Boolean);
+  if (!minos) problems.push('no LC_BUILD_VERSION minos found');
+  else if (minos.localeCompare(DARWIN_FLOOR, 'en', { numeric: true }) > 0)
+    problems.push(`requires macOS ${minos}, the floor is ${DARWIN_FLOOR}`);
 
   if (problems.length > 0) fail(`relocation of ${file} is broken:\n  ${problems.join('\n  ')}`);
 }
