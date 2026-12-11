@@ -4,7 +4,9 @@
  */
 
 /* docs/design/selection-mode.md, "CSS nodes and stylesheet". */
-/* The row keeps the check's 34 px height while the button is hidden at rest. */
+/* The row keeps the check's 34 px height while the button is hidden at rest:
+ * docs/design/selection-mode.md:100 (34 x 34 px, _checks.scss:83-95) and :106, rule 12 at :819. The
+ * value is in px at 200 % large text (:468); tests/selection-mode.c measures it in high contrast. */
 selection-check { min-height: 34px; }
 selection-check > revealer > checkbutton:dir(ltr) { margin-right: 12px; }
 selection-check > revealer > checkbutton:dir(rtl) { margin-left: 12px; }

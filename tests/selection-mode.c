@@ -297,6 +297,11 @@ test_resting_check_is_cheap (gconstpointer data)
   spin (400);
   g_assert_cmpuint (visible_nodes (check), <=, 2);
   g_assert_cmpint (natural_height (check), ==, resting);
+  g_assert_cmpint (resting, >=, 34);
+  g_object_set (gtk_settings_get_default (), "gtk-interface-contrast", GTK_INTERFACE_CONTRAST_MORE, NULL);
+  spin (100);
+  g_assert_cmpint (natural_height (check), ==, resting);
+  g_object_set (gtk_settings_get_default (), "gtk-interface-contrast", GTK_INTERFACE_CONTRAST_NO_PREFERENCE, NULL);
   fixture_done (&f);
 }
 
