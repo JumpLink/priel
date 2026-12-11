@@ -51,8 +51,12 @@ Staging goes through `stage-prebuild.mjs`, not `cp`.
 - **linux-x64 / linux-arm64** — a Fedora container on `ubuntu-latest` and `ubuntu-24.04-arm`, the
   pair and the reason in `gjsify/.github/workflows/prebuilds.yml:469-506`: the container is chosen
   for the **glibc floor**, and the existing `fedora:45` `gates` container is not that choice.
-- **darwin-arm64 / darwin-x64** — the existing matrix, `macos-latest` + `macos-15-intel`
-  (`ci.yml:44-46`); macOS 15 is gjsify's declared floor (ADR 0074). Homebrew gtk4/libadwaita is
+- **darwin-arm64 / darwin-x64** — `macos-15` + `macos-15-intel`, the pair of gjsify's
+  `release.yml`; macOS 15 is gjsify's declared floor (ADR 0074), and a dylib built on
+  `macos-latest` (macOS 26) would require macOS 26, so staging rejects any `minos` above 15.0.
+  Bottles only: Intel keeps the image's formula index, because Homebrew builds no darwin-x64
+  bottles for new versions and the first run compiled llvm from source into GitHub's 6 h cap
+  (run 48675613733). Homebrew gtk4/libadwaita is
   the same source `@gjsify/gtk-runtime-darwin-*` takes its closure from (`ci.yml:51`), which is
   what makes the two link-compatible.
 - **win32-x64** — deferred (Q2); when it is picked up, see § 3.

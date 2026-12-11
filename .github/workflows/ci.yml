@@ -44,12 +44,20 @@ jobs:
           - { arch: arm64, os: macos-latest }
           - { arch: x64, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
     steps:
       - uses: actions/checkout@v4
-      # Homebrew is where @gjsify/gtk-runtime-darwin-* takes its closure from.
+      # Homebrew is where @gjsify/gtk-runtime-darwin-* takes its closure from. Intel keeps the
+      # image's index: Homebrew builds no darwin-x64 bottles for new versions, and a refreshed index
+      # compiles from source for hours (prebuilds.yml, run 48675613733).
       - name: Install build dependencies
         run: |
-          brew install meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext
+          formulae=(meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext)
+          if [ "$(uname -m)" = arm64 ]; then brew update; fi
+          brew install --force-bottle "${formulae[@]}"
           pkg-config --modversion gtk4 libadwaita-1
           pkg-config --atleast-version=4.22 gtk4
           pkg-config --atleast-version=1.9 libadwaita-1
