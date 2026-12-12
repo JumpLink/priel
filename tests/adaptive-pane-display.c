@@ -247,6 +247,43 @@ test_sheet_long (void)
   host_free (host);
 }
 
+/* A short landscape window (a phone on its side, 780 x 360 and a little less): AdwDialog turns
+ * AUTO into a bottom sheet there, and the pane must still lie wholly inside the window. */
+static void
+check_inside_window (Host *host)
+{
+  graphene_rect_t b;
+  int             width = gtk_widget_get_width (host->window);
+  int             height = gtk_widget_get_height (host->window);
+
+  g_assert_true (in_dialog (host));
+  g_assert_true (gtk_widget_compute_bounds (toolbar (host), host->window, &b));
+  g_assert_cmpfloat (b.origin.x, >=, 0);
+  g_assert_cmpfloat (b.origin.y, >=, 0);
+  g_assert_cmpfloat (b.origin.x + b.size.width, <=, width);
+  g_assert_cmpfloat (b.origin.y + b.size.height, <=, height);
+  /* The header and some of the content are there, not only the header. */
+  g_assert_cmpfloat (b.size.height, >=, 100);
+}
+
+static void
+test_landscape (void)
+{
+  int heights[] = { 360, 340 };
+  int rows[] = { 4, 40 };
+
+  for (guint i = 0; i < G_N_ELEMENTS (heights); i++) {
+    for (guint j = 0; j < G_N_ELEMENTS (rows); j++) {
+      Host *host = host_new (780, heights[i], rows[j]);
+
+      priel_adaptive_pane_set_open (host->pane, TRUE);
+      spin (1200);
+      check_inside_window (host);
+      host_free (host);
+    }
+  }
+}
+
 static void
 test_200 (void)
 {
@@ -436,6 +473,7 @@ main (int   argc,
   g_test_add_func ("/adaptive-pane-display/sheet", test_sheet);
   g_test_add_func ("/adaptive-pane-display/sheet-599", test_sheet_599);
   g_test_add_func ("/adaptive-pane-display/sheet-long", test_sheet_long);
+  g_test_add_func ("/adaptive-pane-display/landscape", test_landscape);
   g_test_add_func ("/adaptive-pane-display/200", test_200);
   g_test_add_func ("/adaptive-pane-display/200-inline", test_200_inline);
   g_test_add_func ("/adaptive-pane-display/crossing", test_crossing);

@@ -105,6 +105,20 @@ test('demo photos viewer',
   timeout: 300,
   is_parallel: false,
 )
+# Every app fits the window's smallest size, so a phone in landscape shows a page whole.
+test('demo min size',
+  executable('test-demo-min-size',
+    '../tests/demo-min-size.c',
+    demo_window_sources,
+    demo_resources,
+    c_args: demo_c_args,
+    dependencies: demo_test_deps,
+    include_directories: demo_test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
 # The large title, the tap on the header and the index strip of Contacts (P83).
 test('demo large title',
   executable('test-demo-large-title',
